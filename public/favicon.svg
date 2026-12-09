@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="28" fill="#043326"/>
+  <g transform="translate(20, 16) scale(0.88)">
+    <!-- Dome arch -->
+    <path d="M36 42V32C36 22 46 16 54 8C62 16 72 22 72 32V42" stroke="#DDF43A" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 4-point star inside dome -->
+    <path d="M54 22L56.4 28.6L63 31L56.4 33.4L54 40L51.6 33.4L45 31L51.6 28.6L54 22Z" fill="#DDF43A"/>
+    <!-- Flowing S-ribbon -->
+    <path d="M16 54C20 46 28 42 38 42H64C76 42 84 48 84 56C84 64 76 70 64 70H34C22 70 16 76 16 84C16 92 22 98 34 98H68C78 98 84 102 86 110" stroke="#DDF43A" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 56H66C70 56 72 58 72 56" stroke="#DDF43A" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+  </g>
+</svg>

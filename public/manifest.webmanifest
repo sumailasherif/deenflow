@@ -1,0 +1,18 @@
+{
+  "name": "DeenFlow – Faith Meets Productivity",
+  "short_name": "DeenFlow",
+  "description": "AI-powered productivity platform anchored around prayer times, Quranic reflections, and Ramadan planning.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#043326",
+  "theme_color": "#043326",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
