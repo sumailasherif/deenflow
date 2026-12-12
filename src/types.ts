@@ -1,84 +1,66 @@
-export type TabId = 'today' | 'reflect' | 'ai' | 'ramadan';
+export type ScreenId = 'welcome' | 'home' | 'schedule' | 'ai' | 'reflect' | 'ramadan'
 
-export type PrayerAnchor =
-  | 'Suhoor'
-  | 'Fajr'
-  | 'Dhuhr'
-  | 'Asr'
-  | 'Maghrib'
-  | 'Isha'
-  | 'Taraweeh';
+export type NavTab = 'home' | 'schedule' | 'ai' | 'reflect' | 'ramadan'
 
-export type TaskCategory = 'spiritual' | 'study' | 'work' | 'personal';
-
-export interface PrayerTime {
-  id: 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha';
-  time: string; // 24h HH:MM
-  label: string;
-  arabic: string;
+export interface DailyGoal {
+  id: string
+  title: string
+  timeLabel: string
+  done: boolean
+  category: 'prayer' | 'quran' | 'study' | 'work' | 'adhkar'
 }
 
-export interface FlowTask {
-  id: string;
-  title: string;
-  anchor: PrayerAnchor;
-  category: TaskCategory;
-  durationMins: number;
-  completed: boolean;
-  fromReflection?: string;
-  ramadanOnly?: boolean;
+export type ScheduleCategory = 'prayer' | 'study' | 'work'
+
+export interface ScheduleBlock {
+  id: string
+  dayKey: string // e.g. '2026-12-12'
+  time: string // e.g. '05:10'
+  title: string
+  subtitle: string
+  category: ScheduleCategory
 }
 
-export type ReflectionTopic =
-  | 'All'
-  | 'Time Management'
-  | 'Discipline'
-  | 'Patience'
-  | 'Gratitude'
-  | 'Excellence'
-  | 'Trust';
+export interface DayOption {
+  key: string
+  dow: string
+  dateNum: number
+  fullDate: string
+}
+
+export interface AiPlanItem {
+  id: string
+  slot: string
+  task: string
+  time: string
+  durationLabel: string
+  category: ScheduleCategory
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  plan?: AiPlanItem[]
+  addedToSchedule?: boolean
+  isLighterVersion?: boolean
+}
+
+export type ReflectionTopic = 'Discipline' | 'Patience' | 'Gratitude' | 'Time'
 
 export interface QuranReflection {
-  id: string;
-  topic: Exclude<ReflectionTopic, 'All'>;
-  surahName: string;
-  reference: string;
-  arabic: string;
-  translation: string;
-  source: string;
-  insight: string;
-  suggestedGoal: string;
-  suggestedAnchor: PrayerAnchor;
-  suggestedCategory: TaskCategory;
-}
-
-export interface SavedJournalEntry {
-  id: string;
-  reflectionId: string;
-  reference: string;
-  note: string;
-  goalTitle: string;
-  createdAt: string;
-}
-
-export interface AiSuggestedTask {
-  title: string;
-  anchor: PrayerAnchor;
-  category: TaskCategory;
-  durationMins: number;
-}
-
-export interface AiMessage {
-  id: string;
-  role: 'assistant' | 'user';
-  text: string;
-  encouragement?: string;
-  suggestedTasks?: AiSuggestedTask[];
+  topic: ReflectionTopic
+  reference: string
+  meaning: string
+  disclaimer: string
+  reflection: string
+  suggestedGoal: string
+  suggestedTime: string
 }
 
 export interface RamadanHabit {
-  id: string;
-  title: string;
-  subtitle: string;
-  completed: boolean;
+  id: string
+  title: string
+  timeLabel: string
+  done: boolean
 }

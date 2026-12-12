@@ -1,321 +1,369 @@
-import React, { useEffect, useState } from 'react';
-import { BookHeart, CalendarCheck2, Moon, Sparkles } from 'lucide-react';
-import { AiAssistantView } from './components/AiAssistantView';
-import { DeenFlowLogo } from './components/DeenFlowLogo';
-import { RamadanView } from './components/RamadanView';
-import { ReflectionsView } from './components/ReflectionsView';
-import { TodayView } from './components/TodayView';
+import React, { useState } from 'react'
+import { BottomNav } from './components/BottomNav'
 import {
-  DEFAULT_PRAYER_TIMES,
+  DEFAULT_DAY_KEY,
+  INITIAL_AI_MESSAGES,
+  INITIAL_GOALS,
   INITIAL_RAMADAN_HABITS,
-  INITIAL_TASKS,
-} from './data/seedData';
+  INITIAL_SCHEDULE,
+  QURAN_REFLECTIONS,
+  WEEK_DAYS,
+} from './data/initialData'
+import { AiScreen } from './screens/AiScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { RamadanScreen } from './screens/RamadanScreen'
+import { ReflectScreen } from './screens/ReflectScreen'
+import { ScheduleScreen } from './screens/ScheduleScreen'
+import { WelcomeScreen } from './screens/WelcomeScreen'
 import {
-  FlowTask,
+  AiPlanItem,
+  ChatMessage,
+  DailyGoal,
+  NavTab,
   QuranReflection,
   RamadanHabit,
-  SavedJournalEntry,
-  TabId,
-} from './types';
+  ReflectionTopic,
+  ScheduleBlock,
+  ScreenId,
+} from './types'
 
-const STORAGE_KEY = 'deenflow_state_v1';
+const PREVIEW_SCREENS: { id: ScreenId; label: string }[] = [
+  { id: 'welcome', label: 'Welcome' },
+  { id: 'home', label: 'Home' },
+  { id: 'schedule', label: 'Schedule' },
+  { id: 'ai', label: 'AI' },
+  { id: 'reflect', label: 'Reflect' },
+  { id: 'ramadan', label: 'Ramadan' },
+]
 
-interface PersistedState {
-  tasks: FlowTask[];
-  completedPrayers: Record<string, boolean>;
-  quranPagesRead: number;
-  quranGoalPages: number;
-  ramadanMode: boolean;
-  completedJuz: number[];
-  ramadanHabits: RamadanHabit[];
-  journalEntries: SavedJournalEntry[];
-  streakDays: number;
-}
+function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
+  const lower = prompt.toLowerCase()
 
-function loadState(): PersistedState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw) as PersistedState;
+  if (lower.includes('work') || lower.includes('project') || lower.includes('deadline')) {
+    return {
+      text: "Let's protect your focus around salah so you make steady progress without burning out:",
+      plan: [
+        {
+          id: `p-${Date.now()}-1`,
+          slot: 'After Fajr',
+          task: '10 min Quran & set top 1 priority',
+          time: '05:35',
+          durationLabel: '10 min · Quran',
+          category: 'study',
+        },
+        {
+          id: `p-${Date.now()}-2`,
+          slot: '09:30 – 11:30',
+          task: 'Deep work block (no notifications)',
+          time: '09:30',
+          durationLabel: '2 hours · Work',
+          category: 'work',
+        },
+        {
+          id: `p-${Date.now()}-3`,
+          slot: 'After Dhuhr',
+          task: 'Admin, emails & quick wrap-up',
+          time: '13:15',
+          durationLabel: '45 min · Work',
+          category: 'work',
+        },
+      ],
     }
-  } catch {
-    // Fallback to initial seed state
   }
+
+  if (lower.includes('quran') || lower.includes('surah') || lower.includes('memoriz')) {
+    return {
+      text: 'Small, consistent anchors around prayer make Quran goals much easier to keep:',
+      plan: [
+        {
+          id: `p-${Date.now()}-1`,
+          slot: 'After Fajr',
+          task: '2 pages recitation with reflection',
+          time: '05:30',
+          durationLabel: '15 min · Quran',
+          category: 'study',
+        },
+        {
+          id: `p-${Date.now()}-2`,
+          slot: 'After Asr',
+          task: 'Listen & review 1 page',
+          time: '16:10',
+          durationLabel: '10 min · Quran',
+          category: 'study',
+        },
+        {
+          id: `p-${Date.now()}-3`,
+          slot: 'After Isha',
+          task: 'Surah Al-Mulk before sleep',
+          time: '20:45',
+          durationLabel: '10 min · Quran',
+          category: 'study',
+        },
+      ],
+    }
+  }
+
   return {
-    tasks: INITIAL_TASKS,
-    completedPrayers: { Fajr: true },
-    quranPagesRead: 4,
-    quranGoalPages: 10,
-    ramadanMode: false,
-    completedJuz: [1, 2, 3],
-    ramadanHabits: INITIAL_RAMADAN_HABITS,
-    journalEntries: [],
-    streakDays: 5,
-  };
+    text: "Here's a balanced, realistic plan anchored around your prayer times:",
+    plan: [
+      {
+        id: `p-${Date.now()}-1`,
+        slot: 'After Fajr',
+        task: '15 min Quran & quiet start',
+        time: '05:30',
+        durationLabel: '15 min · Quran',
+        category: 'study',
+      },
+      {
+        id: `p-${Date.now()}-2`,
+        slot: '10:00 – 11:30',
+        task: 'Focused session on your main goal',
+        time: '10:00',
+        durationLabel: '90 min · Study',
+        category: 'study',
+      },
+      {
+        id: `p-${Date.now()}-3`,
+        slot: 'After Asr',
+        task: 'Light review & evening adhkar',
+        time: '16:15',
+        durationLabel: '30 min · Study',
+        category: 'study',
+      },
+    ],
+  }
 }
 
 export const App: React.FC = () => {
-  const [state, setState] = useState<PersistedState>(() => loadState());
-  const [activeTab, setActiveTab] = useState<TabId>('today');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [state]);
+  const [screen, setScreen] = useState<ScreenId>('welcome')
+  const [goals, setGoals] = useState<DailyGoal[]>(INITIAL_GOALS)
+  const [selectedDayKey, setSelectedDayKey] = useState<string>(DEFAULT_DAY_KEY)
+  const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(INITIAL_SCHEDULE)
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_AI_MESSAGES)
+  const [activeTopic, setActiveTopic] = useState<ReflectionTopic>('Patience')
+  const [addedTopics, setAddedTopics] = useState<ReflectionTopic[]>([])
+  const [ramadanHabits, setRamadanHabits] = useState<RamadanHabit[]>(INITIAL_RAMADAN_HABITS)
+  const [pagesReadToday, setPagesReadToday] = useState<number>(8)
+  const [toast, setToast] = useState<string | null>(null)
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
+    setToast(msg)
     window.setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 2600);
-  };
+      setToast((curr) => (curr === msg ? null : curr))
+    }, 2400)
+  }
 
-  const handleTogglePrayer = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      completedPrayers: {
-        ...prev.completedPrayers,
-        [id]: !prev.completedPrayers[id],
-      },
-    }));
-  };
-
-  const handleToggleTask = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
-    }));
-  };
-
-  const handleAddTask = (task: Omit<FlowTask, 'id' | 'completed'>) => {
-    const newTask: FlowTask = {
-      ...task,
-      id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      completed: false,
-    };
-    setState((prev) => ({
-      ...prev,
-      tasks: [newTask, ...prev.tasks],
-    }));
-    showToast(`Added to ${task.anchor} block`);
-  };
-
-  const handleAddMultipleTasks = (newTasks: Omit<FlowTask, 'id' | 'completed'>[]) => {
-    const created: FlowTask[] = newTasks.map((t, i) => ({
-      ...t,
-      id: `ai-${Date.now()}-${i}`,
-      completed: false,
-    }));
-    setState((prev) => ({
-      ...prev,
-      tasks: [...created, ...prev.tasks],
-    }));
-    showToast(
-      created.length === 1
-        ? `Added "${created[0].title.slice(0, 26)}…"`
-        : `Added ${created.length} blocks to Today’s Flow`
-    );
-  };
-
-  const handleDeleteTask = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.filter((t) => t.id !== id),
-    }));
-  };
-
-  const handleChangeQuranPages = (delta: number) => {
-    setState((prev) => ({
-      ...prev,
-      quranPagesRead: Math.max(0, prev.quranPagesRead + delta),
-    }));
-  };
-
-  const handleChangeQuranGoal = (goal: number) => {
-    setState((prev) => ({
-      ...prev,
-      quranGoalPages: goal,
-    }));
-  };
-
-  const handleToggleRamadanMode = () => {
-    setState((prev) => {
-      const next = !prev.ramadanMode;
-      showToast(next ? 'Ramadan Mode Activated' : 'Switched to Standard Flow');
-      return { ...prev, ramadanMode: next };
-    });
-  };
-
-  const handleToggleJuz = (juz: number) => {
-    setState((prev) => {
-      const exists = prev.completedJuz.includes(juz);
-      const nextJuz = exists
-        ? prev.completedJuz.filter((j) => j !== juz)
-        : [...prev.completedJuz, juz].sort((a, b) => a - b);
-      return { ...prev, completedJuz: nextJuz };
-    });
-  };
+  const handleToggleGoal = (id: string) => {
+    setGoals((prev) =>
+      prev.map((g) => (g.id === id ? { ...g, done: !g.done } : g))
+    )
+  }
 
   const handleToggleRamadanHabit = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      ramadanHabits: prev.ramadanHabits.map((h) =>
-        h.id === id ? { ...h, completed: !h.completed } : h
+    setRamadanHabits((prev) =>
+      prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h))
+    )
+  }
+
+  const handleSendMessage = (text: string) => {
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text,
+    }
+    const reply = buildSmartReply(text)
+    const aiMsg: ChatMessage = {
+      id: `a-${Date.now() + 1}`,
+      role: 'assistant',
+      text: reply.text,
+      plan: reply.plan,
+    }
+    setMessages((prev) => [...prev, userMsg, aiMsg])
+  }
+
+  const handleAddPlanToSchedule = (messageId: string, plan: AiPlanItem[]) => {
+    const newBlocks: ScheduleBlock[] = plan.map((item) => ({
+      id: `ai-${item.id}-${Date.now()}`,
+      dayKey: selectedDayKey,
+      time: item.time,
+      title: item.task,
+      subtitle: item.durationLabel,
+      category: item.category,
+    }))
+
+    setScheduleBlocks((prev) => [...prev, ...newBlocks])
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId ? { ...m, addedToSchedule: true } : m
+      )
+    )
+    showToast(`Added ${plan.length} blocks to Today's schedule`)
+  }
+
+  const handleMakeLighter = (messageId: string) => {
+    const lighterMsg: ChatMessage = {
+      id: `light-${Date.now()}`,
+      role: 'assistant',
+      text: "Let's dial it back so it feels sustainable today:",
+      isLighterVersion: true,
+      plan: [
+        {
+          id: `lp-${Date.now()}-1`,
+          slot: 'After Fajr',
+          task: 'Al-Kahf · 1–2 pages',
+          time: '05:35',
+          durationLabel: '10 min · Quran',
+          category: 'study',
+        },
+        {
+          id: `lp-${Date.now()}-2`,
+          slot: '10:00 – 11:30',
+          task: 'Focused exam revision',
+          time: '10:00',
+          durationLabel: '90 min · Study',
+          category: 'study',
+        },
+        {
+          id: `lp-${Date.now()}-3`,
+          slot: 'After Asr',
+          task: '3 practice questions & rest',
+          time: '16:15',
+          durationLabel: '25 min · Study',
+          category: 'study',
+        },
+      ],
+    }
+
+    setMessages((prev) => [
+      ...prev.map((m) =>
+        m.id === messageId ? { ...m, isLighterVersion: true } : m
       ),
-    }));
-  };
+      lighterMsg,
+    ])
+  }
 
-  const handleSaveReflectionGoal = (
-    reflection: QuranReflection,
-    note: string,
-    customGoal: string,
-    task: Omit<FlowTask, 'id' | 'completed'>
-  ) => {
-    const newTask: FlowTask = {
-      ...task,
-      id: `ref-task-${Date.now()}`,
-      completed: false,
-    };
-    const entry: SavedJournalEntry = {
-      id: `journal-${Date.now()}`,
-      reflectionId: reflection.id,
-      reference: reflection.reference,
-      note,
-      goalTitle: customGoal,
-      createdAt: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-    };
+  const handleAddReflectionGoal = (reflection: QuranReflection) => {
+    if (addedTopics.includes(reflection.topic)) return
+    const newGoal: DailyGoal = {
+      id: `ref-${reflection.topic}-${Date.now()}`,
+      title: reflection.suggestedGoal,
+      timeLabel: reflection.suggestedTime,
+      done: false,
+      category: 'adhkar',
+    }
+    setGoals((prev) => [...prev, newGoal])
+    setAddedTopics((prev) => [...prev, reflection.topic])
+    showToast('Added reflection goal to Home')
+  }
 
-    setState((prev) => ({
-      ...prev,
-      tasks: [newTask, ...prev.tasks],
-      journalEntries: [entry, ...prev.journalEntries],
-    }));
-    showToast('Reflection turned into Today’s Goal');
-  };
+  const handleResetDemo = () => {
+    setGoals(INITIAL_GOALS)
+    setSelectedDayKey(DEFAULT_DAY_KEY)
+    setScheduleBlocks(INITIAL_SCHEDULE)
+    setMessages(INITIAL_AI_MESSAGES)
+    setActiveTopic('Patience')
+    setAddedTopics([])
+    setRamadanHabits(INITIAL_RAMADAN_HABITS)
+    setPagesReadToday(8)
+    showToast('Demo state reset')
+  }
+
+  const activeNavTab: NavTab = screen === 'welcome' ? 'home' : screen
 
   return (
-    <div className="app-shell" data-ramadan={state.ramadanMode ? 'true' : 'false'}>
-      {/* Sticky Branded Header */}
-      <header className="app-header">
-        <DeenFlowLogo size={34} showWordmark showTagline />
-
-        <button
-          type="button"
-          className={`ramadan-pill ${state.ramadanMode ? 'active' : ''}`}
-          onClick={handleToggleRamadanMode}
-          aria-pressed={state.ramadanMode}
-        >
-          <Moon size={13} />
-          {state.ramadanMode ? 'Ramadan ON' : 'Ramadan'}
+    <div className="app-shell">
+      {/* Desktop-only screen jumper so we can inspect all 6 screens fast */}
+      <div className="preview-bar" role="toolbar" aria-label="Screen preview switcher">
+        {PREVIEW_SCREENS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`preview-pill ${screen === item.id ? 'active' : ''}`}
+            onClick={() => setScreen(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+        <span className="preview-divider" />
+        <button type="button" className="preview-pill" onClick={handleResetDemo}>
+          Reset
         </button>
-      </header>
+      </div>
 
-      {/* Main Active Tab View */}
-      <main className="app-main">
-        {activeTab === 'today' && (
-          <TodayView
-            prayers={DEFAULT_PRAYER_TIMES}
-            completedPrayers={state.completedPrayers}
-            onTogglePrayer={handleTogglePrayer}
-            tasks={state.tasks}
-            onToggleTask={handleToggleTask}
-            onAddTask={handleAddTask}
-            onDeleteTask={handleDeleteTask}
-            quranPagesRead={state.quranPagesRead}
-            quranGoalPages={state.quranGoalPages}
-            onChangeQuranPages={handleChangeQuranPages}
-            onChangeQuranGoal={handleChangeQuranGoal}
-            ramadanMode={state.ramadanMode}
-            streakDays={state.streakDays}
-            onOpenAi={() => setActiveTab('ai')}
+      <main className="phone-frame">
+        <div className="status-bar" aria-hidden="true">
+          <span>9:41</span>
+          <span>100%</span>
+        </div>
+
+        {screen === 'welcome' && (
+          <WelcomeScreen
+            onGetStarted={() => setScreen('home')}
+            onSignIn={() => {
+              setScreen('home')
+              showToast('Signed in with demo account')
+            }}
           />
         )}
 
-        {activeTab === 'reflect' && (
-          <ReflectionsView
-            journalEntries={state.journalEntries}
-            onSaveReflectionGoal={handleSaveReflectionGoal}
+        {screen === 'home' && (
+          <HomeScreen
+            goals={goals}
+            onToggleGoal={handleToggleGoal}
+            onOpenWelcome={() => setScreen('welcome')}
           />
         )}
 
-        {activeTab === 'ai' && (
-          <AiAssistantView
-            ramadanMode={state.ramadanMode}
-            onAddTasks={handleAddMultipleTasks}
+        {screen === 'schedule' && (
+          <ScheduleScreen
+            days={WEEK_DAYS}
+            selectedDayKey={selectedDayKey}
+            onSelectDay={setSelectedDayKey}
+            blocks={scheduleBlocks}
           />
         )}
 
-        {activeTab === 'ramadan' && (
-          <RamadanView
-            ramadanMode={state.ramadanMode}
-            onToggleRamadanMode={handleToggleRamadanMode}
-            completedJuz={state.completedJuz}
-            onToggleJuz={handleToggleJuz}
-            ramadanHabits={state.ramadanHabits}
+        {screen === 'ai' && (
+          <AiScreen
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            onAddPlanToSchedule={handleAddPlanToSchedule}
+            onMakeLighter={handleMakeLighter}
+          />
+        )}
+
+        {screen === 'reflect' && (
+          <ReflectScreen
+            reflections={QURAN_REFLECTIONS}
+            activeTopic={activeTopic}
+            onSelectTopic={setActiveTopic}
+            addedTopics={addedTopics}
+            onAddGoalToDay={handleAddReflectionGoal}
+          />
+        )}
+
+        {screen === 'ramadan' && (
+          <RamadanScreen
+            habits={ramadanHabits}
             onToggleHabit={handleToggleRamadanHabit}
+            pagesReadToday={pagesReadToday}
+            dailyPageGoal={20}
+            onLogPage={() => setPagesReadToday((p) => Math.min(20, p + 1))}
           />
+        )}
+
+        {screen !== 'welcome' && (
+          <BottomNav activeTab={activeNavTab} onSelect={(tab) => setScreen(tab)} />
+        )}
+
+        {toast && (
+          <div className="toast" role="status" aria-live="polite">
+            {toast}
+          </div>
         )}
       </main>
-
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div className="toast" role="status" aria-live="polite">
-          {toastMessage}
-        </div>
-      )}
-
-      {/* Bottom Mobile Navigation */}
-      <nav className="bottom-nav" aria-label="Main navigation">
-        <button
-          type="button"
-          className={`nav-btn ${activeTab === 'today' ? 'active' : ''}`}
-          onClick={() => setActiveTab('today')}
-        >
-          <span className="nav-icon-wrap">
-            <CalendarCheck2 size={20} />
-          </span>
-          <span>Today</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-btn ${activeTab === 'reflect' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reflect')}
-        >
-          <span className="nav-icon-wrap">
-            <BookHeart size={20} />
-          </span>
-          <span>Reflect</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-btn ${activeTab === 'ai' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ai')}
-        >
-          <span className="nav-icon-wrap">
-            <Sparkles size={20} />
-          </span>
-          <span>Flow AI</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-btn ${activeTab === 'ramadan' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ramadan')}
-        >
-          <span className="nav-icon-wrap">
-            <Moon size={20} />
-          </span>
-          <span>Ramadan</span>
-        </button>
-      </nav>
     </div>
-  );
-};
+  )
+}
 
-export default App;
+export default App
