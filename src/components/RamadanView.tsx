@@ -1,5 +1,5 @@
-import React from 'react';
-import { BookOpenCheck, Check, MoonStar, Sparkles, Sun, Sunset } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpenCheck, Check, ChevronDown, Moon, MoonStar, Sparkles } from 'lucide-react';
 import { RamadanHabit } from '../types';
 
 interface RamadanViewProps {
@@ -9,174 +9,100 @@ interface RamadanViewProps {
   onToggleJuz: (juz: number) => void;
   ramadanHabits: RamadanHabit[];
   onToggleHabit: (id: string) => void;
+  quranPagesRead: number;
+  quranGoalPages: number;
 }
 
+const TONIGHT_TIMES: Record<string, string> = {
+  'rh-1': '05:15',
+  'rh-2': '4 pages',
+  'rh-3': '18:00',
+  'rh-4': '20:30',
+  'rh-5': 'Done',
+};
+
 export const RamadanView: React.FC<RamadanViewProps> = ({
-  ramadanMode,
-  onToggleRamadanMode,
-  completedJuz,
-  onToggleJuz,
-  ramadanHabits,
-  onToggleHabit,
+  ramadanMode, onToggleRamadanMode, completedJuz, onToggleJuz, ramadanHabits, onToggleHabit,
+  quranPagesRead, quranGoalPages,
 }) => {
-  const khatamPercent = Math.round((completedJuz.length / 30) * 100);
-  const habitsDone = ramadanHabits.filter((h) => h.completed).length;
+  const [showJuz, setShowJuz] = useState(false);
+  const [clock, setClock] = useState(() => new Date());
+  const khatamPercent = Math.min(100, Math.round(completedJuz.length / 30 * 100));
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const nowMinutes = clock.getHours() * 60 + clock.getMinutes();
+  const targetMinutes = 18 * 60 + 20;
+  const minutesUntilIftar = targetMinutes > nowMinutes ? targetMinutes - nowMinutes : targetMinutes + 24 * 60 - nowMinutes;
+  const secondsUntilIftar = Math.max(0, minutesUntilIftar * 60 - clock.getSeconds());
+  const countdown = `${String(Math.floor(secondsUntilIftar / 3600)).padStart(2, '0')}:${String(Math.floor(secondsUntilIftar % 3600 / 60)).padStart(2, '0')}:${String(secondsUntilIftar % 60).padStart(2, '0')}`;
+  const pagesPercent = Math.min(100, Math.round(quranPagesRead / Math.max(1, quranGoalPages) * 100));
 
   return (
     <>
-      {/* Ramadan Hero & Mode Switch */}
-      <section className="card-hero">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-          <div>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                color: 'var(--df-gold)',
-                marginBottom: 6,
-              }}
-            >
-              <MoonStar size={14} /> Dedicated Ramadan Mode
-            </div>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.25 }}>
-              Organise worship, Quran & studies in harmony
-            </h1>
-          </div>
+      <header className="ramadan-heading">
+        <div>
+          <h1>Ramadan mode</h1>
+          <p>Day 12 of 30 · sample data</p>
         </div>
-
-        <p style={{ fontSize: '0.82rem', color: 'var(--df-text-muted)', marginTop: 8, lineHeight: 1.45 }}>
-          Activating Ramadan Mode unlocks Suhoor & Taraweeh blocks on your Today schedule and tunes Flow AI to your fasting energy rhythm.
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 14 }}>
-          <div
-            style={{
-              padding: '12px 13px',
-              borderRadius: 14,
-              background: 'rgba(2, 35, 26, 0.65)',
-              border: '1px solid var(--df-border)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', color: 'var(--df-text-muted)' }}>
-              <Sun size={13} color="#DDF43A" /> Suhoor Ends
-            </div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: 4, color: 'var(--df-accent)' }}>
-              05:05
-            </div>
-          </div>
-
-          <div
-            style={{
-              padding: '12px 13px',
-              borderRadius: 14,
-              background: 'rgba(2, 35, 26, 0.65)',
-              border: '1px solid rgba(245, 196, 81, 0.3)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', color: 'var(--df-text-muted)' }}>
-              <Sunset size={13} color="#F5C451" /> Iftar (Maghrib)
-            </div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: 4, color: 'var(--df-gold)' }}>
-              18:20
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className={ramadanMode ? 'btn-secondary' : 'btn-primary'}
-          style={{ width: '100%', marginTop: 14 }}
-          onClick={onToggleRamadanMode}
-        >
-          <Sparkles size={15} />
-          {ramadanMode ? 'Ramadan Mode is ON (Tap to Disable)' : 'Enable Ramadan Mode Across App'}
+        <button type="button" className={`ramadan-mode-toggle ${ramadanMode ? 'enabled' : ''}`} aria-label={ramadanMode ? 'Disable Ramadan mode' : 'Enable Ramadan mode'}
+          aria-pressed={ramadanMode} onClick={onToggleRamadanMode}>
+          {ramadanMode ? <Moon size={19} /> : <MoonStar size={19} />}
         </button>
-      </section>
+      </header>
 
-      {/* 30-Juz Quran Khatam Tracker */}
-      <section className="card">
-        <div className="section-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 11,
-                background: 'var(--df-accent-soft)',
-                color: 'var(--df-accent)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <BookOpenCheck size={17} />
-            </div>
-            <div>
-              <div className="section-title">30-Juz Khatam Tracker</div>
-              <div className="section-sub">
-                {completedJuz.length}/30 Juz completed ({khatamPercent}%)
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="progress-track" style={{ marginBottom: 14 }}>
-          <div className="progress-fill" style={{ width: `${khatamPercent}%` }} />
-        </div>
-
-        <div className="juz-grid" role="group" aria-label="30 Juz completion grid">
-          {Array.from({ length: 30 }, (_, idx) => idx + 1).map((juz) => {
-            const done = completedJuz.includes(juz);
-            return (
-              <button
-                key={juz}
-                type="button"
-                className={`juz-cell ${done ? 'done' : ''}`}
-                onClick={() => onToggleJuz(juz)}
-                aria-pressed={done}
-                title={`Juz ${juz}`}
-              >
-                {juz}
-              </button>
-            );
-          })}
+      <section className="iftar-card" aria-label={`Iftar in ${countdown}`}>
+        <div className="iftar-eyebrow">Iftar in</div>
+        <div className="iftar-countdown" aria-live="off">{countdown}</div>
+        <div className="iftar-times">
+          <div><span>Suhoor ended</span><strong>05:05</strong></div>
+          <div><span>Iftar</span><strong>18:20</strong></div>
         </div>
       </section>
 
-      {/* Daily Ramadan Worship & Energy Checklist */}
-      <section className="card">
-        <div className="section-header">
-          <div>
-            <div className="section-title">Daily Ramadan Ibadah</div>
-            <div className="section-sub">
-              {habitsDone}/{ramadanHabits.length} completed today
-            </div>
-          </div>
+      <section className="ramadan-quran-card">
+        <div className="ramadan-quran-top">
+          <h2>Quran progress</h2>
+          <strong>Juz {completedJuz.length} of 30</strong>
         </div>
+        <div className="home-progress"><span style={{ width: `${khatamPercent}%` }} /></div>
+        <p>Today’s goal: {quranGoalPages} pages · {quranPagesRead} read <span>{pagesPercent}%</span></p>
+      </section>
 
-        <div className="task-list">
+      <section className="ramadan-tonight">
+        <div className="ramadan-section-title"><h2>Tonight</h2><Sparkles size={17} /></div>
+        <div className="tonight-list">
           {ramadanHabits.map((habit) => (
-            <div key={habit.id} className={`task-item ${habit.completed ? 'completed' : ''}`}>
-              <button
-                type="button"
-                className={`task-check ${habit.completed ? 'checked' : ''}`}
-                onClick={() => onToggleHabit(habit.id)}
-                aria-label={`Toggle ${habit.title}`}
-              >
+            <div key={habit.id} className={`tonight-item ${habit.completed ? 'is-done' : ''}`}>
+              <button type="button" className={`goal-check ${habit.completed ? 'checked' : ''}`} onClick={() => onToggleHabit(habit.id)}
+                aria-label={`${habit.completed ? 'Mark incomplete' : 'Complete'} ${habit.title}`} aria-pressed={habit.completed}>
                 {habit.completed && <Check size={14} strokeWidth={3} />}
               </button>
-              <div className="task-body">
-                <div className="task-title">{habit.title}</div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--df-text-muted)', marginTop: 3 }}>
-                  {habit.subtitle}
-                </div>
-              </div>
+              <div className="tonight-copy"><strong>{habit.title}</strong><small>{habit.subtitle}</small></div>
+              <span className="tonight-time">{habit.completed ? 'Done' : TONIGHT_TIMES[habit.id] ?? ''}</span>
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="ramadan-juz-card">
+        <button type="button" className="juz-summary" onClick={() => setShowJuz((value) => !value)} aria-expanded={showJuz}>
+          <span className="juz-summary-icon"><BookOpenCheck size={17} /></span>
+          <span className="juz-summary-copy"><strong>30-Juz khatam tracker</strong><small>{completedJuz.length} of 30 completed</small></span>
+          <ChevronDown size={17} className={showJuz ? 'rotated' : ''} />
+        </button>
+        {showJuz && (
+          <div className="juz-expanded">
+            <div className="home-progress"><span style={{ width: `${khatamPercent}%` }} /></div>
+            <div className="juz-grid" role="group" aria-label="30 Juz completion grid">
+              {Array.from({ length: 30 }, (_, index) => index + 1).map((juz) => {
+                const done = completedJuz.includes(juz);
+                return <button key={juz} type="button" className={`juz-cell ${done ? 'done' : ''}`} onClick={() => onToggleJuz(juz)} aria-pressed={done} aria-label={`Juz ${juz}${done ? ', completed' : ''}`}>{juz}</button>;
+              })}
+            </div>
+          </div>
+        )}
       </section>
     </>
   );

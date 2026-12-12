@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Clock, Plus, Send, Sparkles } from 'lucide-react';
+import { Check, Clock, Plus, Send, Sparkles, WandSparkles } from 'lucide-react';
 import { AiMessage, AiSuggestedTask, FlowTask } from '../types';
 import { AI_QUICK_PROMPTS, generateFlowAiResponse } from '../utils/flowAi';
 
@@ -19,6 +19,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ ramadanMode, o
   ]);
   const [input, setInput] = useState('');
   const [addedKeys, setAddedKeys] = useState<Record<string, boolean>>({});
+  const [lighterMessages, setLighterMessages] = useState<Record<string, boolean>>({});
 
   const sendPrompt = (promptText: string) => {
     const trimmed = promptText.trim();
@@ -68,29 +69,23 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ ramadanMode, o
     setAddedKeys((prev) => ({ ...prev, ...nextKeys }));
   };
 
+  const makeLighter = (messageId: string) => {
+    if (lighterMessages[messageId]) return;
+    setMessages((prev) => prev.map((message) => message.id !== messageId ? message : {
+      ...message,
+      text: 'Let’s keep this gentle. Start with these two manageable steps, then leave room to rest and reset:',
+      suggestedTasks: message.suggestedTasks?.slice(0, 2).map((task) => ({ ...task, durationMins: Math.min(task.durationMins, 25) })),
+      encouragement: 'A small step done with presence is enough for today.',
+    }));
+    setLighterMessages((prev) => ({ ...prev, [messageId]: true }));
+  };
+
   return (
     <>
-      <section className="card-hero">
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: '0.74rem',
-            fontWeight: 700,
-            color: 'var(--df-accent)',
-            marginBottom: 6,
-          }}
-        >
-          <Sparkles size={14} /> Flow AI Coach
-        </div>
-        <h1 style={{ fontSize: '1.22rem', fontWeight: 800, lineHeight: 1.25 }}>
-          Break goals into prayer-anchored steps
-        </h1>
-        <p style={{ fontSize: '0.8rem', color: 'var(--df-text-muted)', marginTop: 5 }}>
-          Tell me what you’re working on — exams, career projects, or building a Fajr & Quran habit.
-        </p>
-      </section>
+      <header className="ai-heading">
+        <div className="ai-mark"><Sparkles size={19} /></div>
+        <div><h1>DeenFlow AI</h1><p>Your planning companion</p></div>
+      </header>
 
       {/* Starter Prompt Chips */}
       <div className="chip-row">
@@ -113,19 +108,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ ramadanMode, o
                   const key = `${msg.id}-${idx}`;
                   const isAdded = Boolean(addedKeys[key]);
                   return (
-                    <div
-                      key={key}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        padding: '10px 12px',
-                        borderRadius: 13,
-                        background: 'rgba(2, 35, 26, 0.65)',
-                        border: '1px solid var(--df-border)',
-                      }}
-                    >
+                    <div key={key} className="ai-suggested-block">
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--df-text)' }}>
                           {st.title}
@@ -152,14 +135,23 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ ramadanMode, o
                   );
                 })}
 
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ marginTop: 4, width: '100%' }}
-                  onClick={() => handleAddAll(msg.id, msg.suggestedTasks!)}
-                >
-                  <Plus size={15} /> Add All Blocks to Today’s Schedule
-                </button>
+                <div className="ai-plan-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => handleAddAll(msg.id, msg.suggestedTasks!)}
+                  >
+                    <Plus size={15} /> Add to schedule
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => makeLighter(msg.id)}
+                    disabled={Boolean(lighterMessages[msg.id])}
+                  >
+                    <WandSparkles size={14} /> {lighterMessages[msg.id] ? 'Lighter plan ready' : 'Make it lighter'}
+                  </button>
+                </div>
               </div>
             )}
 

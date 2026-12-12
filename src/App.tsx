@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { BookHeart, CalendarCheck2, Moon, Sparkles } from 'lucide-react';
+import { BookHeart, BookOpen, CalendarDays, House, Moon, Sparkles } from 'lucide-react';
 import { AiAssistantView } from './components/AiAssistantView';
 import { DeenFlowLogo } from './components/DeenFlowLogo';
 import { RamadanView } from './components/RamadanView';
 import { ReflectionsView } from './components/ReflectionsView';
 import { TodayView } from './components/TodayView';
+import { ScheduleView } from './components/ScheduleView';
 import {
   DEFAULT_PRAYER_TIMES,
   INITIAL_RAMADAN_HABITS,
@@ -19,6 +20,7 @@ import {
 } from './types';
 
 const STORAGE_KEY = 'deenflow_state_v1';
+const ONBOARDING_KEY = 'deenflow_onboarding_v1';
 
 interface PersistedState {
   tasks: FlowTask[];
@@ -58,14 +60,21 @@ export const App: React.FC = () => {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [accountDemoNotice, setAccountDemoNotice] = useState(false);
+  const [onboardingComplete, setOnboardingComplete] = useState(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_KEY) === 'complete' || localStorage.getItem(STORAGE_KEY) !== null;
+    } catch { return false; }
+  });
 
   useEffect(() => {
+    if (!onboardingComplete) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [state]);
+  }, [state, onboardingComplete]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -169,6 +178,13 @@ export const App: React.FC = () => {
     }));
   };
 
+  const enterDemo = (accountNotice = false) => {
+    try { localStorage.setItem(ONBOARDING_KEY, 'complete'); } catch { /* Storage may be unavailable */ }
+    setOnboardingComplete(true);
+    setAccountDemoNotice(accountNotice);
+    if (accountNotice) showToast('Sign-in is not connected. You are using this local demo.');
+  };
+
   const handleSaveReflectionGoal = (
     reflection: QuranReflection,
     note: string,
@@ -198,21 +214,38 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-shell" data-ramadan={state.ramadanMode ? 'true' : 'false'}>
-      {/* Sticky Branded Header */}
-      <header className="app-header">
-        <DeenFlowLogo size={34} showWordmark showTagline />
-
-        <button
-          type="button"
-          className={`ramadan-pill ${state.ramadanMode ? 'active' : ''}`}
-          onClick={handleToggleRamadanMode}
-          aria-pressed={state.ramadanMode}
-        >
-          <Moon size={13} />
-          {state.ramadanMode ? 'Ramadan ON' : 'Ramadan'}
-        </button>
-      </header>
+    <div className={`app-shell ${!onboardingComplete ? 'onboarding-shell' : ''}`} data-ramadan={state.ramadanMode ? 'true' : 'false'}>
+      {!onboardingComplete ? (
+        <section className="welcome-screen" aria-labelledby="welcome-title">
+          <div className="welcome-inner">
+            <h1 id="welcome-title" className="sr-only">Welcome to DeenFlow</h1>
+            <div className="welcome-brand"><DeenFlowLogo size={82} showWordmark showTagline /></div>
+            <div className="welcome-benefits" aria-label="What DeenFlow helps you do">
+              <article className="welcome-benefit">
+                <span className="welcome-benefit-icon"><CalendarDays size={23} /></span>
+                <span><strong>Plan around prayer</strong><small>Daily schedules built around your salah times</small></span>
+              </article>
+              <article className="welcome-benefit">
+                <span className="welcome-benefit-icon"><BookOpen size={23} /></span>
+                <span><strong>Quran goals</strong><small>Set reading goals you can actually keep</small></span>
+              </article>
+              <article className="welcome-benefit">
+                <span className="welcome-benefit-icon"><Sparkles size={23} /></span>
+                <span><strong>AI guide</strong><small>Break goals into small, realistic steps</small></span>
+              </article>
+            </div>
+            <div className="welcome-actions">
+              <button type="button" className="btn-primary" onClick={() => enterDemo()}>Get started</button>
+              <button type="button" className="welcome-account-action" onClick={() => enterDemo(true)}>I already have an account</button>
+            </div>
+            <p className="welcome-note">Your day stays on this device. Account sign-in is not connected.</p>
+          </div>
+        </section>
+      ) : <>
+      {accountDemoNotice && <div className="demo-notice" role="status">
+        <span>Sign-in is not connected. You’re now in the local demo; your progress stays on this device.</span>
+        <button type="button" onClick={() => setAccountDemoNotice(false)} aria-label="Dismiss demo notice">×</button>
+      </div>}
 
       {/* Main Active Tab View */}
       <main className="app-main">
@@ -233,6 +266,9 @@ export const App: React.FC = () => {
             streakDays={state.streakDays}
             onOpenAi={() => setActiveTab('ai')}
           />
+        )}
+        {activeTab === 'schedule' && (
+          <ScheduleView prayers={DEFAULT_PRAYER_TIMES} tasks={state.tasks} ramadanMode={state.ramadanMode} onToggleTask={handleToggleTask} />
         )}
 
         {activeTab === 'reflect' && (
@@ -257,6 +293,8 @@ export const App: React.FC = () => {
             onToggleJuz={handleToggleJuz}
             ramadanHabits={state.ramadanHabits}
             onToggleHabit={handleToggleRamadanHabit}
+            quranPagesRead={state.quranPagesRead}
+            quranGoalPages={state.quranGoalPages}
           />
         )}
       </main>
@@ -275,10 +313,29 @@ export const App: React.FC = () => {
           className={`nav-btn ${activeTab === 'today' ? 'active' : ''}`}
           onClick={() => setActiveTab('today')}
         >
+          <span className="nav-icon-wrap"><House size={20} /></span>
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-btn ${activeTab === 'schedule' ? 'active' : ''}`}
+          onClick={() => setActiveTab('schedule')}
+          aria-current={activeTab === 'schedule' ? 'page' : undefined}
+        >
+          <span className="nav-icon-wrap"><CalendarDays size={20} /></span>
+          <span>Schedule</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-btn ${activeTab === 'ai' ? 'active' : ''}`}
+          onClick={() => setActiveTab('ai')}
+        >
           <span className="nav-icon-wrap">
-            <CalendarCheck2 size={20} />
+            <Sparkles size={20} />
           </span>
-          <span>Today</span>
+          <span>AI</span>
         </button>
 
         <button
@@ -294,17 +351,6 @@ export const App: React.FC = () => {
 
         <button
           type="button"
-          className={`nav-btn ${activeTab === 'ai' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ai')}
-        >
-          <span className="nav-icon-wrap">
-            <Sparkles size={20} />
-          </span>
-          <span>Flow AI</span>
-        </button>
-
-        <button
-          type="button"
           className={`nav-btn ${activeTab === 'ramadan' ? 'active' : ''}`}
           onClick={() => setActiveTab('ramadan')}
         >
@@ -314,6 +360,7 @@ export const App: React.FC = () => {
           <span>Ramadan</span>
         </button>
       </nav>
+      </>}
     </div>
   );
 };

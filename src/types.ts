@@ -1,4 +1,4 @@
-export type TabId = 'today' | 'reflect' | 'ai' | 'ramadan';
+export type TabId = 'today' | 'schedule' | 'reflect' | 'ai' | 'ramadan';
 
 export type PrayerAnchor =
   | 'Suhoor'

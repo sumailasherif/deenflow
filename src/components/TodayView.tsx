@@ -1,15 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import {
-  BookOpen,
-  Check,
-  Clock,
-  Flame,
-  Moon,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Check, Clock, Flame, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FlowTask, PrayerAnchor, PrayerTime, TaskCategory } from '../types';
 
 interface TodayViewProps {
@@ -29,424 +19,161 @@ interface TodayViewProps {
   onOpenAi: () => void;
 }
 
-const ANCHOR_ORDER: PrayerAnchor[] = [
-  'Suhoor',
-  'Fajr',
-  'Dhuhr',
-  'Asr',
-  'Maghrib',
-  'Isha',
-  'Taraweeh',
-];
-
-function getNextPrayer(prayers: PrayerTime[]): { prayer: PrayerTime; countdown: string } {
+function getNextPrayer(prayers: PrayerTime[]) {
   const now = new Date();
-  const currentMins = now.getHours() * 60 + now.getMinutes();
-
-  for (const p of prayers) {
-    const [h, m] = p.time.split(':').map(Number);
-    const pMins = h * 60 + m;
-    if (pMins > currentMins) {
-      const diff = pMins - currentMins;
-      const hrs = Math.floor(diff / 60);
-      const mins = diff % 60;
-      return {
-        prayer: p,
-        countdown: hrs > 0 ? `in ${hrs}h ${mins}m` : `in ${mins}m`,
-      };
-    }
-  }
-
-  // Wrap to Fajr tomorrow
-  const fajr = prayers[0];
-  const [fh, fm] = fajr.time.split(':').map(Number);
-  const diff = 24 * 60 - currentMins + (fh * 60 + fm);
-  const hrs = Math.floor(diff / 60);
-  const mins = diff % 60;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const next = prayers.find((prayer) => {
+    const [hour, minute] = prayer.time.split(':').map(Number);
+    return hour * 60 + minute > currentMinutes;
+  });
+  const prayer = next ?? prayers[0];
+  const [hour, minute] = prayer.time.split(':').map(Number);
+  const target = hour * 60 + minute + (next ? 0 : 24 * 60);
+  const delta = target - currentMinutes;
   return {
-    prayer: fajr,
-    countdown: `in ${hrs}h ${mins}m`,
+    prayer,
+    countdown: `in ${Math.floor(delta / 60)}h ${String(delta % 60).padStart(2, '0')}m`,
+    time: new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
   };
 }
 
 export const TodayView: React.FC<TodayViewProps> = ({
-  prayers,
-  completedPrayers,
-  onTogglePrayer,
-  tasks,
-  onToggleTask,
-  onAddTask,
-  onDeleteTask,
-  quranPagesRead,
-  quranGoalPages,
-  onChangeQuranPages,
-  onChangeQuranGoal,
-  ramadanMode,
-  streakDays,
-  onOpenAi,
+  prayers, completedPrayers, onTogglePrayer, tasks, onToggleTask, onAddTask, onDeleteTask,
+  quranPagesRead, quranGoalPages, onChangeQuranPages, onChangeQuranGoal, ramadanMode, streakDays, onOpenAi,
 }) => {
-  const [selectedAnchor, setSelectedAnchor] = useState<'All' | PrayerAnchor>('All');
+  const [clock, setClock] = useState(() => new Date());
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newAnchor, setNewAnchor] = useState<PrayerAnchor>('Fajr');
   const [newCategory, setNewCategory] = useState<TaskCategory>('study');
   const [newDuration, setNewDuration] = useState(30);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const nextPrayer = useMemo(() => getNextPrayer(prayers), [prayers, clock]);
+  const visibleTasks = tasks.filter((task) => ramadanMode || !task.ramadanOnly);
+  const completedCount = visibleTasks.filter((task) => task.completed).length;
+  const progress = visibleTasks.length ? Math.round(completedCount / visibleTasks.length * 100) : 0;
+  const quranProgress = Math.min(100, Math.round(quranPagesRead / Math.max(1, quranGoalPages) * 100));
+  const dateLabel = clock.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
-  const { prayer: nextPrayer, countdown } = useMemo(() => getNextPrayer(prayers), [prayers]);
-
-  const visibleTasks = useMemo(() => {
-    const filtered = tasks.filter((t) => (ramadanMode ? true : !t.ramadanOnly));
-    if (selectedAnchor === 'All') {
-      return [...filtered].sort(
-        (a, b) => ANCHOR_ORDER.indexOf(a.anchor) - ANCHOR_ORDER.indexOf(b.anchor)
-      );
-    }
-    return filtered.filter((t) => t.anchor === selectedAnchor);
-  }, [tasks, ramadanMode, selectedAnchor]);
-
-  const completedTasksCount = visibleTasks.filter((t) => t.completed).length;
-  const prayersDoneCount = prayers.filter((p) => completedPrayers[p.id]).length;
-  const quranPercent = Math.min(100, Math.round((quranPagesRead / Math.max(1, quranGoalPages)) * 100));
-
-  const availableAnchors: ('All' | PrayerAnchor)[] = ramadanMode
-    ? ['All', 'Suhoor', 'Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', 'Taraweeh']
-    : ['All', 'Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-
-  const handleCreateTask = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitTask = (event: React.FormEvent) => {
+    event.preventDefault();
     if (!newTitle.trim()) return;
-    onAddTask({
-      title: newTitle.trim(),
-      anchor: newAnchor,
-      category: newCategory,
-      durationMins: newDuration,
-    });
+    onAddTask({ title: newTitle.trim(), anchor: newAnchor, category: newCategory, durationMins: newDuration });
     setNewTitle('');
     setShowAddForm(false);
   };
 
   return (
     <>
-      {/* Hero Prayer & Daily Pulse Card */}
-      <section className="card-hero">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-          <div>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                fontSize: '0.74rem',
-                fontWeight: 600,
-                color: ramadanMode ? 'var(--df-gold)' : 'var(--df-accent)',
-                marginBottom: 6,
-              }}
-            >
-              {ramadanMode ? <Moon size={13} /> : <Sparkles size={13} />}
-              {ramadanMode ? 'Ramadan Flow Active' : 'Assalamu Alaikum'}
-            </div>
-            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-              Next: {nextPrayer.label}{' '}
-              <span style={{ color: 'var(--df-accent)', fontWeight: 700 }}>{nextPrayer.time}</span>
-            </h1>
-            <p style={{ fontSize: '0.8rem', color: 'var(--df-text-muted)', marginTop: 4 }}>
-              Starts {countdown} • {prayersDoneCount}/5 prayers logged today
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '6px 10px',
-              borderRadius: 999,
-              background: 'rgba(2, 35, 26, 0.65)',
-              border: '1px solid var(--df-border-strong)',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-              color: 'var(--df-accent)',
-            }}
-            title="Daily Consistency Streak"
-          >
-            <Flame size={14} />
-            {streakDays}d
-          </div>
+      <div className="home-topline">
+        <div>
+          <p className="home-greeting">Assalamu alaikum</p>
+          <h1>Your day, in flow</h1>
+          <p className="home-date">{dateLabel}</p>
         </div>
+        <div className="home-streak" aria-label={`${streakDays} day consistency streak`}><Flame size={14} /> {streakDays}</div>
+      </div>
 
-        {/* Interactive 5-Prayer Strip */}
-        <div className="prayer-strip" role="group" aria-label="Daily prayers">
-          {prayers.map((p) => {
-            const isDone = Boolean(completedPrayers[p.id]);
-            const isNext = p.id === nextPrayer.id && !isDone;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                className={`prayer-chip ${isNext ? 'next' : ''} ${isDone ? 'done' : ''}`}
-                onClick={() => onTogglePrayer(p.id)}
-                title={`Tap to toggle ${p.label}`}
-              >
-                <span className="prayer-chip-name">{p.label}</span>
-                <span className="prayer-chip-time">{p.time}</span>
-                {isDone && (
-                  <Check
-                    size={12}
-                    strokeWidth={3}
-                    style={{ color: isNext ? '#03261d' : 'var(--df-accent)' }}
-                  />
-                )}
-              </button>
-            );
-          })}
+      <section className="next-prayer-panel" aria-label="Next prayer">
+        <div className="next-prayer-label">Next prayer</div>
+        <div className="next-prayer-main">
+          <div>
+            <h2>{nextPrayer.prayer.label}</h2>
+            <p>{nextPrayer.countdown}</p>
+          </div>
+          <time>{nextPrayer.time}</time>
         </div>
       </section>
 
-      {/* Daily Quran Reading Goal Card */}
-      <section className="card">
-        <div className="section-header" style={{ marginBottom: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 11,
-                background: 'var(--df-accent-soft)',
-                color: 'var(--df-accent)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <BookOpen size={17} />
-            </div>
-            <div>
-              <div className="section-title">Daily Quran Goal</div>
-              <div className="section-sub">
-                {quranPagesRead} of {quranGoalPages} pages read ({quranPercent}%)
+      <section className="home-goals-section" aria-labelledby="today-goals-heading">
+        <div className="goals-heading-row">
+          <h2 id="today-goals-heading">Today’s goals</h2>
+          <span>{completedCount} of {visibleTasks.length} done</span>
+        </div>
+        <div className="home-progress" role="progressbar" aria-label="Today's goals progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <span style={{ width: `${progress}%` }} />
+        </div>
+        <div className="home-goal-list">
+          {visibleTasks.length ? visibleTasks.map((task) => (
+            <div className={`home-goal ${task.completed ? 'is-done' : ''}`} key={task.id}>
+              <button type="button" className={`goal-check ${task.completed ? 'checked' : ''}`}
+                aria-label={`${task.completed ? 'Mark incomplete' : 'Complete'} ${task.title}`} onClick={() => onToggleTask(task.id)}>
+                {task.completed && <Check size={14} strokeWidth={3} />}
+              </button>
+              <div className="goal-copy">
+                <div className="goal-title">{task.title}</div>
+                <div className="goal-subtitle">{task.completed ? 'Done' : `${task.anchor} · ${task.durationMins} min`}</div>
               </div>
+              <button type="button" className="goal-delete" onClick={() => onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 size={14} /></button>
             </div>
-          </div>
-
-          <select
-            aria-label="Daily Quran page goal"
-            className="select"
-            style={{ width: 'auto', padding: '6px 10px', fontSize: '0.76rem' }}
-            value={quranGoalPages}
-            onChange={(e) => onChangeQuranGoal(Number(e.target.value))}
-          >
-            <option value={2}>2 pages</option>
-            <option value={4}>4 pages</option>
-            <option value={10}>10 pages</option>
-            <option value={20}>1 Juz (20p)</option>
-          </select>
+          )) : (
+            <div className="home-empty">A clear day. Add one small intention when you’re ready.</div>
+          )}
         </div>
-
-        <div className="progress-track" style={{ marginBottom: 12 }}>
-          <div className="progress-fill" style={{ width: `${quranPercent}%` }} />
-        </div>
-
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ flex: 1 }}
-            onClick={() => onChangeQuranPages(-1)}
-            disabled={quranPagesRead <= 0}
-          >
-            -1 page
+        <div className="home-goal-actions">
+          <button type="button" className="text-action" onClick={() => setShowAddForm((value) => !value)}>
+            {showAddForm ? <X size={15} /> : <Plus size={15} />} {showAddForm ? 'Close' : 'Add a goal'}
           </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ flex: 1 }}
-            onClick={() => onChangeQuranPages(1)}
-          >
-            +1 page
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ flex: 1.2, padding: '9px 12px', fontSize: '0.8rem' }}
-            onClick={() => onChangeQuranPages(4)}
-          >
-            +4 pages
-          </button>
+          <button type="button" className="text-action" onClick={onOpenAi}><Sparkles size={15} /> Plan with AI</button>
         </div>
-      </section>
-
-      {/* Prayer-Anchored Schedule */}
-      <section className="card">
-        <div className="section-header">
-          <div>
-            <div className="section-title">Prayer-Anchored Flow</div>
-            <div className="section-sub">
-              {completedTasksCount}/{visibleTasks.length} tasks completed
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={onOpenAi}
-              title="Ask Flow AI to plan your day"
-            >
-              <Sparkles size={14} /> AI Plan
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ padding: '7px 12px', fontSize: '0.78rem' }}
-              onClick={() => setShowAddForm((prev) => !prev)}
-            >
-              {showAddForm ? <X size={14} /> : <Plus size={14} />}
-              {showAddForm ? 'Close' : 'Add'}
-            </button>
-          </div>
-        </div>
-
-        {/* Add Task Form */}
         {showAddForm && (
-          <form
-            onSubmit={handleCreateTask}
-            style={{
-              background: 'rgba(2, 35, 26, 0.7)',
-              border: '1px solid var(--df-accent-border)',
-              borderRadius: 16,
-              padding: 14,
-              marginBottom: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <input
-              type="text"
-              className="input"
-              placeholder="What do you want to accomplish?"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              autoFocus
-            />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <select
-                className="select"
-                value={newAnchor}
-                onChange={(e) => setNewAnchor(e.target.value as PrayerAnchor)}
-              >
-                {ramadanMode && <option value="Suhoor">At Suhoor</option>}
-                <option value="Fajr">After Fajr</option>
-                <option value="Dhuhr">After Dhuhr</option>
-                <option value="Asr">After Asr</option>
-                <option value="Maghrib">After Maghrib</option>
-                <option value="Isha">After Isha</option>
-                {ramadanMode && <option value="Taraweeh">After Taraweeh</option>}
-              </select>
-
-              <select
-                className="select"
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value as TaskCategory)}
-              >
-                <option value="spiritual">Spiritual</option>
-                <option value="study">Study</option>
-                <option value="work">Work</option>
-                <option value="personal">Personal</option>
-              </select>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <label style={{ fontSize: '0.78rem', color: 'var(--df-text-muted)' }}>
-                Duration: <strong style={{ color: 'var(--df-accent)' }}>{newDuration} min</strong>
+          <form className="home-add-form" onSubmit={submitTask}>
+            <label className="sr-only" htmlFor="goal-title">Goal title</label>
+            <input id="goal-title" className="input" placeholder="What matters today?" value={newTitle} onChange={(event) => setNewTitle(event.target.value)} required />
+            <div className="home-add-grid">
+              <label>After
+                <select className="select" value={newAnchor} onChange={(event) => setNewAnchor(event.target.value as PrayerAnchor)}>
+                  {(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as PrayerAnchor[]).map((anchor) => <option value={anchor} key={anchor}>{anchor}</option>)}
+                </select>
               </label>
-              <input
-                type="range"
-                min={10}
-                max={90}
-                step={5}
-                value={newDuration}
-                onChange={(e) => setNewDuration(Number(e.target.value))}
-                style={{ flex: 1, accentColor: '#ddf43a' }}
-              />
-              <button type="submit" className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.8rem' }}>
-                Save
-              </button>
+              <label>Type
+                <select className="select" value={newCategory} onChange={(event) => setNewCategory(event.target.value as TaskCategory)}>
+                  {(['spiritual', 'study', 'work', 'personal'] as TaskCategory[]).map((category) => <option value={category} key={category}>{category}</option>)}
+                </select>
+              </label>
             </div>
+            <label className="home-duration">Duration <strong>{newDuration} min</strong>
+              <input type="range" min={10} max={90} step={5} value={newDuration} onChange={(event) => setNewDuration(Number(event.target.value))} />
+            </label>
+            <button type="submit" className="btn-primary">Save goal</button>
           </form>
         )}
+      </section>
 
-        {/* Anchor Filter Chips */}
-        <div className="chip-row" style={{ marginBottom: 12 }}>
-          {availableAnchors.map((anchor) => (
-            <button
-              key={anchor}
-              type="button"
-              className={`filter-chip ${selectedAnchor === anchor ? 'active' : ''}`}
-              onClick={() => setSelectedAnchor(anchor)}
-            >
-              {anchor === 'All' ? 'All Blocks' : anchor}
+      <section className="home-support-card">
+        <div className="home-support-heading">
+          <div className="home-support-icon"><Clock size={16} /></div>
+          <div><h2>Salah, through the day</h2><p>Tap to mark a prayer</p></div>
+        </div>
+        <div className="home-prayer-strip" role="group" aria-label="Prayer check-in">
+          {prayers.map((prayer) => (
+            <button type="button" key={prayer.id} className={`home-prayer ${completedPrayers[prayer.id] ? 'done' : ''}`}
+              onClick={() => onTogglePrayer(prayer.id)} aria-pressed={Boolean(completedPrayers[prayer.id])} aria-label={`${prayer.label} ${completedPrayers[prayer.id] ? 'completed' : 'not completed'}`}>
+              <span>{prayer.label.slice(0, 2)}</span>
+              {completedPrayers[prayer.id] && <Check size={11} />}
             </button>
           ))}
         </div>
+      </section>
 
-        {/* Task List */}
-        {visibleTasks.length === 0 ? (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: '22px 12px',
-              color: 'var(--df-text-muted)',
-              fontSize: '0.85rem',
-            }}
-          >
-            No tasks anchored here yet. Tap <strong>+ Add</strong> or ask <strong>Flow AI</strong> to suggest a routine.
-          </div>
-        ) : (
-          <div className="task-list">
-            {visibleTasks.map((task) => (
-              <div key={task.id} className={`task-item ${task.completed ? 'completed' : ''}`}>
-                <button
-                  type="button"
-                  className={`task-check ${task.completed ? 'checked' : ''}`}
-                  onClick={() => onToggleTask(task.id)}
-                  aria-label={`Mark "${task.title}" as ${task.completed ? 'incomplete' : 'complete'}`}
-                >
-                  {task.completed && <Check size={14} strokeWidth={3} />}
-                </button>
-
-                <div className="task-body">
-                  <div className="task-title">{task.title}</div>
-                  <div className="task-meta">
-                    <span className="badge">After {task.anchor}</span>
-                    <span className={`badge badge-${task.category}`}>
-                      {task.category.charAt(0).toUpperCase() + task.category.slice(1)}
-                    </span>
-                    <span className="badge">
-                      <Clock size={10} /> {task.durationMins}m
-                    </span>
-                    {task.fromReflection && (
-                      <span className="badge badge-spiritual">{task.fromReflection}</span>
-                    )}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onDeleteTask(task.id)}
-                  aria-label="Delete task"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--df-text-dim)',
-                    cursor: 'pointer',
-                    padding: 4,
-                  }}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+      <section className="home-support-card quran-progress-card">
+        <div className="home-support-heading">
+          <div className="home-support-icon"><BookOpen size={16} /></div>
+          <div className="quran-heading-copy"><h2>Quran goal</h2><p>{quranPagesRead} of {quranGoalPages} pages · {quranProgress}%</p></div>
+          <label className="sr-only" htmlFor="quran-goal">Daily Quran goal</label>
+          <select id="quran-goal" className="select quran-goal-select" value={quranGoalPages} onChange={(event) => onChangeQuranGoal(Number(event.target.value))}>
+            <option value={2}>2 pages</option><option value={4}>4 pages</option><option value={10}>10 pages</option><option value={20}>20 pages</option>
+          </select>
+        </div>
+        <div className="home-progress quran-progress"><span style={{ width: `${quranProgress}%` }} /></div>
+        <div className="quran-controls">
+          <button className="btn-secondary" type="button" onClick={() => onChangeQuranPages(-1)} disabled={quranPagesRead <= 0}>−1 page</button>
+          <button className="btn-secondary" type="button" onClick={() => onChangeQuranPages(1)}>+1 page</button>
+          <button className="btn-primary" type="button" onClick={() => onChangeQuranPages(4)}>+4 pages</button>
+        </div>
       </section>
     </>
   );
