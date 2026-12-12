@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import { AuthUserProfile } from './components/AuthModal'
 import { FloatingAiAgent } from './components/FloatingAiAgent'
 import { ResponsiveNav } from './components/ResponsiveNav'
 import {
@@ -129,6 +130,7 @@ export const App: React.FC = () => {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
 
+  const [userProfile, setUserProfile] = useState<AuthUserProfile | null>(null)
   const [goals, setGoals] = useState<DailyGoal[]>(INITIAL_GOALS)
   const [selectedDayKey, setSelectedDayKey] = useState<string>(DEFAULT_DAY_KEY)
   const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(INITIAL_SCHEDULE)
@@ -284,16 +286,16 @@ export const App: React.FC = () => {
       <main className="responsive-main">
         {screen === 'welcome' && (
           <WelcomeScreen
-            onGetStarted={() => navigate('home')}
-            onSignIn={() => {
+            onCompleteAuth={(profile) => {
+              setUserProfile(profile)
               navigate('home')
-              showToast('Signed in with demo account')
             }}
           />
         )}
 
         {screen === 'home' && (
           <HomeScreen
+            userName={userProfile?.name}
             goals={goals}
             onToggleGoal={handleToggleGoal}
             onOpenWelcome={() => navigate('welcome')}

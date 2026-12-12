@@ -4,12 +4,14 @@ import { DeenflowMark } from '../components/DeenflowLogo'
 import { DailyGoal } from '../types'
 
 interface HomeScreenProps {
+  userName?: string
   goals: DailyGoal[]
   onToggleGoal: (id: string) => void
   onOpenWelcome: () => void
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
+  userName,
   goals,
   onToggleGoal,
   onOpenWelcome,
@@ -23,7 +25,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <div className="container-xl px-0">
         <header className="screen-header">
           <div>
-            <p className="screen-eyebrow">Assalamu alaikum</p>
+            <p className="screen-eyebrow">
+              {userName ? `Assalamu alaikum, ${userName}` : 'Assalamu alaikum'}
+            </p>
             <h1 className="screen-title">Your day, in flow</h1>
           </div>
           <button

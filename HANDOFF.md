@@ -27,8 +27,13 @@
 
 All 6 screens from the Figma PDF are implemented and connected through shared state in `src/App.tsx`:
 
-1. **Welcome** (`src/screens/WelcomeScreen.tsx`)
-   - Deenflow logo lockup, *Faith Meets Productivity*, 3 feature cards (*Plan around prayer*, *Quran goals*, *AI guide*), `Get started` & `I already have an account`.
+1. **Welcome & 2-Step Auth Onboarding** (`src/screens/WelcomeScreen.tsx`, `src/components/AuthModal.tsx`)
+   - Centered Deenflow logo lockup, *Faith Meets Productivity*, `Play intro` pill, 3 feature cards (*Plan around prayer*, *Quran goals*, *AI guide*), `Get started` & `I already have an account`.
+   - Clicking **`Get started`** opens the blurred-backdrop onboarding modal:
+     - **Step 1 of 2** (*Let's set up your flow*): `Your name` + multi-select `Balance faith with` chips (`Studies`, `Work`, `Quran reading`, `Family`, `Health`, `Ramadan prep`).
+     - **Step 2 of 2** (*Create your account*): `Email`, `Password`, `Create account`, `or Continue with Google`, plus back arrow.
+     - **Success**: Lime checkmark + personalized `Assalamu Alaikum, {name}` (`Your day is ready to flow around salah.`) → `Continue` into personalized Home screen.
+   - Clicking **`I already have an account`** opens the matching `Welcome back` Sign-in modal.
 2. **Home** (`src/screens/HomeScreen.tsx`)
    - *Your day, in flow*, Next Prayer hero card (`Asr · 3:42 PM`), live `Today's goals` progress bar & tappable checklist. Top-right logo badge returns to Welcome.
 3. **Schedule** (`src/screens/ScheduleScreen.tsx`)
@@ -74,6 +79,7 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 
 ## Session Log
 
+- **2026-12-13 (Antigravity — Update 5)**: Integrated Roheemot's Welcome + 2-step Authentication modal flow (`src/components/AuthModal.tsx` & `src/screens/WelcomeScreen.tsx`): `Play intro`, Step 1 (`Let's set up your flow` + focus chips), Step 2 (`Create your account` + Google option), Sign-in modal, and personalized `Assalamu Alaikum, {name}` success confirmation leading into Home.
 - **2026-12-13 (Antigravity — Update 4)**: Applied optimized Supabase Postgres schema (`supabase/migrations/202612130001_initial_deenflow_schema.sql`) to project `tzjvgsssuwlktoyuvrsr` with composite/partial indexes and cached `(select auth.uid())` RLS policies (0 security lints). Added Bootstrap 5 multi-device responsive navigation (`src/hooks/useDeviceNav.ts`, `src/components/ResponsiveNav.tsx`) adapting seamlessly across small (`<768px` bottom bar), medium (`768–991px` tablet rail), and large (`>=992px` full sidebar + 2-column grids).
 - **2026-12-13 (Antigravity — Update 3)**: Updated official Deenflow logo across all screens (Welcome, Home badge, Floating AI Agent header, browser favicon, and `deenflow-logo.png`) using crisp transparent PNGs extracted from the new brand asset (`public/deenflow-logo-full.png` & `public/deenflow-mark.png`), verified build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity — Update 2)**: Moved DeenFlow AI out of the bottom nav into a draggable bottom-right FAB + right-docked slide-over Side Agent drawer (`src/components/FloatingAiAgent.tsx`), updated `BottomNav` to 4 tabs (`Home`, `Schedule`, `Reflect`, `Ramadan`), fixed Linux case-sensitivity mismatch (`DeenFlowLogo.tsx` → `DeenflowLogo.tsx`) that caused Vercel build failure, verified production build, and pushed to `origin/main`.
