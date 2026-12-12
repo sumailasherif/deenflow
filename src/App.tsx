@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { AuthUserProfile } from './components/AuthModal'
 import { FloatingAiAgent } from './components/FloatingAiAgent'
 import { ResponsiveNav } from './components/ResponsiveNav'
@@ -12,6 +12,16 @@ import {
   WEEK_DAYS,
 } from './data/initialData'
 import { useDeviceNav } from './hooks/useDeviceNav'
+import {
+  fetchQuranReflections,
+  insertDailyGoalInDb,
+  insertScheduleBlocksInDb,
+  loadUserWorkspace,
+  syncRamadanLogInDb,
+  updateGoalDoneInDb,
+  upsertUserProfile,
+} from './lib/deenflowDb'
+import { supabase } from './lib/supabase'
 import { HomeScreen } from './screens/HomeScreen'
 import { RamadanScreen } from './screens/RamadanScreen'
 import { ReflectScreen } from './screens/ReflectScreen'
@@ -131,6 +141,7 @@ export const App: React.FC = () => {
   const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
 
   const [userProfile, setUserProfile] = useState<AuthUserProfile | null>(null)
+  const [reflections, setReflections] = useState<QuranReflection[]>(QURAN_REFLECTIONS)
   const [goals, setGoals] = useState<DailyGoal[]>(INITIAL_GOALS)
   const [selectedDayKey, setSelectedDayKey] = useState<string>(DEFAULT_DAY_KEY)
   const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(INITIAL_SCHEDULE)
@@ -148,16 +159,120 @@ export const App: React.FC = () => {
     }, 2400)
   }
 
+  // Load curated reflections from Supabase on mount
+  useEffect(() => {
+    fetchQuranReflections().then(setReflections)
+  }, [])
+
+  // Sync Supabase Auth session + hydrate user workspace from Postgres
+  useEffect(() => {
+    if (!supabase) return
+
+    const hydrateUser = async (userId: string, email?: string, metaName?: string) => {
+      const ws = await loadUserWorkspace(userId)
+      const resolvedName =
+        ws.profile?.display_name ||
+        metaName ||
+        (email ? email.split('@')[0] : 'Friend')
+
+      setUserProfile({
+        id: userId,
+        name: resolvedName,
+        email: email ?? '',
+        focusAreas: ws.profile?.focus_areas ?? [],
+      })
+      setGoals(ws.goals)
+      setScheduleBlocks(ws.scheduleBlocks)
+      setPagesReadToday(ws.pagesReadToday)
+      if (ws.ramadanHabits) {
+        setRamadanHabits(ws.ramadanHabits)
+      }
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user
+      if (user) {
+        hydrateUser(
+          user.id,
+          user.email,
+          user.user_metadata?.display_name as string | undefined
+        )
+      }
+    })
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user
+      if (user) {
+        hydrateUser(
+          user.id,
+          user.email,
+          user.user_metadata?.display_name as string | undefined
+        )
+      } else {
+        setUserProfile(null)
+      }
+    })
+
+    return () => {
+      authSub.subscription.unsubscribe()
+    }
+  }, [])
+
+  const handleCompleteAuth = async (profile: AuthUserProfile) => {
+    setUserProfile(profile)
+    if (profile.id) {
+      await upsertUserProfile(profile.id, profile.name, profile.focusAreas)
+    }
+    navigate('home')
+  }
+
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
+    setUserProfile(null)
+    setGoals(INITIAL_GOALS)
+    setScheduleBlocks(INITIAL_SCHEDULE)
+    setRamadanHabits(INITIAL_RAMADAN_HABITS)
+    setPagesReadToday(8)
+    navigate('welcome')
+    showToast('Signed out')
+  }
+
   const handleToggleGoal = (id: string) => {
+    let nextDone = false
     setGoals((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, done: !g.done } : g))
+      prev.map((g) => {
+        if (g.id === id) {
+          nextDone = !g.done
+          return { ...g, done: nextDone }
+        }
+        return g
+      })
     )
+    if (userProfile?.id) {
+      updateGoalDoneInDb(id, nextDone)
+    }
   }
 
   const handleToggleRamadanHabit = (id: string) => {
-    setRamadanHabits((prev) =>
-      prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h))
-    )
+    setRamadanHabits((prev) => {
+      const updated = prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h))
+      if (userProfile?.id) {
+        syncRamadanLogInDb(userProfile.id, pagesReadToday, updated)
+      }
+      return updated
+    })
+  }
+
+  const handleLogRamadanPage = () => {
+    setPagesReadToday((prev) => {
+      const next = Math.min(20, prev + 1)
+      if (userProfile?.id) {
+        syncRamadanLogInDb(userProfile.id, next, ramadanHabits)
+      }
+      return next
+    })
   }
 
   const handleSendMessage = (text: string) => {
@@ -176,9 +291,8 @@ export const App: React.FC = () => {
     setMessages((prev) => [...prev, userMsg, aiMsg])
   }
 
-  const handleAddPlanToSchedule = (messageId: string, plan: AiPlanItem[]) => {
-    const newBlocks: ScheduleBlock[] = plan.map((item) => ({
-      id: `ai-${item.id}-${Date.now()}`,
+  const handleAddPlanToSchedule = async (messageId: string, plan: AiPlanItem[]) => {
+    const draftBlocks: Omit<ScheduleBlock, 'id'>[] = plan.map((item) => ({
       dayKey: selectedDayKey,
       time: item.time,
       title: item.task,
@@ -186,12 +300,26 @@ export const App: React.FC = () => {
       category: item.category,
     }))
 
-    setScheduleBlocks((prev) => [...prev, ...newBlocks])
     setMessages((prev) =>
       prev.map((m) =>
         m.id === messageId ? { ...m, addedToSchedule: true } : m
       )
     )
+
+    if (userProfile?.id) {
+      const inserted = await insertScheduleBlocksInDb(userProfile.id, draftBlocks, 'ai')
+      if (inserted) {
+        setScheduleBlocks((prev) => [...prev, ...inserted])
+        showToast(`Saved ${inserted.length} blocks to your schedule`)
+        return
+      }
+    }
+
+    const localBlocks: ScheduleBlock[] = draftBlocks.map((b, idx) => ({
+      ...b,
+      id: `ai-${idx}-${Date.now()}`,
+    }))
+    setScheduleBlocks((prev) => [...prev, ...localBlocks])
     showToast(`Added ${plan.length} blocks to Today's schedule`)
   }
 
@@ -237,17 +365,30 @@ export const App: React.FC = () => {
     ])
   }
 
-  const handleAddReflectionGoal = (reflection: QuranReflection) => {
+  const handleAddReflectionGoal = async (reflection: QuranReflection) => {
     if (addedTopics.includes(reflection.topic)) return
-    const newGoal: DailyGoal = {
-      id: `ref-${reflection.topic}-${Date.now()}`,
+    setAddedTopics((prev) => [...prev, reflection.topic])
+
+    const draftGoal: Omit<DailyGoal, 'id'> = {
       title: reflection.suggestedGoal,
       timeLabel: reflection.suggestedTime,
       done: false,
       category: 'adhkar',
     }
-    setGoals((prev) => [...prev, newGoal])
-    setAddedTopics((prev) => [...prev, reflection.topic])
+
+    if (userProfile?.id) {
+      const inserted = await insertDailyGoalInDb(userProfile.id, draftGoal)
+      if (inserted) {
+        setGoals((prev) => [...prev, inserted])
+        showToast('Saved reflection goal to Home')
+        return
+      }
+    }
+
+    setGoals((prev) => [
+      ...prev,
+      { ...draftGoal, id: `ref-${reflection.topic}-${Date.now()}` },
+    ])
     showToast('Added reflection goal to Home')
   }
 
@@ -276,21 +417,18 @@ export const App: React.FC = () => {
         <ResponsiveNav
           activeTab={activeNavTab}
           aiOpen={aiOpen}
+          isSignedIn={Boolean(userProfile?.id)}
           onSelect={(tab) => navigate(tab)}
           onToggleAi={() => setAiOpen((prev) => !prev)}
           onOpenWelcome={() => navigate('welcome')}
           onResetDemo={handleResetDemo}
+          onSignOut={handleSignOut}
         />
       )}
 
       <main className="responsive-main">
         {screen === 'welcome' && (
-          <WelcomeScreen
-            onCompleteAuth={(profile) => {
-              setUserProfile(profile)
-              navigate('home')
-            }}
-          />
+          <WelcomeScreen onCompleteAuth={handleCompleteAuth} />
         )}
 
         {screen === 'home' && (
@@ -313,7 +451,7 @@ export const App: React.FC = () => {
 
         {screen === 'reflect' && (
           <ReflectScreen
-            reflections={QURAN_REFLECTIONS}
+            reflections={reflections}
             activeTopic={activeTopic}
             onSelectTopic={setActiveTopic}
             addedTopics={addedTopics}
@@ -327,7 +465,7 @@ export const App: React.FC = () => {
             onToggleHabit={handleToggleRamadanHabit}
             pagesReadToday={pagesReadToday}
             dailyPageGoal={20}
-            onLogPage={() => setPagesReadToday((p) => Math.min(20, p + 1))}
+            onLogPage={handleLogRamadanPage}
           />
         )}
       </main>

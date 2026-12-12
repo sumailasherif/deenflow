@@ -52,11 +52,15 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
      - **Large (`>= 992px`, `lg+`)**: Full 248px left sidebar with horizontal logo, keyboard shortcuts (`1`–`4`, `Esc`), and 2-column Bootstrap layouts.
    - URL hash navigation (`#home`, `#schedule`, `#reflect`, `#ramadan`, `#welcome`) keeps browser Back/Forward working across all devices.
 
-### Supabase Database (`tzjvgsssuwlktoyuvrsr`)
-- Migration applied & saved at `supabase/migrations/202612130001_initial_deenflow_schema.sql`:
-  - Tables: `profiles`, `daily_goals`, `schedule_blocks`, `quran_reflections` (seeded with 4 curated topics), `ramadan_logs`, `ai_messages`.
-  - Optimized composite & partial indexes (`daily_goals_user_date_idx`, `daily_goals_pending_idx`, `schedule_blocks_user_date_time_idx`, `ai_messages_user_created_idx`, `quran_reflections_topic_idx`).
-  - RLS enabled on every table using cached `(select auth.uid())` — **0 security advisor lints**.
+### Supabase Database & Live Auth (`tzjvgsssuwlktoyuvrsr`)
+- Migrations applied & committed:
+  - `supabase/migrations/202612130001_initial_deenflow_schema.sql` (`profiles`, `daily_goals`, `schedule_blocks`, `quran_reflections`, `ramadan_logs`, `ai_messages` + composite/partial indexes + cached `(select auth.uid())` RLS).
+  - `supabase/migrations/202612130002_add_focus_areas.sql` (`focus_areas text[]` on `profiles`).
+- Client & DB layer: `src/lib/supabase.ts` & `src/lib/deenflowDb.ts` (reads curated reflections on mount, persists user profile, goals, schedule blocks, and Ramadan progress per signed-in user).
+- Auth wired in `src/components/AuthModal.tsx` (`signUp`, `signInWithPassword`, `signInWithOAuth('google')`) + Sign out in `ResponsiveNav.tsx`.
+- **Environment variables** (see `.env.example`; set in Vercel Project Settings → Environment Variables):
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_PUBLISHABLE_KEY`
 
 ### Preserved Branch Assets
 - `origin/roheemot` was merged into `main`:
@@ -79,6 +83,7 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 
 ## Session Log
 
+- **2026-12-13 (Antigravity — Update 6)**: Wired live Supabase Auth (`signUp`, `signInWithPassword`, Google OAuth) and Postgres persistence (`src/lib/supabase.ts`, `src/lib/deenflowDb.ts`) to `AuthModal` and `App`, added `focus_areas` migration (`202612130002_add_focus_areas.sql`), added `.env.example` + gitignored `.env.local`, verified production build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity — Update 5)**: Integrated Roheemot's Welcome + 2-step Authentication modal flow (`src/components/AuthModal.tsx` & `src/screens/WelcomeScreen.tsx`): `Play intro`, Step 1 (`Let's set up your flow` + focus chips), Step 2 (`Create your account` + Google option), Sign-in modal, and personalized `Assalamu Alaikum, {name}` success confirmation leading into Home.
 - **2026-12-13 (Antigravity — Update 4)**: Applied optimized Supabase Postgres schema (`supabase/migrations/202612130001_initial_deenflow_schema.sql`) to project `tzjvgsssuwlktoyuvrsr` with composite/partial indexes and cached `(select auth.uid())` RLS policies (0 security lints). Added Bootstrap 5 multi-device responsive navigation (`src/hooks/useDeviceNav.ts`, `src/components/ResponsiveNav.tsx`) adapting seamlessly across small (`<768px` bottom bar), medium (`768–991px` tablet rail), and large (`>=992px` full sidebar + 2-column grids).
 - **2026-12-13 (Antigravity — Update 3)**: Updated official Deenflow logo across all screens (Welcome, Home badge, Floating AI Agent header, browser favicon, and `deenflow-logo.png`) using crisp transparent PNGs extracted from the new brand asset (`public/deenflow-logo-full.png` & `public/deenflow-mark.png`), verified build, and pushed to `origin/main`.

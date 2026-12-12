@@ -1,10 +1,13 @@
 import React, { useState } from 'react'
 import { ArrowLeft, Check, X } from 'lucide-react'
 import { DeenflowLogo } from './DeenflowLogo'
+import { supabase } from '../lib/supabase'
+import { upsertUserProfile } from '../lib/deenflowDb'
 
 export type AuthModalMode = 'step1' | 'step2' | 'signin' | 'success'
 
 export interface AuthUserProfile {
+  id?: string
   name: string
   email: string
   focusAreas: string[]
@@ -56,6 +59,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [focusAreas, setFocusAreas] = useState<string[]>(['Studies', 'Quran reading'])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [userId, setUserId] = useState<string | undefined>(undefined)
+  const [successNote, setSuccessNote] = useState<string>(
+    'Your day is ready to flow around salah.'
+  )
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const toggleFocus = (item: string) => {
@@ -76,10 +84,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setMode('step2')
   }
 
-  const handleCreateAccount = (e: React.FormEvent) => {
+  const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!email.trim() || !email.includes('@')) {
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError('Please enter a valid email address.')
       return
     }
@@ -87,13 +96,54 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setError('Password should be at least 6 characters.')
       return
     }
-    setMode('success')
+
+    if (!supabase) {
+      setMode('success')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: {
+          data: {
+            display_name: resolvedName,
+            focus_areas: focusAreas,
+          },
+        },
+      })
+
+      if (signUpError) {
+        setError(signUpError.message)
+        return
+      }
+
+      if (data.user) {
+        setUserId(data.user.id)
+        if (data.session) {
+          await upsertUserProfile(data.user.id, resolvedName, focusAreas)
+          setSuccessNote('Your day is ready to flow around salah.')
+        } else {
+          setSuccessNote(
+            'Account created! Check your inbox to confirm your email, or continue exploring your day.'
+          )
+        }
+      }
+      setMode('success')
+    } catch {
+      setError('Could not reach authentication server. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!email.trim() || !email.includes('@')) {
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError('Please enter your account email.')
       return
     }
@@ -101,18 +151,74 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setError('Please enter your password.')
       return
     }
-    setMode('success')
+
+    if (!supabase) {
+      setMode('success')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      })
+
+      if (signInError) {
+        setError(signInError.message)
+        return
+      }
+
+      if (data.user) {
+        setUserId(data.user.id)
+        const metaName = data.user.user_metadata?.display_name as string | undefined
+        if (metaName && !name.trim()) {
+          setName(metaName)
+        }
+      }
+      setSuccessNote('Welcome back — your day is ready to flow around salah.')
+      setMode('success')
+    } catch {
+      setError('Could not sign in right now. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleGoogleContinue = () => {
+  const handleGoogleContinue = async () => {
     setError(null)
-    if (!name.trim()) setName('Amina')
-    if (!email.trim()) setEmail('amina08@gmail.com')
-    setMode('success')
+    if (!supabase) {
+      if (!name.trim()) setName('Amina')
+      if (!email.trim()) setEmail('amina08@gmail.com')
+      setMode('success')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/#home`,
+        },
+      })
+      if (oauthError) {
+        setError(
+          oauthError.message.includes('provider')
+            ? 'Google sign-in is not enabled in Supabase Auth yet — use email & password above.'
+            : oauthError.message
+        )
+      }
+    } catch {
+      setError('Google sign-in could not start. Please use email & password.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleFinish = () => {
     onComplete({
+      id: userId,
       name: resolvedName,
       email: email.trim() || 'amina08@gmail.com',
       focusAreas,
@@ -259,8 +365,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="submit"
               className="btn-lime-full"
               style={{ height: 50, marginTop: 18 }}
+              disabled={loading}
             >
-              Create account
+              {loading ? 'Creating account...' : 'Create account'}
             </button>
 
             <div className="auth-divider">
@@ -271,6 +378,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               className="auth-google-btn"
               onClick={handleGoogleContinue}
+              disabled={loading}
             >
               <GoogleGIcon />
               <span>Continue with Google</span>
@@ -327,8 +435,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="submit"
               className="btn-lime-full"
               style={{ height: 50, marginTop: 18 }}
+              disabled={loading}
             >
-              Sign in
+              {loading ? 'Signing in...' : 'Sign in'}
             </button>
 
             <div className="auth-divider">
@@ -339,6 +448,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               className="auth-google-btn"
               onClick={handleGoogleContinue}
+              disabled={loading}
             >
               <GoogleGIcon />
               <span>Continue with Google</span>
@@ -368,7 +478,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               Assalamu Alaikum, {resolvedName}
             </h2>
             <p className="auth-subheading" style={{ textAlign: 'center', marginBottom: 24 }}>
-              Your day is ready to flow around salah.
+              {successNote}
             </p>
             <button
               type="button"

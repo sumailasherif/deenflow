@@ -1,15 +1,17 @@
 import React from 'react'
-import { BookOpen, Calendar, Home, Moon, RotateCcw, Sparkles } from 'lucide-react'
+import { BookOpen, Calendar, Home, LogOut, Moon, RotateCcw, Sparkles } from 'lucide-react'
 import { DeenflowLogo, DeenflowMark } from './DeenflowLogo'
 import { NavTab } from '../types'
 
 interface ResponsiveNavProps {
   activeTab: NavTab
   aiOpen: boolean
+  isSignedIn: boolean
   onSelect: (tab: NavTab) => void
   onToggleAi: () => void
   onOpenWelcome: () => void
   onResetDemo: () => void
+  onSignOut: () => void
 }
 
 const NAV_ITEMS: {
@@ -27,10 +29,12 @@ const NAV_ITEMS: {
 export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
   activeTab,
   aiOpen,
+  isSignedIn,
   onSelect,
   onToggleAi,
   onOpenWelcome,
   onResetDemo,
+  onSignOut,
 }) => (
   <>
     {/* LARGE DEVICES (>= 992px, Bootstrap lg+): Full Left Sidebar */}
@@ -80,14 +84,25 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
           <span>DeenFlow AI</span>
         </button>
 
-        <button
-          type="button"
-          className="sidebar-reset-btn"
-          onClick={onResetDemo}
-        >
-          <RotateCcw size={14} />
-          <span>Reset demo data</span>
-        </button>
+        {isSignedIn ? (
+          <button
+            type="button"
+            className="sidebar-reset-btn"
+            onClick={onSignOut}
+          >
+            <LogOut size={14} />
+            <span>Sign out</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="sidebar-reset-btn"
+            onClick={onResetDemo}
+          >
+            <RotateCcw size={14} />
+            <span>Reset demo data</span>
+          </button>
+        )}
       </div>
     </aside>
 
