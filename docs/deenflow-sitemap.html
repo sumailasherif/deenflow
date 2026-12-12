@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DeenFlow — Screen-Based Sitemap</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #043326;
+        color: #f4f7ee;
+        font-synthesis: none;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        padding: clamp(20px, 5vw, 64px);
+        background:
+          radial-gradient(ellipse at 50% -25%, rgba(221, 244, 58, 0.13), transparent 52%),
+          #043326;
+      }
+
+      main { width: min(1320px, 100%); margin: 0 auto; }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: #d8eb59;
+        font-size: 0.76rem;
+        font-weight: 750;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        max-width: 760px;
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.4rem);
+        line-height: 1.04;
+        letter-spacing: -0.045em;
+      }
+
+      .intro {
+        max-width: 720px;
+        margin: 18px 0 34px;
+        color: #b6c8bf;
+        font-size: 1.05rem;
+        line-height: 1.65;
+      }
+
+      .flow {
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+      }
+
+      .node {
+        width: min(560px, 100%);
+        padding: 20px 24px;
+        border: 1px solid rgba(221, 244, 58, 0.28);
+        border-radius: 20px;
+        background: #0d493a;
+      }
+
+      .node h2, .page-card h3, .gap-card h3 {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.35;
+      }
+
+      .node p, .page-card p, .gap-card p {
+        margin: 8px 0 0;
+        color: #b6c8bf;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .node--entry { background: #dff34c; color: #092d24; }
+      .node--entry p { color: #325047; }
+
+      .arrow {
+        color: #dff34c;
+        font-size: 1.6rem;
+        line-height: 1;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 52px 0 18px;
+      }
+
+      .section-heading h2 {
+        margin: 0;
+        font-size: clamp(1.25rem, 2.8vw, 1.7rem);
+        letter-spacing: -0.025em;
+      }
+
+      .tag {
+        flex: 0 0 auto;
+        padding: 7px 11px;
+        border: 1px solid rgba(221, 244, 58, 0.35);
+        border-radius: 999px;
+        color: #e2f276;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .pages, .gaps {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .page-card, .gap-card {
+        min-height: 172px;
+        padding: 20px;
+        border-radius: 18px;
+        background: #0d493a;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      .page-card { border-top: 3px solid #dff34c; }
+      .page-card .index {
+        display: block;
+        margin-bottom: 20px;
+        color: #dff34c;
+        font-size: 0.72rem;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+      }
+
+      .gap-card {
+        min-height: 145px;
+        background: #173c33;
+        box-shadow: inset 0 0 0 1px rgba(182, 200, 191, 0.15);
+      }
+
+      .gap-card .status {
+        display: block;
+        margin-bottom: 16px;
+        color: #b6c8bf;
+        font-size: 0.68rem;
+        font-weight: 750;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+
+      .note {
+        margin: 24px 0 0;
+        padding: 16px 18px;
+        border-left: 3px solid #dff34c;
+        border-radius: 0 12px 12px 0;
+        background: rgba(13, 73, 58, 0.72);
+        color: #c9d6d0;
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+
+      @media (max-width: 980px) {
+        .pages, .gaps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 560px) {
+        body { padding: 24px 16px; }
+        .section-heading { align-items: start; flex-direction: column; }
+        .pages, .gaps { grid-template-columns: 1fr; }
+        .page-card, .gap-card { min-height: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">DeenFlow · Information architecture</p>
+        <h1>Screen-based sitemap</h1>
+        <p class="intro">
+          First draft mapped from the six mobile screens in the supplied PDF.
+          It separates visible destinations from pages that still need confirmation.
+        </p>
+      </header>
+
+      <section class="flow" aria-label="Entry flow">
+        <article class="node node--entry">
+          <h2>Welcome / onboarding</h2>
+          <p>Visible actions: Get started · I already have an account</p>
+        </article>
+        <span class="arrow" aria-hidden="true">↓</span>
+        <article class="node">
+          <h2>Main app shell</h2>
+          <p>Persistent bottom navigation: Home · Schedule · AI · Reflect · Ramadan</p>
+        </article>
+        <span class="arrow" aria-hidden="true">↓</span>
+      </section>
+
+      <section aria-labelledby="destinations-heading">
+        <div class="section-heading">
+          <h2 id="destinations-heading">Primary destinations</h2>
+          <span class="tag">Shown in current screens</span>
+        </div>
+        <div class="pages">
+          <article class="page-card">
+            <span class="index">01 · HOME</span>
+            <h3>Today dashboard</h3>
+            <p>Next-prayer countdown and today’s goal checklist.</p>
+          </article>
+          <article class="page-card">
+            <span class="index">02 · SCHEDULE</span>
+            <h3>Prayer-anchored schedule</h3>
+            <p>Date selection and a day timeline for prayers, Quran reading, study, and work.</p>
+          </article>
+          <article class="page-card">
+            <span class="index">03 · AI</span>
+            <h3>Planning companion</h3>
+            <p>Goal-planning conversation with actions to add a plan or make it lighter.</p>
+          </article>
+          <article class="page-card">
+            <span class="index">04 · REFLECT</span>
+            <h3>Quranic reflections</h3>
+            <p>Topic filters, verse and reflection content, and a suggested goal to add to the day.</p>
+          </article>
+          <article class="page-card">
+            <span class="index">05 · RAMADAN</span>
+            <h3>Ramadan mode</h3>
+            <p>Iftar countdown, Quran progress, and tonight’s checklist.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="gaps-heading">
+        <div class="section-heading">
+          <h2 id="gaps-heading">Questions before expanding the sitemap</h2>
+          <span class="tag">Not shown in the PDF</span>
+        </div>
+        <div class="gaps">
+          <article class="gap-card">
+            <span class="status">Confirm scope</span>
+            <h3>Account access</h3>
+            <p>Sign-up and sign-in destinations.</p>
+          </article>
+          <article class="gap-card">
+            <span class="status">Confirm scope</span>
+            <h3>Task management</h3>
+            <p>Create, edit, and detail views for tasks.</p>
+          </article>
+          <article class="gap-card">
+            <span class="status">Confirm scope</span>
+            <h3>Prayer setup</h3>
+            <p>Location and prayer-time calculation preferences.</p>
+          </article>
+          <article class="gap-card">
+            <span class="status">Confirm scope</span>
+            <h3>Quran goals</h3>
+            <p>Goal settings and reading history.</p>
+          </article>
+          <article class="gap-card">
+            <span class="status">Confirm scope</span>
+            <h3>Profile & settings</h3>
+            <p>Account and app preferences.</p>
+          </article>
+        </div>
+        <p class="note">
+          The screens show the onboarding calls to action, but not their destination pages.
+          The pages above are questions for the next sitemap pass, not confirmed requirements.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

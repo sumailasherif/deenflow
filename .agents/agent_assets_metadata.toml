@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "I38m7KUy7KG7PPWAk5oxF"
+uri = "file://docs/deenflow-sitemap.html"
+type = "html"
+title = "DeenFlow sitemap draft"
+description = "A first-pass sitemap based on the six screens in the uploaded PDF, with unshown pages clearly marked for confirmation."
+logical_id = "9623cf98-3f5e-43ab-8256-30b265fc9af4"
+content_hash = "sha256:567b50c5e9adf72a121678b276832d12c379a9e0533b564f019ed59c87b1aae8"
+size = 8307
+mtime_ms = 1797108337451
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:96c86a20-d2af-4bdf-a390-4f65f13e7895/9623cf98-3f5e-43ab-8256-30b265fc9af4/78e660fe-902a-4751-97d7-236c56a1e8d1"
+storage_version_token = "1797108358148479"
+content_type = "text/html"
