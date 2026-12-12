@@ -40,8 +40,18 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
    - Tab label: `Qur'an`; header: `Qur'an & reflections`. Single-row topic filter (`Discipline`, `Patience`, `Gratitude`, `Time`), verse card with trusted-source disclaimer, reflection copy, and working **`Add to my day`** (adds goal straight to Home).
 6. **Ramadan** (`src/screens/RamadanScreen.tsx`)
    - Live ticking Iftar countdown (`04:32:10`), Suhoor/Iftar inset cards, interactive Quran progress (`+1 page` button), and `Tonight` checklist.
-7. **Navigation** (`src/components/BottomNav.tsx`)
-   - 4-tab mobile bottom bar (`Home`, `Schedule`, `Qur'an`, `Ramadan`) + desktop-only quick preview bar (`auto-hidden` below `520px` for narrow sidebar/mobile viewports) with an `AI Agent` toggle.
+7. **Multi-Device Bootstrap Navigation** (`src/hooks/useDeviceNav.ts`, `src/components/ResponsiveNav.tsx`)
+   - Powered by Bootstrap 5 grid & responsive utilities (`bootstrap-grid.min.css`, `bootstrap-utilities.min.css`):
+     - **Small (`< 768px`, `xs`/`sm`)**: 4-tab bottom bar (`Home`, `Schedule`, `Qur'an`, `Ramadan`) + single-column layout.
+     - **Medium (`768px–991px`, `md`)**: Compact 84px left icon rail + responsive grid.
+     - **Large (`>= 992px`, `lg+`)**: Full 248px left sidebar with horizontal logo, keyboard shortcuts (`1`–`4`, `Esc`), and 2-column Bootstrap layouts.
+   - URL hash navigation (`#home`, `#schedule`, `#reflect`, `#ramadan`, `#welcome`) keeps browser Back/Forward working across all devices.
+
+### Supabase Database (`tzjvgsssuwlktoyuvrsr`)
+- Migration applied & saved at `supabase/migrations/202612130001_initial_deenflow_schema.sql`:
+  - Tables: `profiles`, `daily_goals`, `schedule_blocks`, `quran_reflections` (seeded with 4 curated topics), `ramadan_logs`, `ai_messages`.
+  - Optimized composite & partial indexes (`daily_goals_user_date_idx`, `daily_goals_pending_idx`, `schedule_blocks_user_date_time_idx`, `ai_messages_user_created_idx`, `quran_reflections_topic_idx`).
+  - RLS enabled on every table using cached `(select auth.uid())` — **0 security advisor lints**.
 
 ### Preserved Branch Assets
 - `origin/roheemot` was merged into `main`:
@@ -64,6 +74,7 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 
 ## Session Log
 
+- **2026-12-13 (Antigravity — Update 4)**: Applied optimized Supabase Postgres schema (`supabase/migrations/202612130001_initial_deenflow_schema.sql`) to project `tzjvgsssuwlktoyuvrsr` with composite/partial indexes and cached `(select auth.uid())` RLS policies (0 security lints). Added Bootstrap 5 multi-device responsive navigation (`src/hooks/useDeviceNav.ts`, `src/components/ResponsiveNav.tsx`) adapting seamlessly across small (`<768px` bottom bar), medium (`768–991px` tablet rail), and large (`>=992px` full sidebar + 2-column grids).
 - **2026-12-13 (Antigravity — Update 3)**: Updated official Deenflow logo across all screens (Welcome, Home badge, Floating AI Agent header, browser favicon, and `deenflow-logo.png`) using crisp transparent PNGs extracted from the new brand asset (`public/deenflow-logo-full.png` & `public/deenflow-mark.png`), verified build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity — Update 2)**: Moved DeenFlow AI out of the bottom nav into a draggable bottom-right FAB + right-docked slide-over Side Agent drawer (`src/components/FloatingAiAgent.tsx`), updated `BottomNav` to 4 tabs (`Home`, `Schedule`, `Reflect`, `Ramadan`), fixed Linux case-sensitivity mismatch (`DeenFlowLogo.tsx` → `DeenflowLogo.tsx`) that caused Vercel build failure, verified production build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity)**: Cleared old draft, built all 6 Figma screens in React + TypeScript + Vite, verified live in browser (`localhost:5173`), fixed Reflect topic pills to stay single-row, merged `origin/roheemot` into `main` preserving `welcome-roheemot.html` & `deenflow-logo.png`, verified production build, and pushed to `origin/main`. Created `HANDOFF.md`.

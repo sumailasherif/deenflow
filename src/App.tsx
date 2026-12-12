@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react'
-import { BottomNav } from './components/BottomNav'
 import { FloatingAiAgent } from './components/FloatingAiAgent'
+import { ResponsiveNav } from './components/ResponsiveNav'
 import {
   DEFAULT_DAY_KEY,
   INITIAL_AI_MESSAGES,
@@ -10,6 +10,7 @@ import {
   QURAN_REFLECTIONS,
   WEEK_DAYS,
 } from './data/initialData'
+import { useDeviceNav } from './hooks/useDeviceNav'
 import { HomeScreen } from './screens/HomeScreen'
 import { RamadanScreen } from './screens/RamadanScreen'
 import { ReflectScreen } from './screens/ReflectScreen'
@@ -24,16 +25,7 @@ import {
   RamadanHabit,
   ReflectionTopic,
   ScheduleBlock,
-  ScreenId,
 } from './types'
-
-const PREVIEW_SCREENS: { id: ScreenId; label: string }[] = [
-  { id: 'welcome', label: 'Welcome' },
-  { id: 'home', label: 'Home' },
-  { id: 'schedule', label: 'Schedule' },
-  { id: 'reflect', label: "Qur'an" },
-  { id: 'ramadan', label: 'Ramadan' },
-]
 
 function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
   const lower = prompt.toLowerCase()
@@ -134,9 +126,9 @@ function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
 }
 
 export const App: React.FC = () => {
-  const phoneRef = useRef<HTMLElement>(null)
-  const [screen, setScreen] = useState<ScreenId>('welcome')
-  const [aiOpen, setAiOpen] = useState<boolean>(false)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
+
   const [goals, setGoals] = useState<DailyGoal[]>(INITIAL_GOALS)
   const [selectedDayKey, setSelectedDayKey] = useState<string>(DEFAULT_DAY_KEY)
   const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(INITIAL_SCHEDULE)
@@ -273,49 +265,28 @@ export const App: React.FC = () => {
   const activeNavTab: NavTab = screen === 'welcome' ? 'home' : screen
 
   return (
-    <div className="app-shell">
-      {/* Desktop-only screen jumper so we can inspect screens fast */}
-      <div className="preview-bar" role="toolbar" aria-label="Screen preview switcher">
-        {PREVIEW_SCREENS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`preview-pill ${screen === item.id && !aiOpen ? 'active' : ''}`}
-            onClick={() => {
-              setScreen(item.id)
-              setAiOpen(false)
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-        <span className="preview-divider" />
-        <button
-          type="button"
-          className={`preview-pill ${aiOpen ? 'active' : ''}`}
-          onClick={() => {
-            if (screen === 'welcome') setScreen('home')
-            setAiOpen((prev) => !prev)
-          }}
-        >
-          AI Agent
-        </button>
-        <button type="button" className="preview-pill" onClick={handleResetDemo}>
-          Reset
-        </button>
-      </div>
+    <div
+      className="responsive-shell"
+      data-device-tier={deviceTier}
+      ref={workspaceRef}
+    >
+      {screen !== 'welcome' && (
+        <ResponsiveNav
+          activeTab={activeNavTab}
+          aiOpen={aiOpen}
+          onSelect={(tab) => navigate(tab)}
+          onToggleAi={() => setAiOpen((prev) => !prev)}
+          onOpenWelcome={() => navigate('welcome')}
+          onResetDemo={handleResetDemo}
+        />
+      )}
 
-      <main className="phone-frame" ref={phoneRef}>
-        <div className="status-bar" aria-hidden="true">
-          <span>9:41</span>
-          <span>100%</span>
-        </div>
-
+      <main className="responsive-main">
         {screen === 'welcome' && (
           <WelcomeScreen
-            onGetStarted={() => setScreen('home')}
+            onGetStarted={() => navigate('home')}
             onSignIn={() => {
-              setScreen('home')
+              navigate('home')
               showToast('Signed in with demo account')
             }}
           />
@@ -325,10 +296,7 @@ export const App: React.FC = () => {
           <HomeScreen
             goals={goals}
             onToggleGoal={handleToggleGoal}
-            onOpenWelcome={() => {
-              setAiOpen(false)
-              setScreen('welcome')
-            }}
+            onOpenWelcome={() => navigate('welcome')}
           />
         )}
 
@@ -360,36 +328,26 @@ export const App: React.FC = () => {
             onLogPage={() => setPagesReadToday((p) => Math.min(20, p + 1))}
           />
         )}
-
-        {screen !== 'welcome' && (
-          <>
-            <BottomNav
-              activeTab={activeNavTab}
-              onSelect={(tab) => {
-                setScreen(tab)
-                setAiOpen(false)
-              }}
-            />
-
-            <FloatingAiAgent
-              containerRef={phoneRef}
-              isOpen={aiOpen}
-              onOpen={() => setAiOpen(true)}
-              onClose={() => setAiOpen(false)}
-              messages={messages}
-              onSendMessage={handleSendMessage}
-              onAddPlanToSchedule={handleAddPlanToSchedule}
-              onMakeLighter={handleMakeLighter}
-            />
-          </>
-        )}
-
-        {toast && (
-          <div className="toast" role="status" aria-live="polite">
-            {toast}
-          </div>
-        )}
       </main>
+
+      {screen !== 'welcome' && (
+        <FloatingAiAgent
+          containerRef={workspaceRef}
+          isOpen={aiOpen}
+          onOpen={() => setAiOpen(true)}
+          onClose={() => setAiOpen(false)}
+          messages={messages}
+          onSendMessage={handleSendMessage}
+          onAddPlanToSchedule={handleAddPlanToSchedule}
+          onMakeLighter={handleMakeLighter}
+        />
+      )}
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
     </div>
   )
 }

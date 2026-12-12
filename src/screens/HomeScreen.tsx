@@ -20,67 +20,81 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="screen-scroll">
-      <header className="screen-header">
-        <div>
-          <p className="screen-eyebrow">Assalamu alaikum</p>
-          <h1 className="screen-title">Your day, in flow</h1>
-        </div>
-        <button
-          type="button"
-          className="header-badge"
-          onClick={onOpenWelcome}
-          title="View welcome screen"
-          aria-label="Open welcome screen"
-        >
-          <DeenflowMark size={26} />
-        </button>
-      </header>
-
-      <section className="hero-lime-card" aria-label="Next prayer">
-        <p className="hero-kicker">Next prayer</p>
-        <div className="next-prayer-row">
+      <div className="container-xl px-0">
+        <header className="screen-header">
           <div>
-            <div className="next-prayer-name">Asr</div>
-            <div className="next-prayer-in">in 1h 24m</div>
+            <p className="screen-eyebrow">Assalamu alaikum</p>
+            <h1 className="screen-title">Your day, in flow</h1>
           </div>
-          <div className="prayer-time-pill">3:42 PM</div>
-        </div>
-      </section>
+          <button
+            type="button"
+            className="header-badge d-md-none"
+            onClick={onOpenWelcome}
+            title="View welcome screen"
+            aria-label="Open welcome screen"
+          >
+            <DeenflowMark size={26} />
+          </button>
+        </header>
 
-      <section aria-label="Today's goals">
-        <div className="section-row">
-          <h2 className="section-title">Today&apos;s goals</h2>
-          <span className="section-meta-lime">
-            {doneCount} of {totalCount} done
-          </span>
-        </div>
+        <div className="row g-4 align-items-start">
+          <div className="col-12 col-lg-5">
+            <section className="hero-lime-card mb-0" aria-label="Next prayer">
+              <p className="hero-kicker">Next prayer</p>
+              <div className="next-prayer-row">
+                <div>
+                  <div className="next-prayer-name">Asr</div>
+                  <div className="next-prayer-in">in 1h 24m</div>
+                </div>
+                <div className="prayer-time-pill">3:42 PM</div>
+              </div>
+            </section>
+          </div>
 
-        <div className="progress-track" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
+          <div className="col-12 col-lg-7">
+            <section aria-label="Today's goals">
+              <div className="section-row">
+                <h2 className="section-title">Today&apos;s goals</h2>
+                <span className="section-meta-lime">
+                  {doneCount} of {totalCount} done
+                </span>
+              </div>
 
-        <div className="checklist">
-          {goals.map((goal) => (
-            <button
-              key={goal.id}
-              type="button"
-              className="check-card"
-              onClick={() => onToggleGoal(goal.id)}
-              aria-pressed={goal.done}
-            >
-              <span className={`check-circle ${goal.done ? 'done' : ''}`}>
-                {goal.done && <Check size={14} strokeWidth={3} />}
-              </span>
-              <span className={`check-title ${goal.done ? 'done' : ''}`}>
-                {goal.title}
-              </span>
-              <span className="check-time">
-                {goal.done && goal.timeLabel === 'Done' ? 'Done' : goal.timeLabel}
-              </span>
-            </button>
-          ))}
+              <div
+                className="progress-track"
+                role="progressbar"
+                aria-valuenow={progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+
+              <div className="checklist">
+                {goals.map((goal) => (
+                  <button
+                    key={goal.id}
+                    type="button"
+                    className="check-card"
+                    onClick={() => onToggleGoal(goal.id)}
+                    aria-pressed={goal.done}
+                  >
+                    <span className={`check-circle ${goal.done ? 'done' : ''}`}>
+                      {goal.done && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    <span className={`check-title ${goal.done ? 'done' : ''}`}>
+                      {goal.title}
+                    </span>
+                    <span className="check-time">
+                      {goal.done && goal.timeLabel === 'Done' ? 'Done' : goal.timeLabel}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
-      </section>
+      </div>
     </div>
   )
 }
