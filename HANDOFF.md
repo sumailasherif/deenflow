@@ -19,7 +19,7 @@
 - **Primary accent**: `#DAF037` (Vibrant Lime-Yellow)
 - **Typography**: `Plus Jakarta Sans` (`#FFFFFF` primary, `#84A397` muted, `#04231B` on lime)
 - **Schedule category bars**: Prayer `#DAF037`, Quran/Study `#6FD6B3`, Work `#F2A154`
-- **Logo**: Custom inline SVG (`src/components/DeenflowLogo.tsx`) with mosque dome + 4-point star + flowing ribbon, plus `deenflow-logo.png` (from `roheemot` branch).
+- **Logo**: Official transparent PNG assets (`public/deenflow-logo-full.png` & `public/deenflow-mark.png`, also used as browser favicon and `deenflow-logo.png`) rendered via `src/components/DeenflowLogo.tsx` (dome + flowing ribbon mark without inner star).
 
 ---
 
@@ -64,5 +64,6 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 
 ## Session Log
 
+- **2026-12-13 (Antigravity — Update 3)**: Updated official Deenflow logo across all screens (Welcome, Home badge, Floating AI Agent header, browser favicon, and `deenflow-logo.png`) using crisp transparent PNGs extracted from the new brand asset (`public/deenflow-logo-full.png` & `public/deenflow-mark.png`), verified build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity — Update 2)**: Moved DeenFlow AI out of the bottom nav into a draggable bottom-right FAB + right-docked slide-over Side Agent drawer (`src/components/FloatingAiAgent.tsx`), updated `BottomNav` to 4 tabs (`Home`, `Schedule`, `Reflect`, `Ramadan`), fixed Linux case-sensitivity mismatch (`DeenFlowLogo.tsx` → `DeenflowLogo.tsx`) that caused Vercel build failure, verified production build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity)**: Cleared old draft, built all 6 Figma screens in React + TypeScript + Vite, verified live in browser (`localhost:5173`), fixed Reflect topic pills to stay single-row, merged `origin/roheemot` into `main` preserving `welcome-roheemot.html` & `deenflow-logo.png`, verified production build, and pushed to `origin/main`. Created `HANDOFF.md`.
