@@ -1,0 +1,903 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeenFlow – Faith Meets Productivity</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+  --bg-outer: #062b22;
+  --bg: #062b22;
+  --card: #0c382d;
+  --border: #174d3f;
+  --input-border: #205c4d;
+  --secondary: #124437;
+  --primary: #d9ee3a;
+  --primary-fg: #062b22;
+  --fg: #f8faf8;
+  --muted-fg: #94b5aa;
+  --danger: #e2554a;
+}
+@media (min-width: 640px) {
+  .phone-frame {
+    min-height: min(780px, calc(100dvh - 48px));
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+}.logo-crop,
+.intro-logo {
+  -webkit-mask-image: radial-gradient(ellipse 75% 75% at center, black 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 75% at center, black 55%, transparent 100%);
+}
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--fg);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.6;
+      background: radial-gradient(60% 40% at 50% 0%, hsl(68 85% 58% / 0.06), transparent 70%);
+    }
+
+    .page-wrapper {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    @media (min-width: 640px) {
+      .page-wrapper {
+        align-items: center;
+        padding: 24px 16px;
+      }
+    }
+
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      padding: 56px 24px 32px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 640px) {
+      .phone-frame {
+        min-height: min(780px, calc(100dvh - 48px));
+        border-radius: 40px;
+        border: 1px solid var(--border);
+        box-shadow: 0 40px 80px -30px hsl(158 60% 3%);
+      }
+    }
+
+    .play-intro-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      border: 1px solid hsl(152 35% 20% / 0.6);
+      background-color: hsl(154 38% 18% / 0.4);
+      color: var(--muted-fg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+    }
+
+    .play-intro-btn:hover {
+      border-color: hsl(68 85% 58% / 0.4);
+      background-color: var(--secondary);
+      color: var(--primary);
+    }
+
+    .brand-header {
+      padding-top: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .logo-crop {
+      width: 260px;
+      height: 94px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-crop img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      transform: scale(1.12);
+      user-select: none;
+    }
+
+    .tagline {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--muted-fg);
+      text-align: center;
+    }
+
+    .features {
+      margin-top: auto;
+      padding-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feature-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s ease;
+    }
+
+    .feature-card:hover {
+      border-color: hsl(68 85% 58% / 0.4);
+    }
+
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background-color: hsl(68 85% 58% / 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+
+    .feature-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fg);
+      line-height: 1.3;
+    }
+
+    .feature-card p {
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted-fg);
+    }
+
+    .actions {
+      margin-top: auto;
+      padding-top: 40px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      background-color: var(--primary);
+      color: var(--primary-fg);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-link {
+      margin-top: 16px;
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--muted-fg);
+      font-family: inherit;
+      font-size: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .btn-link:hover {
+      color: var(--fg);
+    }
+
+    /* Entrance animations */
+    @keyframes df-rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .df-rise {
+      opacity: 0;
+      animation: df-rise 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+
+    /* Intro Splash Overlay */
+    .intro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: var(--bg);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .intro-splash.active {
+      display: flex;
+    }
+
+    .intro-splash.closing {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+
+    .intro-glow {
+      position: absolute;
+      width: 288px;
+      height: 288px;
+      border-radius: 9999px;
+      background-color: hsl(68 85% 58% / 0.12);
+      filter: blur(64px);
+      animation: df-breathe 4s ease-in-out infinite;
+    }
+
+    @keyframes df-breathe {
+      0%, 100% {
+        opacity: 0.35;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.65;
+        transform: scale(1.08);
+      }
+    }
+
+    .intro-content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .intro-logo {
+      width: 300px;
+      height: 110px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(12px) scale(0.9);
+      animation: intro-logo-in 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+
+    .intro-logo img {
+      width: 100%;
+      height: auto;
+      transform: scale(1.12);
+    }
+
+    @keyframes intro-logo-in {
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .intro-tagline {
+      margin-top: 12px;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      color: var(--muted-fg);
+      opacity: 0;
+      animation: df-rise 0.7s 0.65s ease forwards;
+    }
+
+    .intro-bar-track {
+      margin-top: 32px;
+      width: 96px;
+      height: 2px;
+      border-radius: 9999px;
+      background-color: hsl(68 85% 58% / 0.15);
+      overflow: hidden;
+    }
+
+    .intro-bar-fill {
+      width: 100%;
+      height: 100%;
+      background-color: hsl(68 85% 58% / 0.8);
+      transform-origin: left;
+      transform: scaleX(0);
+      animation: bar-fill 2.3s 0.25s linear forwards;
+    }
+
+    @keyframes bar-fill {
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    /* Auth Modal Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background-color: hsl(158 60% 4% / 0.72);
+      backdrop-filter: blur(6px);
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 430px;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 24px 32px;
+      animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        border-radius: 24px;
+      }
+    }
+
+    @keyframes sheet-up {
+      from {
+        opacity: 0;
+        transform: translateY(36px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 9999px;
+      background-color: var(--border);
+      margin: 0 auto 16px;
+    }
+
+    @media (min-width: 640px) {
+      .sheet-handle {
+        display: none;
+      }
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .sheet-logo {
+      height: 30px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--muted-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--secondary);
+      color: var(--fg);
+    }
+
+    .sheet-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .sheet-subtitle {
+      margin-top: 4px;
+      font-size: 14px;
+      color: var(--muted-fg);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted-fg);
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--input-border);
+      background-color: hsl(158 55% 9% / 0.6);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field-input::placeholder {
+      color: hsl(140 14% 66% / 0.6);
+    }
+
+    .field-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px hsl(68 85% 58% / 0.2);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted-fg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: hsl(68 85% 58% / 0.5);
+      color: var(--fg);
+    }
+
+    .chip.selected {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .error-msg {
+      font-size: 12px;
+      color: var(--danger);
+    }
+
+    .success-box {
+      padding: 24px 0;
+      text-align: center;
+    }
+
+    .success-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      background-color: var(--primary);
+      color: var(--primary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <div class="page-wrapper">
+    <main class="phone-frame">
+      <!-- Replay Intro Button -->
+      <button class="play-intro-btn" id="playIntroBtn" type="button" aria-label="Play logo intro">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Play intro</span>
+      </button>
+
+      <!-- Logo & Tagline -->
+      <header class="brand-header df-rise" style="animation-delay: 0.04s">
+        <div class="logo-crop">
+          <img src="deenflow-logo.png" alt="Deenflow" />
+        </div>
+        <p class="tagline">Faith Meets Productivity</p>
+      </header>
+
+      <!-- Feature Highlight Cards -->
+      <section class="features">
+        <div class="feature-card df-rise" style="animation-delay: 0.1s">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 2v4" /><path d="M16 2v4" />
+              <rect width="18" height="18" x="3" y="4" rx="2" />
+              <path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" />
+              <path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" />
+            </svg>
+          </div>
+          <div>
+            <h3>Plan around prayer</h3>
+            <p>Daily schedules built around your salah times</p>
+          </div>
+        </div>
+
+        <div class="feature-card df-rise" style="animation-delay: 0.16s">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 7v14" />
+              <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+            </svg>
+          </div>
+          <div>
+            <h3>Quran goals</h3>
+            <p>Set reading goals you can actually keep</p>
+          </div>
+        </div>
+
+        <div class="feature-card df-rise" style="animation-delay: 0.22s">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+              <path d="M20 3v4" /><path d="M22 5h-4" />
+              <path d="M4 17v2" /><path d="M5 18H3" />
+            </svg>
+          </div>
+          <div>
+            <h3>AI guide</h3>
+            <p>Break goals into small, realistic steps</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Actions -->
+      <footer class="actions df-rise" style="animation-delay: 0.28s">
+        <button class="btn-primary" id="getStartedBtn" type="button">Get started</button>
+        <button class="btn-link" id="signInBtn" type="button">I already have an account</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Animated Intro Splash -->
+  <div class="intro-splash" id="introSplash">
+    <div class="intro-glow"></div>
+    <div class="intro-content">
+      <div class="intro-logo">
+        <img src="deenflow-logo.png" alt="Deenflow" />
+      </div>
+      <p class="intro-tagline">Faith Meets Productivity</p>
+      <div class="intro-bar-track">
+        <div class="intro-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal Sheet -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <button class="icon-btn hidden" id="backStepBtn" type="button" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+          </svg>
+        </button>
+        <img src="deenflow-logo.png" alt="Deenflow" class="sheet-logo" id="sheetLogo" />
+        <button class="icon-btn" id="closeModalBtn" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form View -->
+      <form class="form-stack" id="authForm">
+        <div>
+          <h2 class="sheet-title" id="sheetTitle">Let's set up your flow</h2>
+          <p class="sheet-subtitle" id="sheetSubtitle">Step 1 of 2 · What fills your days?</p>
+        </div>
+
+        <div id="signupStep0" class="form-stack">
+          <div>
+            <label class="field-label" for="nameInput">Your name</label>
+            <input class="field-input" id="nameInput" type="text" placeholder="Amina Rahman" />
+          </div>
+          <div>
+            <span class="field-label">Balance faith with</span>
+            <div class="chips" id="focusChips">
+              <button type="button" class="chip">Studies</button>
+              <button type="button" class="chip">Work</button>
+              <button type="button" class="chip">Quran reading</button>
+              <button type="button" class="chip">Family</button>
+              <button type="button" class="chip">Health</button>
+              <button type="button" class="chip">Ramadan prep</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="credentialsFields" class="form-stack hidden">
+          <div>
+            <label class="field-label" for="emailInput">Email</label>
+            <input class="field-input" id="emailInput" type="email" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label class="field-label" for="passwordInput">Password</label>
+            <input class="field-input" id="passwordInput" type="password" placeholder="At least 6 characters" />
+          </div>
+        </div>
+
+        <p class="error-msg hidden" id="authError"></p>
+
+        <button class="btn-primary" id="submitAuthBtn" type="submit">Next</button>
+        <button class="btn-link" id="switchModeBtn" type="button" style="margin-top: 0">
+          I already have an account
+        </button>
+      </form>
+
+      <!-- Success View -->
+      <div class="success-box hidden" id="authSuccess">
+        <div class="success-circle">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+        <h2 class="sheet-title" id="successTitle">Welcome</h2>
+        <p class="sheet-subtitle" id="successSubtitle" style="margin-top: 6px">
+          Your day is ready to flow around salah.
+        </p>
+        <button class="btn-primary" id="continueBtn" type="button" style="margin-top: 24px">
+          Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Intro Splash Logic
+    const introSplash = document.getElementById("introSplash");
+    const playIntroBtn = document.getElementById("playIntroBtn");
+    let introTimer = null;
+
+    function closeIntro() {
+      clearTimeout(introTimer);
+      introSplash.classList.add("closing");
+      setTimeout(() => {
+        introSplash.classList.remove("active", "closing");
+      }, 550);
+    }
+
+    function openIntro() {
+      introSplash.classList.remove("closing");
+      introSplash.classList.add("active");
+      clearTimeout(introTimer);
+      introTimer = setTimeout(closeIntro, 2800);
+    }
+
+    playIntroBtn.addEventListener("click", openIntro);
+    introSplash.addEventListener("click", closeIntro);
+
+    // Uncomment the line below if you want the intro splash to auto-play on page load:
+    // openIntro();
+
+    // Auth Modal Logic
+    const authModal = document.getElementById("authModal");
+    const authForm = document.getElementById("authForm");
+    const authSuccess = document.getElementById("authSuccess");
+    const sheetTitle = document.getElementById("sheetTitle");
+    const sheetSubtitle = document.getElementById("sheetSubtitle");
+    const signupStep0 = document.getElementById("signupStep0");
+    const credentialsFields = document.getElementById("credentialsFields");
+    const submitAuthBtn = document.getElementById("submitAuthBtn");
+    const switchModeBtn = document.getElementById("switchModeBtn");
+    const backStepBtn = document.getElementById("backStepBtn");
+    const sheetLogo = document.getElementById("sheetLogo");
+    const authError = document.getElementById("authError");
+    const nameInput = document.getElementById("nameInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const successTitle = document.getElementById("successTitle");
+    const successSubtitle = document.getElementById("successSubtitle");
+
+    let mode = "signup";
+    let step = 0;
+
+    function renderAuth() {
+      authError.classList.add("hidden");
+      authForm.classList.remove("hidden");
+      authSuccess.classList.add("hidden");
+
+      const showBack = mode === "signup" && step === 1;
+      backStepBtn.classList.toggle("hidden", !showBack);
+      sheetLogo.classList.toggle("hidden", showBack);
+
+      if (mode === "signin") {
+        sheetTitle.textContent = "Sign in";
+        sheetSubtitle.textContent = "Good to see you again.";
+        signupStep0.classList.add("hidden");
+        credentialsFields.classList.remove("hidden");
+        submitAuthBtn.textContent = "Sign in";
+        switchModeBtn.textContent = "New here? Get started";
+      } else if (step === 0) {
+        sheetTitle.textContent = "Let's set up your flow";
+        sheetSubtitle.textContent = "Step 1 of 2 · What fills your days?";
+        signupStep0.classList.remove("hidden");
+        credentialsFields.classList.add("hidden");
+        submitAuthBtn.textContent = "Next";
+        switchModeBtn.textContent = "I already have an account";
+      } else {
+        sheetTitle.textContent = "Create your account";
+        sheetSubtitle.textContent = "Step 2 of 2 · Save your plan";
+        signupStep0.classList.add("hidden");
+        credentialsFields.classList.remove("hidden");
+        submitAuthBtn.textContent = "Create account";
+        switchModeBtn.textContent = "I already have an account";
+      }
+    }
+
+    function openAuth(nextMode) {
+      mode = nextMode;
+      step = 0;
+      renderAuth();
+      authModal.classList.add("open");
+    }
+
+    function closeAuth() {
+      authModal.classList.remove("open");
+    }
+
+    document.getElementById("getStartedBtn").addEventListener("click", () => openAuth("signup"));
+    document.getElementById("signInBtn").addEventListener("click", () => openAuth("signin"));
+    document.getElementById("closeModalBtn").addEventListener("click", closeAuth);
+    document.getElementById("continueBtn").addEventListener("click", closeAuth);
+    authModal.addEventListener("click", (e) => {
+      if (e.target === authModal) closeAuth();
+    });
+
+    backStepBtn.addEventListener("click", () => {
+      step = 0;
+      renderAuth();
+    });
+
+    switchModeBtn.addEventListener("click", () => {
+      mode = mode === "signin" ? "signup" : "signin";
+      step = 0;
+      renderAuth();
+    });
+
+    document.querySelectorAll("#focusChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => chip.classList.toggle("selected"));
+    });
+
+    authForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      authError.classList.add("hidden");
+
+      if (mode === "signup" && step === 0) {
+        if (!nameInput.value.trim()) {
+          authError.textContent = "Tell us what to call you.";
+          authError.classList.remove("hidden");
+          return;
+        }
+        step = 1;
+        renderAuth();
+        return;
+      }
+
+      if (!/^\S+@\S+\.\S+$/.test(emailInput.value.trim())) {
+        authError.textContent = "Enter a valid email address.";
+        authError.classList.remove("hidden");
+        return;
+      }
+
+      if (passwordInput.value.length < 6) {
+        authError.textContent = "Password needs at least 6 characters.";
+        authError.classList.remove("hidden");
+        return;
+      }
+
+      authForm.classList.add("hidden");
+      backStepBtn.classList.add("hidden");
+      sheetLogo.classList.remove("hidden");
+      authSuccess.classList.remove("hidden");
+
+      if (mode === "signup") {
+        const firstName = nameInput.value.trim().split(" ")[0];
+        successTitle.textContent = "Welcome, " + firstName;
+        successSubtitle.textContent = "Your day is ready to flow around salah.";
+      } else {
+        successTitle.textContent = "Welcome back";
+        successSubtitle.textContent = "Picking up right where you left off.";
+      }
+    });
+  </script>
+</body>
+</html>
