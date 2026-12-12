@@ -1,6 +1,6 @@
-export type ScreenId = 'welcome' | 'home' | 'schedule' | 'ai' | 'reflect' | 'ramadan'
+export type ScreenId = 'welcome' | 'home' | 'schedule' | 'reflect' | 'ramadan'
 
-export type NavTab = 'home' | 'schedule' | 'ai' | 'reflect' | 'ramadan'
+export type NavTab = 'home' | 'schedule' | 'reflect' | 'ramadan'
 
 export interface DailyGoal {
   id: string

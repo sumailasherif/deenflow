@@ -33,14 +33,15 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
    - *Your day, in flow*, Next Prayer hero card (`Asr · 3:42 PM`), live `Today's goals` progress bar & tappable checklist. Top-right logo badge returns to Welcome.
 3. **Schedule** (`src/screens/ScheduleScreen.tsx`)
    - Interactive 7-day strip (`Mon 7` – `Sun 13`), color-coded timeline around salah times. Receives new blocks added from **AI**.
-4. **AI Companion** (`src/screens/AiScreen.tsx`)
-   - `DeenFlow AI` chat thread with prayer-anchored plan cards, working **`Add to schedule`** (pushes blocks into Schedule), **`Make it lighter`** (generates a gentler plan), and interactive prompt composer.
+4. **AI Companion — Floating Draggable Side Agent** (`src/components/FloatingAiAgent.tsx`)
+   - Removed `AI` from the bottom nav; replaced with a draggable lime FAB in the bottom-right corner (clamped inside the app frame, works with mouse & touch).
+   - Tapping the FAB opens a sleek right-docked slide-over side agent drawer (`DeenFlow AI · Your planning companion`) with prayer-anchored plan cards, working **`Add to schedule`** (pushes blocks into Schedule), **`Make it lighter`**, and interactive prompt composer.
 5. **Reflect** (`src/screens/ReflectScreen.tsx`)
    - Single-row topic filter (`Discipline`, `Patience`, `Gratitude`, `Time`), verse card with trusted-source disclaimer, reflection copy, and working **`Add to my day`** (adds goal straight to Home).
 6. **Ramadan** (`src/screens/RamadanScreen.tsx`)
    - Live ticking Iftar countdown (`04:32:10`), Suhoor/Iftar inset cards, interactive Quran progress (`+1 page` button), and `Tonight` checklist.
 7. **Navigation** (`src/components/BottomNav.tsx`)
-   - 5-tab mobile bottom bar (`Home`, `Schedule`, `AI`, `Reflect`, `Ramadan`) + desktop-only quick preview bar (`auto-hidden` below `520px` for narrow sidebar/mobile viewports).
+   - 4-tab mobile bottom bar (`Home`, `Schedule`, `Reflect`, `Ramadan`) + desktop-only quick preview bar (`auto-hidden` below `520px` for narrow sidebar/mobile viewports) with an `AI Agent` toggle.
 
 ### Preserved Branch Assets
 - `origin/roheemot` was merged into `main`:
@@ -63,4 +64,5 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 
 ## Session Log
 
+- **2026-12-13 (Antigravity — Update 2)**: Moved DeenFlow AI out of the bottom nav into a draggable bottom-right FAB + right-docked slide-over Side Agent drawer (`src/components/FloatingAiAgent.tsx`), updated `BottomNav` to 4 tabs (`Home`, `Schedule`, `Reflect`, `Ramadan`), fixed Linux case-sensitivity mismatch (`DeenFlowLogo.tsx` → `DeenflowLogo.tsx`) that caused Vercel build failure, verified production build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity)**: Cleared old draft, built all 6 Figma screens in React + TypeScript + Vite, verified live in browser (`localhost:5173`), fixed Reflect topic pills to stay single-row, merged `origin/roheemot` into `main` preserving `welcome-roheemot.html` & `deenflow-logo.png`, verified production build, and pushed to `origin/main`. Created `HANDOFF.md`.

@@ -1,5 +1,5 @@
 import React from 'react'
-import { BookOpen, Calendar, Home, Moon, Sparkles } from 'lucide-react'
+import { BookOpen, Calendar, Home, Moon } from 'lucide-react'
 import { NavTab } from '../types'
 
 interface BottomNavProps {
@@ -10,7 +10,6 @@ interface BottomNavProps {
 const NAV_ITEMS: { id: NavTab; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
   { id: 'home', label: 'Home', Icon: Home },
   { id: 'schedule', label: 'Schedule', Icon: Calendar },
-  { id: 'ai', label: 'AI', Icon: Sparkles },
   { id: 'reflect', label: 'Reflect', Icon: BookOpen },
   { id: 'ramadan', label: 'Ramadan', Icon: Moon },
 ]
