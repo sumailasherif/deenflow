@@ -10,7 +10,7 @@ interface BottomNavProps {
 const NAV_ITEMS: { id: NavTab; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
   { id: 'home', label: 'Home', Icon: Home },
   { id: 'schedule', label: 'Schedule', Icon: Calendar },
-  { id: 'reflect', label: 'Reflect', Icon: BookOpen },
+  { id: 'reflect', label: "Qur'an", Icon: BookOpen },
   { id: 'ramadan', label: 'Ramadan', Icon: Moon },
 ]
 

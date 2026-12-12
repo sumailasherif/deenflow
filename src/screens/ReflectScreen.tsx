@@ -25,7 +25,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     <div className="screen-scroll">
       <header className="screen-header" style={{ marginBottom: 16 }}>
         <div>
-          <h1 className="screen-title">Quranic reflections</h1>
+          <h1 className="screen-title">Qur&apos;an &amp; reflections</h1>
           <p className="screen-eyebrow" style={{ marginTop: 4, marginBottom: 0 }}>
             Turn timeless guidance into daily goals
           </p>

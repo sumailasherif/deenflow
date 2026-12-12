@@ -31,7 +31,7 @@ const PREVIEW_SCREENS: { id: ScreenId; label: string }[] = [
   { id: 'welcome', label: 'Welcome' },
   { id: 'home', label: 'Home' },
   { id: 'schedule', label: 'Schedule' },
-  { id: 'reflect', label: 'Reflect' },
+  { id: 'reflect', label: "Qur'an" },
   { id: 'ramadan', label: 'Ramadan' },
 ]
 

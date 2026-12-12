@@ -36,12 +36,12 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 4. **AI Companion — Floating Draggable Side Agent** (`src/components/FloatingAiAgent.tsx`)
    - Removed `AI` from the bottom nav; replaced with a draggable lime FAB in the bottom-right corner (clamped inside the app frame, works with mouse & touch).
    - Tapping the FAB opens a sleek right-docked slide-over side agent drawer (`DeenFlow AI · Your planning companion`) with prayer-anchored plan cards, working **`Add to schedule`** (pushes blocks into Schedule), **`Make it lighter`**, and interactive prompt composer.
-5. **Reflect** (`src/screens/ReflectScreen.tsx`)
-   - Single-row topic filter (`Discipline`, `Patience`, `Gratitude`, `Time`), verse card with trusted-source disclaimer, reflection copy, and working **`Add to my day`** (adds goal straight to Home).
+5. **Qur'an & Reflections** (`src/screens/ReflectScreen.tsx`)
+   - Tab label: `Qur'an`; header: `Qur'an & reflections`. Single-row topic filter (`Discipline`, `Patience`, `Gratitude`, `Time`), verse card with trusted-source disclaimer, reflection copy, and working **`Add to my day`** (adds goal straight to Home).
 6. **Ramadan** (`src/screens/RamadanScreen.tsx`)
    - Live ticking Iftar countdown (`04:32:10`), Suhoor/Iftar inset cards, interactive Quran progress (`+1 page` button), and `Tonight` checklist.
 7. **Navigation** (`src/components/BottomNav.tsx`)
-   - 4-tab mobile bottom bar (`Home`, `Schedule`, `Reflect`, `Ramadan`) + desktop-only quick preview bar (`auto-hidden` below `520px` for narrow sidebar/mobile viewports) with an `AI Agent` toggle.
+   - 4-tab mobile bottom bar (`Home`, `Schedule`, `Qur'an`, `Ramadan`) + desktop-only quick preview bar (`auto-hidden` below `520px` for narrow sidebar/mobile viewports) with an `AI Agent` toggle.
 
 ### Preserved Branch Assets
 - `origin/roheemot` was merged into `main`:
