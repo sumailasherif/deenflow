@@ -1469,6 +1469,133 @@
   }
 }
 
+/* Opening 3-second Intro Splash Animation (before Welcome screen) */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-splash.zoom-out {
+  opacity: 0;
+  transform: scale(1.18);
+  pointer-events: none;
+}
+
+.intro-skip-btn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 20;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(12, 52, 41, 0.6);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.16s ease;
+}
+
+.intro-skip-btn:hover {
+  border-color: var(--accent-lime-border);
+  color: var(--accent-lime);
+}
+
+.intro-bg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.intro-curve {
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 1600;
+  animation: introDraw 1.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.intro-curve-2 {
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 1600;
+  animation: introDraw 2.1s 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes introDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.intro-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.intro-logo-wrap {
+  opacity: 0;
+  transform: translateY(10px) scale(0.9);
+  animation: introLogoIn 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes introLogoIn {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.intro-tagline {
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: introTaglineRise 0.7s 0.75s ease forwards;
+}
+
+@keyframes introTaglineRise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-screen.welcome-hidden {
+  opacity: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+.welcome-screen.welcome-revealed {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .qaf-english-text {
   font-size: 14.5px;
   line-height: 1.65;
