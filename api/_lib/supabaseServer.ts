@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { ApiRequest } from './http'
+import type { ApiRequest } from './http.js'
 
 export interface VerifiedSupabaseUser {
   id: string
