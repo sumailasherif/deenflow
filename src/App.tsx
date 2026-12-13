@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AuthUserProfile } from './components/AuthModal'
 import { FloatingAiAgent } from './components/FloatingAiAgent'
+import { PwaInstallBanner } from './components/PwaInstallBanner'
 import { ResponsiveNav } from './components/ResponsiveNav'
 import {
   DEFAULT_DAY_KEY,
@@ -13,6 +14,7 @@ import {
   WEEK_DAYS,
 } from './data/initialData'
 import { useDeviceNav } from './hooks/useDeviceNav'
+import { usePwaInstall } from './hooks/usePwaInstall'
 import { useTheme } from './hooks/useTheme'
 import { requestAiPlan } from './lib/backendApi'
 import {
@@ -162,6 +164,7 @@ export const App: React.FC = () => {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
   const { theme, toggleTheme } = useTheme()
+  const pwa = usePwaInstall()
 
   const [userProfile, setUserProfile] = useState<AuthUserProfile | null>(null)
   const [reflections, setReflections] = useState<QuranReflection[]>(QURAN_REFLECTIONS)
@@ -627,6 +630,8 @@ export const App: React.FC = () => {
           isSignedIn={Boolean(userProfile?.id)}
           theme={theme}
           onToggleTheme={toggleTheme}
+          showInstallAction={!pwa.isInstalled}
+          onInstallApp={pwa.openInstallPrompt}
           onSelect={(tab) => navigate(tab)}
           onToggleAi={() => setAiOpen((prev) => !prev)}
           onOpenWelcome={() => navigate('welcome')}
@@ -718,6 +723,15 @@ export const App: React.FC = () => {
           onMakeLighter={handleMakeLighter}
         />
       )}
+
+      <PwaInstallBanner
+        visible={pwa.showBanner}
+        isIos={pwa.isIos}
+        canPromptNatively={pwa.canPromptNatively}
+        showGuide={pwa.showIosGuide}
+        onInstall={pwa.triggerInstall}
+        onDismiss={pwa.dismissBanner}
+      />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

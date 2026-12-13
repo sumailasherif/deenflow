@@ -1,5 +1,5 @@
 import React from 'react'
-import { LogOut, Moon, RotateCcw, Sun } from 'lucide-react'
+import { Download, LogOut, Moon, RotateCcw, Sun } from 'lucide-react'
 import type { AppTheme } from '../hooks/useTheme'
 import {
   CrescentIcon,
@@ -18,6 +18,8 @@ interface ResponsiveNavProps {
   isSignedIn: boolean
   theme: AppTheme
   onToggleTheme: () => void
+  showInstallAction?: boolean
+  onInstallApp?: () => void
   onSelect: (tab: NavTab) => void
   onToggleAi: () => void
   onOpenWelcome: () => void
@@ -43,6 +45,8 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
   isSignedIn,
   theme,
   onToggleTheme,
+  showInstallAction,
+  onInstallApp,
   onSelect,
   onToggleAi,
   onOpenWelcome,
@@ -106,6 +110,17 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
           {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
           <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
         </button>
+
+        {showInstallAction && onInstallApp && (
+          <button
+            type="button"
+            className="sidebar-reset-btn"
+            onClick={onInstallApp}
+          >
+            <Download size={14} />
+            <span>Install app</span>
+          </button>
+        )}
 
         {isSignedIn ? (
           <button
