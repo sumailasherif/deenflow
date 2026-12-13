@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react'
 import {
   AlertCircle,
-  BookOpen,
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
   Check,
   ChevronDown,
   ChevronUp,
   ExternalLink,
   Loader2,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react'
+import { GuideCompassIcon, QuranIcon } from '../components/DeenflowIcons'
 import {
   fetchLiveQuranVerse,
   fetchQafPassageContext,
@@ -30,6 +32,14 @@ interface ReflectScreenProps {
   onSelectTopic: (topic: ReflectionTopic) => void
   addedTopics: ReflectionTopic[]
   onAddGoalToDay: (reflection: QuranReflection) => void
+  pagesReadToday?: number
+}
+
+const FALLBACK_ARABIC: Record<ReflectionTopic, string> = {
+  Discipline: 'فَإِذَا فَرَغْتَ فَانصَبْ ۝ وَإِلَىٰ رَبِّكَ فَارْغَب',
+  Patience: 'يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
+  Gratitude: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
+  Time: 'وَالْعَصْرِ ۝ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ۝ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ',
 }
 
 interface PassageContextState {
@@ -60,6 +70,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   onSelectTopic,
   addedTopics,
   onAddGoalToDay,
+  pagesReadToday = 2,
 }) => {
   const [liveVerses, setLiveVerses] = useState<Partial<Record<ReflectionTopic, LiveQuranVerse>>>({})
   const [qafQuery, setQafQuery] = useState('')
@@ -69,10 +80,16 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const [qafHasSearched, setQafHasSearched] = useState(false)
   const [qafError, setQafError] = useState<{ code: QafErrorCode; message: string } | null>(null)
   const [contextMap, setContextMap] = useState<Record<string, PassageContextState>>({})
+  const [arabicScale, setArabicScale] = useState<number>(25)
+  const [bookmarked, setBookmarked] = useState<ReflectionTopic[]>(['Patience'])
 
-  const current =
-    reflections.find((r) => r.topic === activeTopic) ?? reflections[1]
+  const currentIdx = Math.max(
+    0,
+    reflections.findIndex((r) => r.topic === activeTopic)
+  )
+  const current = reflections[currentIdx] ?? reflections[0]
   const isAdded = addedTopics.includes(current.topic)
+  const isBookmarked = bookmarked.includes(current.topic)
   const liveVerse = liveVerses[current.topic]
   const topicPrompt = TOPIC_QAF_QUERIES[current.topic]
 
@@ -174,6 +191,19 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     }))
   }
 
+  const stepTopic = (delta: number) => {
+    const nextIdx = (currentIdx + delta + reflections.length) % reflections.length
+    onSelectTopic(reflections[nextIdx].topic)
+  }
+
+  const toggleBookmark = () => {
+    setBookmarked((prev) =>
+      prev.includes(current.topic)
+        ? prev.filter((t) => t !== current.topic)
+        : [...prev, current.topic]
+    )
+  }
+
   return (
     <div className="screen-scroll">
       <div className="container-xl px-0">
@@ -185,6 +215,28 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             </p>
           </div>
         </header>
+
+        {/* Quranly-inspired Calm 3-Metric Reading HUD */}
+        <div className="reading-hud-pill" aria-label="Reading summary">
+          <div className="reading-hud-cell">
+            <div className="reading-hud-val" style={{ color: 'var(--accent-lime)' }}>
+              {pagesReadToday} pages
+            </div>
+            <div className="reading-hud-lbl">Read today</div>
+          </div>
+          <div className="reading-hud-cell">
+            <div className="reading-hud-val" style={{ color: 'var(--accent-mint)' }}>
+              12 days
+            </div>
+            <div className="reading-hud-lbl">Streak</div>
+          </div>
+          <div className="reading-hud-cell">
+            <div className="reading-hud-val" style={{ color: 'var(--cat-work)' }}>
+              {addedTopics.length} / {reflections.length}
+            </div>
+            <div className="reading-hud-lbl">Applied</div>
+          </div>
+        </div>
 
         <div className="topic-pills" role="tablist" aria-label="Reflection topics">
           {reflections.map((item) => {
@@ -206,30 +258,57 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-6">
-            <article className="verse-card mb-0">
-              <p className="verse-ref">{current.reference}</p>
-              {liveVerse?.arabicUthmani && (
-                <p
-                  lang="ar"
-                  dir="rtl"
-                  style={{
-                    fontFamily: "'Amiri', serif",
-                    fontSize: '1.35rem',
-                    lineHeight: 1.9,
-                    color: '#DAF037',
-                    marginBottom: 12,
-                  }}
-                >
-                  {liveVerse.arabicUthmani}
-                </p>
-              )}
-              <blockquote className="verse-quote">
-                {liveVerse?.translation || current.meaning}
+            {/* Quranly + Tarteel inspired Warm Ivory Arabic Verse Card */}
+            <article className="ivory-verse-card">
+              <div className="ivory-verse-top">
+                <span className="ivory-verse-ref">{current.reference}</span>
+                <div className="ivory-verse-controls">
+                  <button
+                    type="button"
+                    className="ivory-ctrl-btn"
+                    onClick={() => setArabicScale((s) => Math.max(20, s - 2))}
+                    aria-label="Decrease Arabic font size"
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    className="ivory-ctrl-btn"
+                    onClick={() => setArabicScale((s) => Math.min(34, s + 2))}
+                    aria-label="Increase Arabic font size"
+                  >
+                    A+
+                  </button>
+                  <button
+                    type="button"
+                    className={`ivory-ctrl-btn ${isBookmarked ? 'saved' : ''}`}
+                    onClick={toggleBookmark}
+                    aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark verse'}
+                  >
+                    <Bookmark size={14} strokeWidth={2.2} fill={isBookmarked ? 'currentColor' : 'none'} />
+                  </button>
+                </div>
+              </div>
+
+              <p
+                lang="ar"
+                dir="rtl"
+                className="ivory-arabic"
+                style={{ fontSize: `${arabicScale}px` }}
+              >
+                {liveVerse?.arabicUthmani || FALLBACK_ARABIC[current.topic]}
+              </p>
+            </article>
+
+            {/* Calm Separated Translation */}
+            <div className="calm-translation-card">
+              <blockquote className="verse-quote" style={{ fontSize: 18, marginBottom: 10 }}>
+                “{liveVerse?.translation || current.meaning}”
               </blockquote>
               <p className="verse-note">
                 {liveVerse?.attribution || current.disclaimer}
               </p>
-            </article>
+            </div>
           </div>
 
           <div className="col-12 col-lg-6">
@@ -241,22 +320,42 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             <section className="suggested-goal-card">
               <span className="suggested-label">Suggested daily goal</span>
               <p className="suggested-text">{current.suggestedGoal}</p>
-              <button
-                type="button"
-                className="btn-lime-full"
-                style={{ height: 48, marginTop: 4 }}
-                onClick={() => onAddGoalToDay(current)}
-                disabled={isAdded}
-              >
-                {isAdded ? (
-                  <>
-                    <Check size={17} strokeWidth={2.8} />
-                    Added to your day
-                  </>
-                ) : (
-                  'Add to my day'
-                )}
-              </button>
+
+              {/* Thumb-Friendly Bottom Stepper Bar */}
+              <div className="thumb-stepper-bar">
+                <button
+                  type="button"
+                  className="thumb-step-btn"
+                  onClick={() => stepTopic(-1)}
+                  aria-label="Previous topic"
+                >
+                  <ArrowLeft size={18} strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  className="btn-lime-full"
+                  style={{ height: 46, flex: 1 }}
+                  onClick={() => onAddGoalToDay(current)}
+                  disabled={isAdded}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check size={17} strokeWidth={2.8} />
+                      Added to your day
+                    </>
+                  ) : (
+                    'Add to my day'
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="thumb-step-btn"
+                  onClick={() => stepTopic(1)}
+                  aria-label="Next topic"
+                >
+                  <ArrowRight size={18} strokeWidth={2.2} />
+                </button>
+              </div>
             </section>
           </div>
         </div>
@@ -266,7 +365,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           <div className="qaf-section-header">
             <div className="qaf-heading-group">
               <span className="qaf-icon-badge" aria-hidden="true">
-                <BookOpen size={17} strokeWidth={2.2} />
+                <QuranIcon size={17} strokeWidth={1.9} />
               </span>
               <div>
                 <h2 id="qaf-library-heading" className="qaf-title">
@@ -326,7 +425,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                 onClick={handleQuickTopicSearch}
                 disabled={qafLoading}
               >
-                <Sparkles size={13} aria-hidden="true" />
+                <GuideCompassIcon size={14} strokeWidth={1.9} />
                 <span>{topicPrompt.label}</span>
               </button>
             </div>
@@ -391,7 +490,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
           {!qafLoading && !qafError && qafHasSearched && qafResults.length === 0 && (
             <div className="qaf-status-card" role="status" aria-live="polite">
-              <BookOpen size={18} className="qaf-status-icon" />
+              <QuranIcon size={18} strokeWidth={1.9} className="qaf-status-icon" />
               <div>
                 <p className="qaf-status-title">No matching passages found</p>
                 <p className="qaf-status-copy">

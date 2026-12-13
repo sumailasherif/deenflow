@@ -454,6 +454,45 @@ export const App: React.FC = () => {
     showToast('Added reflection goal to Home')
   }
 
+  const handleAddQuickGoal = async (title: string) => {
+    const draftGoal: Omit<DailyGoal, 'id'> = {
+      title,
+      timeLabel: 'Today',
+      done: false,
+      category: 'study',
+    }
+    if (userProfile?.id) {
+      const inserted = await insertDailyGoalInDb(userProfile.id, draftGoal)
+      if (inserted) {
+        setGoals((prev) => [...prev, inserted])
+        showToast('Goal saved')
+        return
+      }
+    }
+    setGoals((prev) => [...prev, { ...draftGoal, id: `goal-${Date.now()}` }])
+    showToast('Added goal to Today')
+  }
+
+  const handleAddQuickBlock = async (time: string, title: string) => {
+    const draft: Omit<ScheduleBlock, 'id'> = {
+      dayKey: selectedDayKey,
+      time,
+      title,
+      subtitle: 'Focus block',
+      category: 'study',
+    }
+    if (userProfile?.id) {
+      const inserted = await insertScheduleBlocksInDb(userProfile.id, [draft], 'manual')
+      if (inserted) {
+        setScheduleBlocks((prev) => [...prev, ...inserted])
+        showToast('Added block to schedule')
+        return
+      }
+    }
+    setScheduleBlocks((prev) => [...prev, { ...draft, id: `blk-${Date.now()}` }])
+    showToast('Added block to schedule')
+  }
+
   const handleResetDemo = () => {
     setGoals(INITIAL_GOALS)
     setSelectedDayKey(DEFAULT_DAY_KEY)
@@ -498,6 +537,7 @@ export const App: React.FC = () => {
             userName={userProfile?.name}
             goals={goals}
             onToggleGoal={handleToggleGoal}
+            onAddGoal={handleAddQuickGoal}
             onOpenWelcome={() => navigate('welcome')}
           />
         )}
@@ -508,6 +548,8 @@ export const App: React.FC = () => {
             selectedDayKey={selectedDayKey}
             onSelectDay={setSelectedDayKey}
             blocks={scheduleBlocks}
+            onAddBlock={handleAddQuickBlock}
+            onOpenAi={() => setAiOpen(true)}
           />
         )}
 
@@ -518,6 +560,7 @@ export const App: React.FC = () => {
             onSelectTopic={setActiveTopic}
             addedTopics={addedTopics}
             onAddGoalToDay={handleAddReflectionGoal}
+            pagesReadToday={pagesReadToday}
           />
         )}
 

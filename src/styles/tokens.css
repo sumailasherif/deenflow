@@ -13,6 +13,15 @@
   --accent-lime-soft: rgba(218, 240, 55, 0.14);
   --accent-lime-border: rgba(218, 240, 55, 0.55);
 
+  /* Modern semantic accents inspired by Quranly & Pillars */
+  --accent-mint: #60DEB8;
+  --accent-mint-soft: rgba(96, 222, 184, 0.14);
+  --accent-coral: #FF7A6B;
+  --accent-coral-soft: rgba(255, 122, 107, 0.12);
+  --surface-ivory: #F8F7F2;
+  --ink-ivory: #08231B;
+  --ink-ivory-muted: #46665B;
+
   --text-primary: #FFFFFF;
   --text-secondary: #CFE0D9;
   --text-muted: #84A397;

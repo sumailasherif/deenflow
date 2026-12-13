@@ -1,4 +1,6 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { CompanionChatIcon } from '../components/DeenflowIcons'
 import { DayOption, ScheduleBlock } from '../types'
 
 interface ScheduleScreenProps {
@@ -6,6 +8,8 @@ interface ScheduleScreenProps {
   selectedDayKey: string
   onSelectDay: (dayKey: string) => void
   blocks: ScheduleBlock[]
+  onAddBlock: (time: string, title: string) => void
+  onOpenAi: () => void
 }
 
 export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
@@ -13,11 +17,29 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   selectedDayKey,
   onSelectDay,
   blocks,
+  onAddBlock,
+  onOpenAi,
 }) => {
+  const [adding, setAdding] = useState(false)
+  const [time, setTime] = useState('17:00')
+  const [title, setTitle] = useState('')
+
   const activeDay = days.find((d) => d.key === selectedDayKey) ?? days[5]
   const dayBlocks = blocks
     .filter((b) => b.dayKey === selectedDayKey)
     .sort((a, b) => a.time.localeCompare(b.time))
+
+  const nowThreshold = '14:18'
+  const nowInsertIndex = dayBlocks.findIndex((b) => b.time > nowThreshold)
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = title.trim()
+    if (!trimmed) return
+    onAddBlock(time, trimmed)
+    setTitle('')
+    setAdding(false)
+  }
 
   return (
     <div className="screen-scroll">
@@ -26,6 +48,25 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
           <div>
             <p className="screen-eyebrow">{activeDay.fullDate}</p>
             <h1 className="screen-title">Today&apos;s schedule</h1>
+          </div>
+
+          <div className="schedule-toolbar">
+            <button
+              type="button"
+              className="schedule-chip-btn"
+              onClick={() => setAdding((v) => !v)}
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              <span>Add block</span>
+            </button>
+            <button
+              type="button"
+              className="schedule-chip-btn"
+              onClick={onOpenAi}
+            >
+              <CompanionChatIcon size={15} strokeWidth={1.9} />
+              <span>Rebalance</span>
+            </button>
           </div>
         </header>
 
@@ -48,6 +89,40 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
           })}
         </div>
 
+        {adding && (
+          <form
+            className="quick-add-row"
+            style={{ marginTop: 0, marginBottom: 16 }}
+            onSubmit={handleSubmit}
+          >
+            <input
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              aria-label="Block time"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--accent-lime)',
+                fontWeight: 700,
+                fontSize: 13.5,
+                outline: 'none',
+              }}
+            />
+            <input
+              type="text"
+              className="quick-add-input"
+              placeholder="Study block, Qur'an review, deep work…"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              autoFocus
+            />
+            <button type="submit" className="quick-add-btn" disabled={!title.trim()}>
+              Save
+            </button>
+          </form>
+        )}
+
         <div className="timeline-list">
           {dayBlocks.length === 0 ? (
             <div className="feature-card" style={{ justifyContent: 'center', textAlign: 'center' }}>
@@ -59,17 +134,29 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
               </div>
             </div>
           ) : (
-            dayBlocks.map((block) => (
-              <div key={block.id} className="timeline-row">
-                <span className="timeline-time">{block.time}</span>
-                <div className="timeline-card">
-                  <span className={`timeline-bar ${block.category}`} />
-                  <div>
-                    <div className="timeline-title">{block.title}</div>
-                    <div className="timeline-sub">{block.subtitle}</div>
+            dayBlocks.map((block, idx) => (
+              <React.Fragment key={block.id}>
+                {idx === nowInsertIndex && (
+                  <div className="timeline-now-divider" aria-label="Current time indicator">
+                    NOW · {nowThreshold}
+                  </div>
+                )}
+                <div className="timeline-row">
+                  <span
+                    className="timeline-time"
+                    style={block.category === 'prayer' ? { color: 'var(--accent-lime)' } : undefined}
+                  >
+                    {block.time}
+                  </span>
+                  <div className={`timeline-card ${block.category === 'prayer' ? 'prayer-anchor' : ''}`}>
+                    <span className={`timeline-bar ${block.category}`} />
+                    <div>
+                      <div className="timeline-title">{block.title}</div>
+                      <div className="timeline-sub">{block.subtitle}</div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </React.Fragment>
             ))
           )}
         </div>

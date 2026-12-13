@@ -41,6 +41,14 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
     100,
     Math.round(((juzNumber - 1 + pagesReadToday / dailyPageGoal) / totalJuz) * 100)
   )
+  const fastElapsedPct = Math.min(
+    100,
+    Math.max(12, Math.round(((13.65 * 3600 - secondsLeft) / (13.65 * 3600)) * 100))
+  )
+  const arcRadius = 31
+  const arcCircumference = 2 * Math.PI * arcRadius
+  const arcOffset = arcCircumference * (1 - fastElapsedPct / 100)
+  const tonightDone = habits.filter((h) => h.done).length
 
   return (
     <div className="screen-scroll">
@@ -49,7 +57,7 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
           <div>
             <h1 className="screen-title">Ramadan mode</h1>
             <p className="screen-eyebrow" style={{ marginTop: 4, marginBottom: 0 }}>
-              Day 12 of 30 · sample data
+              Night 12 of 30 · Blessed middle ten
             </p>
           </div>
           <div className="header-badge" style={{ color: 'var(--accent-lime)' }}>
@@ -60,8 +68,40 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-6">
             <section className="hero-lime-card" aria-label="Iftar countdown">
-              <p className="hero-kicker">Iftar in</p>
-              <div className="ramadan-countdown">{formatCountdown(secondsLeft)}</div>
+              <div className="ramadan-hero-flex">
+                <div>
+                  <p className="hero-kicker">Iftar in</p>
+                  <div className="ramadan-countdown" style={{ marginBottom: 0 }}>
+                    {formatCountdown(secondsLeft)}
+                  </div>
+                </div>
+                <div className="ramadan-arc-wrap" aria-label={`Fast ${fastElapsedPct}% complete`}>
+                  <svg width="78" height="78" viewBox="0 0 78 78">
+                    <circle
+                      cx="39"
+                      cy="39"
+                      r={arcRadius}
+                      fill="none"
+                      stroke="rgba(4, 35, 27, 0.16)"
+                      strokeWidth="6"
+                    />
+                    <circle
+                      cx="39"
+                      cy="39"
+                      r={arcRadius}
+                      fill="none"
+                      stroke="#04231B"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeDasharray={arcCircumference}
+                      strokeDashoffset={arcOffset}
+                      transform="rotate(-90 39 39)"
+                    />
+                  </svg>
+                  <span className="ramadan-arc-pct">{fastElapsedPct}%</span>
+                </div>
+              </div>
+
               <div className="suhoor-iftar-grid">
                 <div className="time-inset-card">
                   <div className="time-inset-label">Suhoor ended</div>
@@ -77,10 +117,10 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
             <section className="quran-progress-card mb-0" aria-label="Quran progress">
               <div className="section-row" style={{ marginBottom: 10 }}>
                 <h2 className="section-title" style={{ fontSize: 17 }}>
-                  Quran progress
+                  Qur&apos;an khatm progress
                 </h2>
                 <span className="section-meta-lime">
-                  Juz {juzNumber} of {totalJuz}
+                  Juz {juzNumber} of {totalJuz} · {overallPct}%
                 </span>
               </div>
 
@@ -103,6 +143,9 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
             <section aria-label="Tonight">
               <div className="section-row">
                 <h2 className="section-title">Tonight</h2>
+                <span className="section-meta-lime">
+                  {tonightDone} of {habits.length} done
+                </span>
               </div>
 
               <div className="checklist">
@@ -125,6 +168,13 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
                     </span>
                   </button>
                 ))}
+              </div>
+
+              <div className="hadith-reminder-box">
+                <p className="hadith-reminder-kicker">Dua Before Iftar</p>
+                <p className="hadith-reminder-copy">
+                  “The thirst is gone, the veins are moistened, and the reward is confirmed, if Allah wills.”
+                </p>
               </div>
             </section>
           </div>

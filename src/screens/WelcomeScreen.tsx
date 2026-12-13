@@ -40,7 +40,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       <div className={`welcome-center ${playingIntro ? 'intro-anim' : ''}`}>
         <div className="welcome-hero">
           <DeenflowLogo size={64} />
-          <p className="welcome-tagline">Faith Meets Productivity</p>
+          <p className="welcome-tagline">
+            Anchor your day around <strong style={{ color: 'var(--accent-lime)' }}>salah</strong> &amp; steady habits
+          </p>
         </div>
 
         <div className="welcome-stack">
