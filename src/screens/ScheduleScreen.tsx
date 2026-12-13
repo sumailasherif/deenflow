@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { CalendarDays, Link2, Plus, RefreshCw, Unlink } from 'lucide-react'
 import { CompanionChatIcon } from '../components/DeenflowIcons'
 import { DayOption, ScheduleBlock, ScheduleBlockStatus } from '../types'
 
@@ -22,6 +22,14 @@ interface ScheduleScreenProps {
   onSetBlockStatus: (id: string, status: ScheduleBlockStatus) => void
   onRescheduleBlock: (id: string, time: string) => void
   onRebalance: () => void
+  googleCalendarConnected: boolean
+  googleCalendarEmail: string | null
+  googleCalendarConfigured: boolean
+  googleCalendarSetupMessage: string | null
+  googleCalendarSyncing: boolean
+  onConnectGoogleCalendar: () => void
+  onSyncGoogleCalendar: () => void
+  onDisconnectGoogleCalendar: () => void
 }
 
 function getBlockStatus(block: ScheduleBlock): ScheduleBlockStatus {
@@ -53,6 +61,14 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   onSetBlockStatus,
   onRescheduleBlock,
   onRebalance,
+  googleCalendarConnected,
+  googleCalendarEmail,
+  googleCalendarConfigured,
+  googleCalendarSetupMessage,
+  googleCalendarSyncing,
+  onConnectGoogleCalendar,
+  onSyncGoogleCalendar,
+  onDisconnectGoogleCalendar,
 }) => {
   const [adding, setAdding] = useState(false)
   const [time, setTime] = useState('17:00')
@@ -110,6 +126,43 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
           </div>
 
           <div className="schedule-toolbar">
+            {googleCalendarConnected ? (
+              <>
+                <span className="schedule-calendar-connected" title={googleCalendarEmail ?? undefined}>
+                  <CalendarDays size={14} />
+                  <span>Google connected</span>
+                </span>
+                <button
+                  type="button"
+                  className="schedule-chip-btn"
+                  onClick={onSyncGoogleCalendar}
+                  disabled={googleCalendarSyncing}
+                  title="Sync this day to Google Calendar with 10-minute reminders"
+                >
+                  <RefreshCw size={14} className={googleCalendarSyncing ? 'calendar-spinning' : ''} />
+                  <span>{googleCalendarSyncing ? 'Syncing' : 'Sync day'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="schedule-chip-btn schedule-calendar-disconnect"
+                  onClick={onDisconnectGoogleCalendar}
+                  title="Disconnect this Google account from DeenFlow"
+                >
+                  <Unlink size={13} />
+                  <span>Disconnect</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="schedule-chip-btn"
+                onClick={onConnectGoogleCalendar}
+                title="Connect your own Google Calendar"
+              >
+                <Link2 size={14} />
+                <span>{googleCalendarConfigured ? 'Connect Google' : 'Setup required'}</span>
+              </button>
+            )}
             <button
               type="button"
               className="schedule-chip-btn"
@@ -134,6 +187,15 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
             </button>
           </div>
         </header>
+
+        <div className={`schedule-calendar-hint ${googleCalendarConnected ? 'connected' : ''}`}>
+          {googleCalendarConnected
+            ? `New and moved blocks sync to ${googleCalendarEmail || 'Google Calendar'} with 10-minute reminders. Use Sync day for existing blocks.`
+            : googleCalendarSetupMessage ||
+              (!googleCalendarConfigured
+                ? 'Google Calendar needs app credentials before you can connect.'
+                : 'Connect your Google Calendar to add schedule blocks with reminders.')}
+        </div>
 
         <div className="week-strip" role="tablist" aria-label="Select day">
           {days.map((day) => {

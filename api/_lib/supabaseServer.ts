@@ -33,6 +33,15 @@ export function extractBearerToken(req: ApiRequest): string | null {
   return match ? match[1].trim() : null
 }
 
+export function createUserSupabaseClient(user: VerifiedSupabaseUser) {
+  const { url, publishableKey, configured } = getSupabaseServerConfig()
+  if (!configured || !url || !publishableKey) return null
+  return createClient(url, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${user.accessToken}` } },
+  })
+}
+
 export async function verifySupabaseUser(
   req: ApiRequest
 ): Promise<VerifiedSupabaseUser | null> {

@@ -16,6 +16,15 @@ import { useDeviceNav } from './hooks/useDeviceNav'
 import { useTheme } from './hooks/useTheme'
 import { requestAiPlan } from './lib/backendApi'
 import {
+  completeGoogleCalendarConnection,
+  disconnectGoogleCalendar,
+  fetchGoogleCalendarClientId,
+  getGoogleCalendarStatus,
+  loadGoogleIdentityServices,
+  requestGoogleCalendarAuthorizationCode,
+  syncGoogleCalendarBlocks,
+} from './lib/googleCalendar'
+import {
   fetchQuranReflections,
   insertDailyGoalInDb,
   insertScheduleBlocksInDb,
@@ -361,12 +370,152 @@ export const App: React.FC = () => {
   const [circleFriends, setCircleFriends] = useState<CircleFriend[]>(INITIAL_CIRCLE_FRIENDS)
   const [aiLoading, setAiLoading] = useState<boolean>(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [googleCalendarClientId, setGoogleCalendarClientId] = useState<string | null>(null)
+  const [googleIdentityReady, setGoogleIdentityReady] = useState(false)
+  const [googleCalendarConnected, setGoogleCalendarConnected] = useState(false)
+  const [googleCalendarEmail, setGoogleCalendarEmail] = useState<string | null>(null)
+  const [googleCalendarSetupMessage, setGoogleCalendarSetupMessage] = useState<string | null>(null)
+  const [googleCalendarSyncing, setGoogleCalendarSyncing] = useState(false)
 
   const showToast = (msg: string) => {
     setToast(msg)
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr))
     }, 2400)
+  }
+
+  useEffect(() => {
+    let mounted = true
+    void Promise.all([loadGoogleIdentityServices(), fetchGoogleCalendarClientId()]).then(
+      ([ready, clientId]) => {
+        if (!mounted) return
+        setGoogleIdentityReady(ready)
+        setGoogleCalendarClientId(clientId)
+      }
+    )
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!userProfile?.id) {
+      setGoogleCalendarConnected(false)
+      setGoogleCalendarEmail(null)
+      setGoogleCalendarSetupMessage(null)
+      return
+    }
+    let mounted = true
+    void getGoogleCalendarStatus()
+      .then((status) => {
+        if (!mounted) return
+        setGoogleCalendarConnected(status.connected)
+        setGoogleCalendarEmail(status.googleEmail ?? null)
+        setGoogleCalendarSetupMessage(
+          status.setupRequired ? status.error ?? 'Google Calendar database setup is required.' : null
+        )
+      })
+      .catch(() => {
+        if (!mounted) return
+        setGoogleCalendarConnected(false)
+        setGoogleCalendarEmail(null)
+        setGoogleCalendarSetupMessage(null)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [userProfile?.id])
+
+  const syncBlocksToGoogle = async (
+    blockIds: string[]
+  ): Promise<{ ok: boolean; synced: number; message?: string }> => {
+    const savedIds = [...new Set(blockIds)].filter((id) => /^\d+$/.test(id))
+    if (!googleCalendarConnected) {
+      return { ok: false, synced: 0, message: 'Connect Google Calendar first.' }
+    }
+    if (!savedIds.length) {
+      return { ok: false, synced: 0, message: 'Save the schedule to your account before syncing.' }
+    }
+
+    setGoogleCalendarSyncing(true)
+    try {
+      const result = await syncGoogleCalendarBlocks(savedIds)
+      return {
+        ok: result.failed.length === 0,
+        synced: result.syncedBlockIds.length,
+        message: result.failed[0]?.error,
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Google Calendar could not sync these blocks.'
+      if (message.toLowerCase().includes('reconnect')) {
+        setGoogleCalendarConnected(false)
+        setGoogleCalendarEmail(null)
+      }
+      return { ok: false, synced: 0, message }
+    } finally {
+      setGoogleCalendarSyncing(false)
+    }
+  }
+
+  const handleConnectGoogleCalendar = async () => {
+    if (!userProfile?.id) {
+      showToast('Sign in to connect your own Google Calendar')
+      navigate('welcome')
+      return
+    }
+    if (!googleCalendarClientId) {
+      showToast('Google Calendar setup is not finished for this app')
+      return
+    }
+    if (!googleIdentityReady) {
+      showToast('Google authorization is still loading. Please try again.')
+      return
+    }
+
+    try {
+      const code = await requestGoogleCalendarAuthorizationCode(googleCalendarClientId)
+      const email = await completeGoogleCalendarConnection(code)
+      setGoogleCalendarConnected(true)
+      setGoogleCalendarEmail(email)
+      setGoogleCalendarSetupMessage(null)
+      showToast(`Google Calendar connected: ${email}`)
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Could not connect Google Calendar.'
+      )
+    }
+  }
+
+  const handleDisconnectGoogleCalendar = async () => {
+    if (
+      !window.confirm(
+        'Disconnect DeenFlow from Google Calendar? Existing events will remain in Google Calendar.'
+      )
+    ) {
+      return
+    }
+    try {
+      await disconnectGoogleCalendar()
+      setGoogleCalendarConnected(false)
+      setGoogleCalendarEmail(null)
+      setGoogleCalendarSetupMessage(null)
+      showToast('Google Calendar disconnected')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not disconnect Google Calendar.')
+    }
+  }
+
+  const handleSyncSelectedDay = async () => {
+    const dayBlockIds = scheduleBlocks
+      .filter((block) => block.dayKey === selectedDayKey)
+      .map((block) => block.id)
+    const result = await syncBlocksToGoogle(dayBlockIds)
+    showToast(
+      result.ok
+        ? `Synced ${result.synced} blocks to Google Calendar`
+        : result.message ?? 'Some blocks could not sync to Google Calendar.'
+    )
   }
 
   useEffect(() => {
@@ -571,10 +720,27 @@ export const App: React.FC = () => {
 
     if (userProfile?.id && /^\d+$/.test(blockId)) {
       const saved = await updateScheduleBlockTimeInDb(blockId, time)
-      showToast(saved ? 'Block rescheduled' : 'Moved here, but account sync failed')
+      if (!saved) {
+        showToast('Moved here, but account sync failed')
+        return
+      }
+      if (googleCalendarConnected) {
+        const sync = await syncBlocksToGoogle([blockId])
+        showToast(
+          sync.ok
+            ? 'Block moved and Google Calendar updated'
+            : sync.message ?? 'Block moved, but Google Calendar did not update'
+        )
+        return
+      }
+      showToast('Block rescheduled')
       return
     }
-    showToast('Block rescheduled')
+    showToast(
+      googleCalendarConnected
+        ? 'Moved locally; save to your account before syncing Google Calendar'
+        : 'Block rescheduled'
+    )
   }
 
   const handleSendMessage = async (text: string, rebalancesBlockIds?: string[]) => {
@@ -773,22 +939,36 @@ export const App: React.FC = () => {
           return update ? { ...block, time: update.time, status: 'planned' } : block
         })
       )
-      const syncResults = userProfile?.id
-        ? await Promise.all(
-            updates
-              .filter(({ block }) => /^\d+$/.test(block.id))
-              .map(({ block, time }) => updateScheduleBlockTimeInDb(block.id, time))
-          )
-        : []
+      const persistedBlockIds: string[] = []
+      if (userProfile?.id) {
+        const savedResults = await Promise.all(
+          updates
+            .filter(({ block }) => /^\d+$/.test(block.id))
+            .map(async ({ block, time }) => ({
+              id: block.id,
+              saved: await updateScheduleBlockTimeInDb(block.id, time),
+            }))
+        )
+        persistedBlockIds.push(
+          ...savedResults.filter((result) => result.saved).map((result) => result.id)
+        )
+      }
+      const allBlocksSaved = persistedBlockIds.length === updates.length
+      const calendarSync =
+        googleCalendarConnected && persistedBlockIds.length > 0
+          ? await syncBlocksToGoogle(persistedBlockIds)
+        : null
       setMessages((prev) =>
         prev.map((message) =>
           message.id === messageId ? { ...message, addedToSchedule: true } : message
         )
       )
       showToast(
-        syncResults.some((saved) => !saved)
-          ? 'Rebalanced here, but account sync failed'
-          : `Rebalanced ${updates.length} focus blocks; prayer anchors stayed fixed`
+        !allBlocksSaved
+          ? 'Rebalanced here, but some blocks could not sync to your account'
+          : calendarSync && !calendarSync.ok
+            ? `Rebalanced schedule; Google Calendar did not sync all blocks`
+            : `Rebalanced ${updates.length} focus blocks; prayer anchors stayed fixed`
       )
       return
     }
@@ -812,7 +992,16 @@ export const App: React.FC = () => {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, draftBlocks, 'ai')
       if (inserted) {
         setScheduleBlocks((prev) => [...prev, ...inserted])
-        showToast(`Saved ${inserted.length} blocks to your schedule`)
+        if (googleCalendarConnected) {
+          const calendarSync = await syncBlocksToGoogle(inserted.map((block) => block.id))
+          showToast(
+            calendarSync.ok
+              ? `Saved and synced ${inserted.length} blocks`
+              : 'Saved blocks; Google Calendar did not sync them'
+          )
+        } else {
+          showToast(`Saved ${inserted.length} blocks to your schedule`)
+        }
         return
       }
     }
@@ -822,7 +1011,11 @@ export const App: React.FC = () => {
       id: `ai-${idx}-${Date.now()}`,
     }))
     setScheduleBlocks((prev) => [...prev, ...localBlocks])
-    showToast(`Added ${plan.length} blocks to Today's schedule`)
+    showToast(
+      googleCalendarConnected
+        ? 'Added locally; save to your account before syncing Google Calendar'
+        : `Added ${plan.length} blocks to Today's schedule`
+    )
   }
 
   const handleMakeLighter = async (messageId: string) => {
@@ -960,12 +1153,25 @@ export const App: React.FC = () => {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, [draft], 'manual')
       if (inserted) {
         setScheduleBlocks((prev) => [...prev, ...inserted])
-        showToast('Added block to schedule')
+        if (googleCalendarConnected) {
+          const calendarSync = await syncBlocksToGoogle(inserted.map((block) => block.id))
+          showToast(
+            calendarSync.ok
+              ? 'Block added and Google Calendar reminded'
+              : 'Block added, but Google Calendar did not sync'
+          )
+        } else {
+          showToast('Added block to schedule')
+        }
         return
       }
     }
     setScheduleBlocks((prev) => [...prev, { ...draft, id: `blk-${Date.now()}` }])
-    showToast('Added block to schedule')
+    showToast(
+      googleCalendarConnected
+        ? 'Added locally; save to your account before syncing Google Calendar'
+        : 'Added block to schedule'
+    )
   }
 
   const handleEarnHasanat = (amount: number, versesDelta = 1, label?: string) => {
@@ -1099,6 +1305,14 @@ export const App: React.FC = () => {
             onSetBlockStatus={handleSetScheduleBlockStatus}
             onRescheduleBlock={handleRescheduleBlock}
             onRebalance={handleRebalanceSchedule}
+            googleCalendarConnected={googleCalendarConnected}
+            googleCalendarEmail={googleCalendarEmail}
+            googleCalendarConfigured={Boolean(googleCalendarClientId)}
+            googleCalendarSetupMessage={googleCalendarSetupMessage}
+            googleCalendarSyncing={googleCalendarSyncing}
+            onConnectGoogleCalendar={handleConnectGoogleCalendar}
+            onSyncGoogleCalendar={handleSyncSelectedDay}
+            onDisconnectGoogleCalendar={handleDisconnectGoogleCalendar}
           />
         )}
 

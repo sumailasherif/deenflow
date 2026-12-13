@@ -3545,6 +3545,45 @@
   opacity: 0.48;
 }
 
+.schedule-calendar-connected {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 190px;
+  overflow: hidden;
+  color: var(--accent-mint);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.schedule-calendar-hint {
+  margin: -7px 0 14px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.schedule-calendar-hint.connected {
+  color: var(--text-secondary);
+}
+
+.schedule-calendar-disconnect {
+  padding-right: 9px;
+  padding-left: 9px;
+  color: var(--text-muted);
+}
+
+.calendar-spinning {
+  animation: calendar-sync-spin 1s linear infinite;
+}
+
+@keyframes calendar-sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 575px) {
   .schedule-header {
     flex-wrap: wrap;
