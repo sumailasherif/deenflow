@@ -77,6 +77,12 @@
   box-shadow: 0 6px 20px rgba(4, 35, 27, 0.06);
 }
 
+/* Keep every Arabic verse legible on the light Mushaf surface. */
+:root[data-theme='light'] .mushaf-verse-arabic,
+:root[data-theme='light'] .mushaf-chapter-arabic {
+  color: #064E3B;
+}
+
 /* Signature Hero Cards stay Deep Forest Emerald or Vibrant Lime with crisp contrast */
 :root[data-theme='light'] .hero-lime-card {
   background: #04231B;
