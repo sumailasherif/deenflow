@@ -8,7 +8,7 @@ import {
 import { DeenflowMark } from '../components/DeenflowLogo'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import { StreakOverviewCard } from '../components/StreakOverviewCard'
-import { COMMUNITY_PEERS } from '../data/initialData'
+import { COMMUNITY_PEERS, DAILY_PRAYER_TIMES } from '../data/initialData'
 import { CircleFriend, DailyGoal } from '../types'
 
 interface HomeScreenProps {
@@ -29,13 +29,7 @@ interface HomeScreenProps {
   onOpenWelcome: () => void
 }
 
-const FIVE_PRAYERS = [
-  { name: 'Fajr', time: '05:10', state: 'done' as const },
-  { name: 'Dhuhr', time: '12:30', state: 'done' as const },
-  { name: 'Asr', time: '15:42', state: 'next' as const },
-  { name: 'Maghrib', time: '18:14', state: 'upcoming' as const },
-  { name: 'Isha', time: '19:40', state: 'upcoming' as const },
-]
+const FIVE_PRAYERS = DAILY_PRAYER_TIMES
 
 const PAGE_COMMITMENTS = [1, 2, 4, 10]
 

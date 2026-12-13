@@ -31,6 +31,9 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
   const nowThreshold = '14:18'
   const nowInsertIndex = dayBlocks.findIndex((b) => b.time > nowThreshold)
+  const prayerCount = dayBlocks.filter((b) => b.category === 'prayer').length
+  const focusCount = dayBlocks.length - prayerCount
+  const nextBlock = nowInsertIndex >= 0 ? dayBlocks[nowInsertIndex] : null
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -123,6 +126,25 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
           </form>
         )}
 
+        {dayBlocks.length > 0 && (
+          <div className="schedule-summary-strip" aria-label="Schedule summary">
+            <div className="schedule-summary-counts">
+              <span>
+                <strong>{prayerCount}</strong> {prayerCount === 1 ? 'prayer' : 'prayers'}
+              </span>
+              <span className="compact-metric-dot" aria-hidden="true">·</span>
+              <span>
+                <strong>{focusCount}</strong> focus {focusCount === 1 ? 'block' : 'blocks'}
+              </span>
+            </div>
+            {nextBlock && (
+              <span className="schedule-summary-next">
+                Next: {nextBlock.title} · {nextBlock.time}
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="timeline-list">
           {dayBlocks.length === 0 ? (
             <div className="feature-card" style={{ justifyContent: 'center', textAlign: 'center' }}>
@@ -134,30 +156,41 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
               </div>
             </div>
           ) : (
-            dayBlocks.map((block, idx) => (
-              <React.Fragment key={block.id}>
-                {idx === nowInsertIndex && (
-                  <div className="timeline-now-divider" aria-label="Current time indicator">
-                    NOW · {nowThreshold}
-                  </div>
-                )}
-                <div className="timeline-row">
-                  <span
-                    className="timeline-time"
-                    style={block.category === 'prayer' ? { color: 'var(--accent-lime)' } : undefined}
-                  >
-                    {block.time}
-                  </span>
-                  <div className={`timeline-card ${block.category === 'prayer' ? 'prayer-anchor' : ''}`}>
-                    <span className={`timeline-bar ${block.category}`} />
-                    <div>
-                      <div className="timeline-title">{block.title}</div>
-                      <div className="timeline-sub">{block.subtitle}</div>
+            dayBlocks.map((block, idx) => {
+              const isPast = nowInsertIndex === -1 ? false : idx < nowInsertIndex
+              const isNext = idx === nowInsertIndex
+              const statusLabel = isNext ? 'Up next' : isPast ? 'Done' : null
+
+              return (
+                <React.Fragment key={block.id}>
+                  {idx === nowInsertIndex && (
+                    <div className="timeline-now-divider" aria-label="Current time indicator">
+                      NOW · {nowThreshold}
+                    </div>
+                  )}
+                  <div className="timeline-row">
+                    <span
+                      className="timeline-time"
+                      style={block.category === 'prayer' ? { color: 'var(--accent-lime)' } : undefined}
+                    >
+                      {block.time}
+                    </span>
+                    <div className={`timeline-card ${block.category === 'prayer' ? 'prayer-anchor' : ''} ${isPast ? 'is-past' : ''}`}>
+                      <span className={`timeline-bar ${block.category}`} />
+                      <div className="timeline-card-body">
+                        <div className="timeline-title">{block.title}</div>
+                        <div className="timeline-sub">{block.subtitle}</div>
+                      </div>
+                      {statusLabel && (
+                        <span className={`timeline-status-pill ${isNext ? 'next' : 'done'}`}>
+                          {statusLabel}
+                        </span>
+                      )}
                     </div>
                   </div>
-                </div>
-              </React.Fragment>
-            ))
+                </React.Fragment>
+              )
+            })
           )}
         </div>
       </div>

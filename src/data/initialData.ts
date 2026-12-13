@@ -20,6 +20,14 @@ export const WEEK_DAYS: DayOption[] = [
 
 export const DEFAULT_DAY_KEY = '2026-12-12'
 
+export const DAILY_PRAYER_TIMES = [
+  { name: 'Fajr', time: '05:10', state: 'done' as const },
+  { name: 'Dhuhr', time: '12:30', state: 'done' as const },
+  { name: 'Asr', time: '15:42', state: 'next' as const },
+  { name: 'Maghrib', time: '18:14', state: 'upcoming' as const },
+  { name: 'Isha', time: '19:40', state: 'upcoming' as const },
+]
+
 export const INITIAL_GOALS: DailyGoal[] = [
   {
     id: 'goal-fajr',
@@ -102,7 +110,7 @@ export const INITIAL_SCHEDULE: ScheduleBlock[] = [
   {
     id: 'sch-6',
     dayKey: '2026-12-12',
-    time: '15:45',
+    time: '15:42',
     title: 'Asr',
     subtitle: 'Prayer',
     category: 'prayer',

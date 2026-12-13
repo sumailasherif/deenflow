@@ -406,7 +406,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
       {!isOpen && (
         <button
           type="button"
-          className={`ai-fab islamic-fab ${isDragging ? 'dragging' : ''}`}
+          className={`ai-fab islamic-fab d-lg-none ${isDragging ? 'dragging' : ''}`}
           style={fabStyle}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
