@@ -1,0 +1,1 @@
+- [Mobile-first web app target](mobile-first-target.md) — primary aim is a phone web app with responsive tablet and laptop views; optimize phone layouts first.
