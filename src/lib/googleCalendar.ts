@@ -1,12 +1,35 @@
 import { ScheduleBlock } from '../types'
 
-const GOOGLE_CLIENT_ID =
+const ENV_CLIENT_ID =
   (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || ''
 
+const CLIENT_ID_STORAGE_KEY = 'deenflow.googleClientId.v1'
 const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 
+export function getGoogleClientId(): string {
+  if (ENV_CLIENT_ID) return ENV_CLIENT_ID
+  try {
+    return window.localStorage.getItem(CLIENT_ID_STORAGE_KEY)?.trim() || ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveGoogleClientId(clientId: string): void {
+  try {
+    const trimmed = clientId.trim()
+    if (trimmed) {
+      window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, trimmed)
+    } else {
+      window.localStorage.removeItem(CLIENT_ID_STORAGE_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function isGoogleCalendarConfigured(): boolean {
-  return Boolean(GOOGLE_CLIENT_ID)
+  return Boolean(getGoogleClientId())
 }
 
 function pad2(n: number): string {
@@ -18,89 +41,20 @@ function parseTimeMinutes(hhmm: string): { h: number; m: number } {
   return { h: Number(hStr) || 9, m: Number(mStr) || 0 }
 }
 
-function addMinutesToTime(dayKey: string, hhmm: string, durationMin = 45): {
+function toEventRangeIso(dayKey: string, hhmm: string, durationMin = 45): {
   startIso: string
   endIso: string
-  startCompact: string
-  endCompact: string
 } {
   const [y, mo, d] = dayKey.split('-').map(Number)
   const { h, m } = parseTimeMinutes(hhmm)
   const start = new Date(y, (mo || 1) - 1, d || 1, h, m, 0)
   const end = new Date(start.getTime() + durationMin * 60 * 1000)
-
-  const fmtCompact = (dt: Date) =>
-    `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`
-
   return {
     startIso: start.toISOString(),
     endIso: end.toISOString(),
-    startCompact: fmtCompact(start),
-    endCompact: fmtCompact(end),
   }
 }
 
-/**
- * Zero-setup Google Calendar deep link — works immediately with no API key.
- */
-export function buildGoogleCalendarEventUrl(block: ScheduleBlock): string {
-  const { startCompact, endCompact } = addMinutesToTime(
-    block.dayKey,
-    block.time,
-    block.category === 'prayer' ? 20 : 45
-  )
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: block.title,
-    dates: `${startCompact}/${endCompact}`,
-    details: `${block.subtitle} · Planned in DeenFlow`,
-  })
-  return `https://calendar.google.com/calendar/render?${params.toString()}`
-}
-
-/**
- * Zero-setup .ics download for importing the whole day into Google/Apple Calendar.
- */
-export function downloadDayIcs(dayKey: string, blocks: ScheduleBlock[]): void {
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//DeenFlow//Schedule//EN',
-    'CALSCALE:GREGORIAN',
-  ]
-
-  for (const block of blocks) {
-    const { startCompact, endCompact } = addMinutesToTime(
-      block.dayKey,
-      block.time,
-      block.category === 'prayer' ? 20 : 45
-    )
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${block.id}@deenflow.app`,
-      `DTSTART:${startCompact}`,
-      `DTEND:${endCompact}`,
-      `SUMMARY:${block.title.replace(/[,;]/g, ' ')}`,
-      `DESCRIPTION:${block.subtitle.replace(/[,;]/g, ' ')} · DeenFlow`,
-      'END:VEVENT'
-    )
-  }
-
-  lines.push('END:VCALENDAR')
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `deenflow-${dayKey}.ics`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
-
-/**
- * Load Google Identity Services script dynamically (free, client-side OAuth2).
- */
 function loadGisScript(): Promise<void> {
   return new Promise((resolve, reject) => {
     const win = window as unknown as { google?: { accounts?: { oauth2?: unknown } } }
@@ -132,9 +86,10 @@ interface GoogleTokenResponse {
   error?: string
 }
 
-export async function requestGoogleCalendarToken(): Promise<string> {
-  if (!GOOGLE_CLIENT_ID) {
-    throw new Error('Add VITE_GOOGLE_CLIENT_ID to .env.local to enable live OAuth sync.')
+export async function requestGoogleCalendarToken(overrideClientId?: string): Promise<string> {
+  const clientId = (overrideClientId ?? getGoogleClientId()).trim()
+  if (!clientId) {
+    throw new Error('Enter your free Google OAuth Client ID to connect.')
   }
   await loadGisScript()
 
@@ -159,7 +114,7 @@ export async function requestGoogleCalendarToken(): Promise<string> {
 
   return new Promise((resolve, reject) => {
     const client = oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID,
+      client_id: clientId,
       scope: CALENDAR_SCOPE,
       callback: (res) => {
         if (res.error || !res.access_token) {
@@ -177,16 +132,16 @@ interface GCalEventItem {
   id?: string
   summary?: string
   start?: { dateTime?: string; date?: string }
-  end?: { dateTime?: string; date?: string }
 }
 
 /**
- * Fetch personal Google Calendar events for a given YYYY-MM-DD date.
+ * Automatically fetches personal Google Calendar events for a given YYYY-MM-DD day
+ * with stable `gcal-<eventId>` IDs so repeated auto-syncs never duplicate blocks.
  */
 export async function fetchGoogleEventsForDay(
   accessToken: string,
   dayKey: string
-): Promise<Omit<ScheduleBlock, 'id'>[]> {
+): Promise<ScheduleBlock[]> {
   const [y, mo, d] = dayKey.split('-').map(Number)
   const startOfDay = new Date(y, (mo || 1) - 1, d || 1, 0, 0, 0)
   const endOfDay = new Date(y, (mo || 1) - 1, d || 1, 23, 59, 59)
@@ -214,52 +169,49 @@ export async function fetchGoogleEventsForDay(
 
   return items
     .filter((ev) => Boolean(ev.summary))
-    .map((ev) => {
+    .map((ev, idx) => {
       const startDt = ev.start?.dateTime ? new Date(ev.start.dateTime) : null
       const time = startDt
         ? `${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}`
         : '09:00'
       return {
+        id: `gcal-${dayKey}-${ev.id || idx}`,
         dayKey,
         time,
         title: ev.summary || 'Google Calendar event',
-        subtitle: 'Google Calendar',
+        subtitle: 'Google Calendar · Live',
         category: 'work' as const,
       }
     })
 }
 
 /**
- * Push DeenFlow blocks to the user's primary Google Calendar.
+ * Automatically pushes a newly created DeenFlow block to the user's primary Google Calendar.
  */
-export async function pushBlocksToGoogleCalendar(
+export async function pushSingleBlockToGoogleCalendar(
   accessToken: string,
-  blocks: ScheduleBlock[]
-): Promise<number> {
-  let created = 0
-  for (const block of blocks) {
-    const { startIso, endIso } = addMinutesToTime(
-      block.dayKey,
-      block.time,
-      block.category === 'prayer' ? 20 : 45
-    )
-    const res = await fetch(
-      'https://www.googleapis.com/calendar/v3/calendars/primary/events',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          summary: block.title,
-          description: `${block.subtitle} · Synced from DeenFlow`,
-          start: { dateTime: startIso },
-          end: { dateTime: endIso },
-        }),
-      }
-    )
-    if (res.ok) created += 1
-  }
-  return created
+  block: Omit<ScheduleBlock, 'id'>
+): Promise<boolean> {
+  const { startIso, endIso } = toEventRangeIso(
+    block.dayKey,
+    block.time,
+    block.category === 'prayer' ? 20 : 45
+  )
+  const res = await fetch(
+    'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        summary: block.title,
+        description: `${block.subtitle} · Synced automatically from DeenFlow`,
+        start: { dateTime: startIso },
+        end: { dateTime: endIso },
+      }),
+    }
+  )
+  return res.ok
 }

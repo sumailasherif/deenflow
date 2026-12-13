@@ -18,6 +18,13 @@ import { usePwaInstall } from './hooks/usePwaInstall'
 import { useTheme } from './hooks/useTheme'
 import { requestAiPlan } from './lib/backendApi'
 import {
+  fetchGoogleEventsForDay,
+  getGoogleClientId,
+  pushSingleBlockToGoogleCalendar,
+  requestGoogleCalendarToken,
+  saveGoogleClientId,
+} from './lib/googleCalendar'
+import {
   fetchQuranReflections,
   insertDailyGoalInDb,
   insertScheduleBlocksInDb,
@@ -181,6 +188,9 @@ export const App: React.FC = () => {
   const [hasanat, setHasanat] = useState<number>(8400)
   const [circleFriends, setCircleFriends] = useState<CircleFriend[]>(INITIAL_CIRCLE_FRIENDS)
   const [aiLoading, setAiLoading] = useState<boolean>(false)
+  const [gcalToken, setGcalToken] = useState<string | null>(null)
+  const [gcalSyncing, setGcalSyncing] = useState<boolean>(false)
+  const [gcalLastSynced, setGcalLastSynced] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
   const showToast = (msg: string) => {
@@ -365,6 +375,70 @@ export const App: React.FC = () => {
     }
   }
 
+  // Automatic live sync from Google Calendar whenever connected, switching days, focusing tab, or every 5 min
+  useEffect(() => {
+    if (!gcalToken) return
+    let cancelled = false
+
+    const syncSelectedDay = async () => {
+      setGcalSyncing(true)
+      try {
+        const googleEvents = await fetchGoogleEventsForDay(gcalToken, selectedDayKey)
+        if (cancelled) return
+        setScheduleBlocks((prev) => {
+          const withoutDayGcal = prev.filter(
+            (b) => !(b.dayKey === selectedDayKey && b.id.startsWith('gcal-'))
+          )
+          return [...withoutDayGcal, ...googleEvents]
+        })
+        const now = new Date()
+        setGcalLastSynced(
+          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        )
+      } catch {
+        // silent background retry on next focus/interval
+      } finally {
+        if (!cancelled) setGcalSyncing(false)
+      }
+    }
+
+    syncSelectedDay()
+    const intervalId = window.setInterval(syncSelectedDay, 5 * 60 * 1000)
+    const onFocus = () => syncSelectedDay()
+    window.addEventListener('focus', onFocus)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [gcalToken, selectedDayKey])
+
+  const handleConnectGoogleCalendar = async (customClientId?: string) => {
+    const idToUse = (customClientId ?? getGoogleClientId()).trim()
+    if (customClientId?.trim()) {
+      saveGoogleClientId(customClientId.trim())
+    }
+    setGcalSyncing(true)
+    try {
+      const token = await requestGoogleCalendarToken(idToUse)
+      setGcalToken(token)
+      showToast('Google Calendar connected — auto-sync active')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Google Calendar sign-in failed')
+      throw err
+    } finally {
+      setGcalSyncing(false)
+    }
+  }
+
+  const handleDisconnectGoogleCalendar = () => {
+    setGcalToken(null)
+    setGcalLastSynced(null)
+    setScheduleBlocks((prev) => prev.filter((b) => !b.id.startsWith('gcal-')))
+    showToast('Disconnected Google Calendar')
+  }
+
   const handleAddPlanToSchedule = async (messageId: string, plan: AiPlanItem[]) => {
     const draftBlocks: Omit<ScheduleBlock, 'id'>[] = plan.map((item) => ({
       dayKey: selectedDayKey,
@@ -380,11 +454,21 @@ export const App: React.FC = () => {
       )
     )
 
+    if (gcalToken) {
+      Promise.all(
+        draftBlocks.map((b) => pushSingleBlockToGoogleCalendar(gcalToken, b))
+      ).catch(() => {})
+    }
+
     if (userProfile?.id) {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, draftBlocks, 'ai')
       if (inserted) {
         setScheduleBlocks((prev) => [...prev, ...inserted])
-        showToast(`Saved ${inserted.length} blocks to your schedule`)
+        showToast(
+          gcalToken
+            ? `Saved ${inserted.length} blocks & synced to Google Calendar`
+            : `Saved ${inserted.length} blocks to your schedule`
+        )
         return
       }
     }
@@ -394,7 +478,11 @@ export const App: React.FC = () => {
       id: `ai-${idx}-${Date.now()}`,
     }))
     setScheduleBlocks((prev) => [...prev, ...localBlocks])
-    showToast(`Added ${plan.length} blocks to Today's schedule`)
+    showToast(
+      gcalToken
+        ? `Added ${plan.length} blocks & synced to Google Calendar`
+        : `Added ${plan.length} blocks to Today's schedule`
+    )
   }
 
   const handleMakeLighter = async (messageId: string) => {
@@ -527,16 +615,19 @@ export const App: React.FC = () => {
       subtitle: 'Focus block',
       category: 'study',
     }
+    if (gcalToken) {
+      pushSingleBlockToGoogleCalendar(gcalToken, draft).catch(() => {})
+    }
     if (userProfile?.id) {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, [draft], 'manual')
       if (inserted) {
         setScheduleBlocks((prev) => [...prev, ...inserted])
-        showToast('Added block to schedule')
+        showToast(gcalToken ? 'Added & synced to Google Calendar' : 'Added block to schedule')
         return
       }
     }
     setScheduleBlocks((prev) => [...prev, { ...draft, id: `blk-${Date.now()}` }])
-    showToast('Added block to schedule')
+    showToast(gcalToken ? 'Added & synced to Google Calendar' : 'Added block to schedule')
   }
 
   const handleEarnHasanat = (amount: number, versesDelta = 1, label?: string) => {
@@ -586,15 +677,6 @@ export const App: React.FC = () => {
 
   const handleSendSalam = (friendName: string) => {
     showToast(`Sent salam & dua nudge to ${friendName}`)
-  }
-
-  const handleImportGoogleBlocks = (incoming: Omit<ScheduleBlock, 'id'>[]) => {
-    const newBlocks: ScheduleBlock[] = incoming.map((b, idx) => ({
-      ...b,
-      id: `gcal-${idx}-${Date.now()}`,
-    }))
-    setScheduleBlocks((prev) => [...prev, ...newBlocks])
-    showToast(`Imported ${newBlocks.length} Google Calendar events`)
   }
 
   const handleResetDemo = () => {
@@ -678,8 +760,11 @@ export const App: React.FC = () => {
             onSelectDay={setSelectedDayKey}
             blocks={scheduleBlocks}
             onAddBlock={handleAddQuickBlock}
-            onImportBlocks={handleImportGoogleBlocks}
-            onNotify={showToast}
+            gcalConnected={Boolean(gcalToken)}
+            gcalSyncing={gcalSyncing}
+            gcalLastSynced={gcalLastSynced}
+            onConnectGoogle={handleConnectGoogleCalendar}
+            onDisconnectGoogle={handleDisconnectGoogleCalendar}
             onOpenAi={() => setAiOpen(true)}
           />
         )}
