@@ -93,20 +93,27 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--accent-lime-soft);
-  border: 1px solid var(--accent-lime-border);
-  color: var(--accent-lime);
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   transition: all 0.15s ease;
 }
 
-.sidebar-ai-btn:hover,
+.sidebar-ai-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: rgba(218, 240, 55, 0.35);
+  color: var(--accent-lime);
+}
+
 .sidebar-ai-btn.active {
   background: var(--accent-lime);
+  border-color: var(--accent-lime);
   color: var(--text-on-lime);
+  font-weight: 700;
 }
 
 .sidebar-reset-btn {
@@ -165,19 +172,25 @@
 .rail-ai-btn {
   width: 46px;
   height: 46px;
-  border-radius: 50%;
-  background: var(--accent-lime-soft);
-  border: 1px solid var(--accent-lime-border);
-  color: var(--accent-lime);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.15s ease;
 }
 
-.rail-ai-btn:hover,
+.rail-ai-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: rgba(218, 240, 55, 0.35);
+  color: var(--accent-lime);
+}
+
 .rail-ai-btn.active {
   background: var(--accent-lime);
+  border-color: var(--accent-lime);
   color: var(--text-on-lime);
 }
 
@@ -226,21 +239,22 @@
 }
 
 .header-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-card);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .header-badge:hover {
   background: var(--bg-surface-hover);
-  transform: scale(1.04);
+  border-color: rgba(255, 255, 255, 0.14);
+  transform: scale(1.03);
 }
 
 /* Welcome Screen */
@@ -537,15 +551,15 @@
 }
 
 .auth-success-check {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
   background: var(--accent-lime);
   color: var(--text-on-lime);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 8px rgba(218, 240, 55, 0.14);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
 
 .feature-card {
@@ -559,15 +573,17 @@
 }
 
 .feature-icon-circle {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: rgba(218, 240, 55, 0.1);
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--bg-surface-deep);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: var(--accent-lime);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .feature-title {
@@ -1280,19 +1296,18 @@
   order: 2;
 }
 
-/* Floating Draggable AI Agent FAB (iOS Glass Orb) */
+/* Floating Draggable Companion Button (Tactile Matte Squircle) */
 .ai-fab {
   position: absolute;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #E5FA4B 0%, #CBE326 100%);
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--accent-lime);
   color: var(--text-on-lime);
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(4, 35, 27, 0.12);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.65),
-    0 12px 28px rgba(0, 0, 0, 0.45),
-    0 0 0 4px rgba(218, 240, 55, 0.14);
+    0 10px 24px rgba(0, 0, 0, 0.38),
+    0 2px 6px rgba(0, 0, 0, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1300,35 +1315,21 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
-}
-
-.ios-fab-dot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #22C55E;
-  border: 2px solid #04231B;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, box-shadow 0.18s ease;
 }
 
 .ai-fab:hover {
-  transform: scale(1.06);
+  background: var(--accent-lime-hover);
+  transform: translateY(-2px);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.7),
-    0 16px 32px rgba(0, 0, 0, 0.5),
-    0 0 0 6px rgba(218, 240, 55, 0.22);
+    0 14px 28px rgba(0, 0, 0, 0.44),
+    0 3px 8px rgba(0, 0, 0, 0.26);
 }
 
 .ai-fab.dragging {
   cursor: grabbing;
-  transform: scale(1.09);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.7),
-    0 20px 38px rgba(0, 0, 0, 0.58),
-    0 0 0 7px rgba(218, 240, 55, 0.28);
+  transform: scale(1.05);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.52);
   transition: none;
 }
 
@@ -1403,26 +1404,15 @@
 
 .ios-avatar-wrap {
   position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #124637 0%, #092B21 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--bg-surface-deep);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.ios-status-dot {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #4ADE80;
-  border: 2px solid #06261D;
 }
 
 .ios-title {

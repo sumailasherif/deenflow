@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { BookOpen, Calendar, RotateCcw, Sparkles } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { AuthModal, AuthUserProfile } from '../components/AuthModal'
+import {
+  GuideCompassIcon,
+  QuranIcon,
+  ScheduleIcon,
+} from '../components/DeenflowIcons'
 import { DeenflowLogo } from '../components/DeenflowLogo'
 
 interface WelcomeScreenProps {
@@ -41,7 +46,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         <div className="welcome-stack">
           <div className="feature-card">
             <div className="feature-icon-circle">
-              <Calendar size={22} strokeWidth={2} />
+              <ScheduleIcon size={21} strokeWidth={1.85} />
             </div>
             <div>
               <h2 className="feature-title">Plan around prayer</h2>
@@ -53,7 +58,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
           <div className="feature-card">
             <div className="feature-icon-circle">
-              <BookOpen size={22} strokeWidth={2} />
+              <QuranIcon size={21} strokeWidth={1.85} />
             </div>
             <div>
               <h2 className="feature-title">Quran goals</h2>
@@ -63,7 +68,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
           <div className="feature-card">
             <div className="feature-icon-circle">
-              <Sparkles size={22} strokeWidth={2} />
+              <GuideCompassIcon size={21} strokeWidth={1.85} />
             </div>
             <div>
               <h2 className="feature-title">AI guide</h2>

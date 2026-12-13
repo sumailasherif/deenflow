@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Check, Moon } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { CrescentIcon } from '../components/DeenflowIcons'
 import { RamadanHabit } from '../types'
 
 interface RamadanScreenProps {
@@ -52,7 +53,7 @@ export const RamadanScreen: React.FC<RamadanScreenProps> = ({
             </p>
           </div>
           <div className="header-badge" style={{ color: 'var(--accent-lime)' }}>
-            <Moon size={21} strokeWidth={2} />
+            <CrescentIcon size={20} strokeWidth={1.85} filled />
           </div>
         </header>
 

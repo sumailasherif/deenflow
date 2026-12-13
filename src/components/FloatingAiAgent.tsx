@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Check, Sparkles, X } from 'lucide-react'
+import { ArrowUp, Check, X } from 'lucide-react'
+import { CompanionChatIcon } from './DeenflowIcons'
 import { DeenflowMark } from './DeenflowLogo'
 import { AiPlanItem, ChatMessage } from '../types'
 
@@ -15,7 +16,7 @@ interface FloatingAiAgentProps {
   onMakeLighter: (messageId: string) => void
 }
 
-const FAB_SIZE = 56
+const FAB_SIZE = 52
 const EDGE_PAD = 16
 const TOP_SAFE = 52
 const BOTTOM_SAFE = 88
@@ -162,8 +163,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
           aria-label="Open DeenFlow AI side agent (drag to move)"
           title="DeenFlow AI — tap to open, drag to move"
         >
-          <Sparkles size={22} strokeWidth={2.2} />
-          <span className="ios-fab-dot" aria-hidden="true" />
+          <CompanionChatIcon size={22} strokeWidth={2} />
         </button>
       )}
 
@@ -184,7 +184,6 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
               <div className="agent-drawer-brand">
                 <div className="ios-avatar-wrap" aria-hidden="true">
                   <DeenflowMark size={22} />
-                  <span className="ios-status-dot" />
                 </div>
                 <div>
                   <h2 className="ai-title ios-title">DeenFlow AI</h2>

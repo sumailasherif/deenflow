@@ -1,5 +1,13 @@
 import React from 'react'
-import { BookOpen, Calendar, Home, LogOut, Moon, RotateCcw, Sparkles } from 'lucide-react'
+import { LogOut, RotateCcw } from 'lucide-react'
+import {
+  CompanionChatIcon,
+  CrescentIcon,
+  DeenflowIconProps,
+  HomeArchIcon,
+  QuranIcon,
+  ScheduleIcon,
+} from './DeenflowIcons'
 import { DeenflowLogo, DeenflowMark } from './DeenflowLogo'
 import { NavTab } from '../types'
 
@@ -18,12 +26,12 @@ const NAV_ITEMS: {
   id: NavTab
   label: string
   shortcut: string
-  Icon: React.FC<{ size?: number; strokeWidth?: number }>
+  Icon: React.FC<DeenflowIconProps>
 }[] = [
-  { id: 'home', label: 'Home', shortcut: '1', Icon: Home },
-  { id: 'schedule', label: 'Schedule', shortcut: '2', Icon: Calendar },
-  { id: 'reflect', label: "Qur'an", shortcut: '3', Icon: BookOpen },
-  { id: 'ramadan', label: 'Ramadan', shortcut: '4', Icon: Moon },
+  { id: 'home', label: 'Home', shortcut: '1', Icon: HomeArchIcon },
+  { id: 'schedule', label: 'Schedule', shortcut: '2', Icon: ScheduleIcon },
+  { id: 'reflect', label: "Qur'an", shortcut: '3', Icon: QuranIcon },
+  { id: 'ramadan', label: 'Ramadan', shortcut: '4', Icon: CrescentIcon },
 ]
 
 export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
@@ -64,7 +72,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span className="d-flex align-items-center gap-3">
-                  <Icon size={19} strokeWidth={isActive ? 2.3 : 1.8} />
+                  <Icon size={19} strokeWidth={1.85} filled={isActive} />
                   <span>{label}</span>
                 </span>
                 <kbd className="nav-kbd">{shortcut}</kbd>
@@ -80,7 +88,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
           className={`sidebar-ai-btn ${aiOpen ? 'active' : ''}`}
           onClick={onToggleAi}
         >
-          <Sparkles size={17} strokeWidth={2.2} />
+          <CompanionChatIcon size={18} strokeWidth={1.9} />
           <span>DeenFlow AI</span>
         </button>
 
@@ -133,7 +141,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
                 onClick={() => onSelect(id)}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <Icon size={21} strokeWidth={isActive ? 2.3 : 1.8} />
+                <Icon size={21} strokeWidth={1.85} filled={isActive} />
                 <span>{label}</span>
               </button>
             )
@@ -148,7 +156,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
         aria-label="Toggle DeenFlow AI"
         title="DeenFlow AI"
       >
-        <Sparkles size={20} strokeWidth={2.2} />
+        <CompanionChatIcon size={20} strokeWidth={1.9} />
       </button>
     </aside>
 
