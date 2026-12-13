@@ -1,10 +1,10 @@
 import React from 'react'
 import { LogOut, RotateCcw } from 'lucide-react'
 import {
-  CompanionChatIcon,
   CrescentIcon,
   DeenflowIconProps,
   HomeArchIcon,
+  IslamicAgentIcon,
   QuranIcon,
   ScheduleIcon,
 } from './DeenflowIcons'
@@ -88,7 +88,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
           className={`sidebar-ai-btn ${aiOpen ? 'active' : ''}`}
           onClick={onToggleAi}
         >
-          <CompanionChatIcon size={18} strokeWidth={1.9} />
+          <IslamicAgentIcon size={18} strokeWidth={1.85} />
           <span>DeenFlow AI</span>
         </button>
 
@@ -156,7 +156,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
         aria-label="Toggle DeenFlow AI"
         title="DeenFlow AI"
       >
-        <CompanionChatIcon size={20} strokeWidth={1.9} />
+        <IslamicAgentIcon size={20} strokeWidth={1.85} />
       </button>
     </aside>
 
