@@ -90,7 +90,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onCopyInvite,
   onOpenWelcome,
 }) => {
-  const [homeView, setHomeView] = useState<'today' | 'stats'>('today')
+  const homeView = 'today'
   const [coachDismissed, setCoachDismissed] = useState(false)
   const [referralInvites, setReferralInvites] = useState(3)
   const [lbMetric, setLbMetric] = useState<LeaderboardMetric>('hasanat')
@@ -183,28 +183,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 ? `${activeStreak} day streak`
                 : 'Start your streak'}
           </span>
-        </div>
-
-        {/* Calm 2-Tab Switch so Home stays focused without overwhelming */}
-        <div className="home-view-tabs" role="tablist" aria-label="Home view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={homeView === 'today'}
-            className={`home-view-tab ${homeView === 'today' ? 'active' : ''}`}
-            onClick={() => setHomeView('today')}
-          >
-            Today&apos;s flow
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={homeView === 'stats'}
-            className={`home-view-tab ${homeView === 'stats' ? 'active' : ''}`}
-            onClick={() => setHomeView('stats')}
-          >
-            Stats &amp; Circle
-          </button>
         </div>
 
         {homeView === 'today' ? (
