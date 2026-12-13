@@ -1,5 +1,10 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
+import {
+  fetchLiveQuranVerse,
+  LiveQuranVerse,
+  TOPIC_VERSE_KEYS,
+} from '../lib/backendApi'
 import { QuranReflection, ReflectionTopic } from '../types'
 
 interface ReflectScreenProps {
@@ -17,9 +22,28 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   addedTopics,
   onAddGoalToDay,
 }) => {
+  const [liveVerses, setLiveVerses] = useState<Partial<Record<ReflectionTopic, LiveQuranVerse>>>({})
   const current =
     reflections.find((r) => r.topic === activeTopic) ?? reflections[1]
   const isAdded = addedTopics.includes(current.topic)
+  const liveVerse = liveVerses[current.topic]
+
+  useEffect(() => {
+    if (liveVerses[current.topic]) return
+    const verseKey = TOPIC_VERSE_KEYS[current.topic]
+    if (!verseKey) return
+    let cancelled = false
+
+    fetchLiveQuranVerse(verseKey).then((verse) => {
+      if (!cancelled && verse) {
+        setLiveVerses((prev) => ({ ...prev, [current.topic]: verse }))
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [current.topic, liveVerses])
 
   return (
     <div className="screen-scroll">
@@ -55,8 +79,27 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           <div className="col-12 col-lg-6">
             <article className="verse-card mb-0">
               <p className="verse-ref">{current.reference}</p>
-              <blockquote className="verse-quote">{current.meaning}</blockquote>
-              <p className="verse-note">{current.disclaimer}</p>
+              {liveVerse?.arabicUthmani && (
+                <p
+                  lang="ar"
+                  dir="rtl"
+                  style={{
+                    fontFamily: "'Amiri', serif",
+                    fontSize: '1.35rem',
+                    lineHeight: 1.9,
+                    color: '#DAF037',
+                    marginBottom: 12,
+                  }}
+                >
+                  {liveVerse.arabicUthmani}
+                </p>
+              )}
+              <blockquote className="verse-quote">
+                {liveVerse?.translation || current.meaning}
+              </blockquote>
+              <p className="verse-note">
+                {liveVerse?.attribution || current.disclaimer}
+              </p>
             </article>
           </div>
 

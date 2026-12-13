@@ -58,9 +58,20 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
   - `supabase/migrations/202612130002_add_focus_areas.sql` (`focus_areas text[]` on `profiles`).
 - Client & DB layer: `src/lib/supabase.ts` & `src/lib/deenflowDb.ts` (reads curated reflections on mount, persists user profile, goals, schedule blocks, and Ramadan progress per signed-in user).
 - Auth wired in `src/components/AuthModal.tsx` (`signUp`, `signInWithPassword`, `signInWithOAuth('google')`) + Sign out in `ResponsiveNav.tsx`.
-- **Environment variables** (see `.env.example`; set in Vercel Project Settings → Environment Variables):
-  - `VITE_SUPABASE_URL`
-  - `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+### Vercel Serverless Backend Services (`api/` + `vercel.json`)
+- **Local + Vercel Parity**: All API routes live in `api/**/*.ts` (shared helpers in `api/_lib/` are not exposed as routes). `vite.config.ts` includes a local dev middleware plugin so `npm run dev` serves `/api/*` directly alongside the Vite frontend, and `vercel.json` routes `/api/*` to Vercel Serverless Functions while preserving SPA fallback.
+- **Endpoints**:
+  - `GET /api/health` — safe boolean readiness & free-tier notes for all providers (never exposes secret values).
+  - `POST /api/ai/plan` — OpenCode Go / OpenAI-compatible AI planning endpoint reading `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` server-side. Supports `mode: "plan" | "lighter"`, persists exchanges to Supabase `ai_messages` under the caller's verified JWT (RLS enforced), and falls back gracefully when `AI_API_KEY` is unset. Connected to `src/App.tsx` + `src/components/FloatingAiAgent.tsx` via `src/lib/backendApi.ts`.
+  - `GET /api/quran/verse?key=2:153&translation=20` — Quran Foundation OAuth2 Client Credentials Content API (`QURAN_FOUNDATION_CLIENT_ID`, `QURAN_FOUNDATION_CLIENT_SECRET`, optional `QURAN_FOUNDATION_ENV=prelive|production`) with automatic fallback to public Quran.com v4 API and curated offline verses. Connected to `src/screens/ReflectScreen.tsx` (renders Uthmani Arabic script + verified translation).
+  - `POST /api/qaf/search` & `GET /api/qaf/search?passageId=...` — Qaf API v1 (`https://api.qaf.ai/v1/search` & `/v1/passages/{id}`) via server-side `QAF_API_KEY` (free on every Qaf plan).
+  - `GET /api/qul/resources?topic=...` — Tarteel QUL adapter (notes QUL live REST API is currently Coming Soon; supports downloaded QUL JSON datasets via `QUL_DATASET_PATH`).
+  - `POST /api/email/send` — Resend transactional email (`welcome`, `daily_plan_summary`, `reflection_note`) via server-side `RESEND_API_KEY` + `RESEND_FROM_EMAIL`. Strictly requires a verified Supabase user JWT and sends only to the authenticated user's own email (no bulk/scheduled sending).
+- **Environment variables** (see `.env.example`; set in Vercel Project Settings → Environment Variables and/or Replit Secrets):
+  - Client-safe: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+  - Server-only (never prefix with `VITE_`): `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `QURAN_FOUNDATION_CLIENT_ID`, `QURAN_FOUNDATION_CLIENT_SECRET`, `QURAN_FOUNDATION_ENV`, `QAF_API_KEY`, `QUL_DATASET_PATH`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
+- **Important note on `index.html`**: Commit `27f4e67` replaced root `index.html` with a standalone static welcome page (`script.js` + `style.css`) instead of mounting `/src/main.tsx`. Keep an eye on reconciling `index.html` so the full React app (`src/main.tsx`) mounts after the intro/welcome experience.
 
 ### Preserved Branch Assets
 - `origin/roheemot` was merged into `main`:
@@ -76,12 +87,16 @@ All 6 screens from the Figma PDF are implemented and connected through shared st
 - [ ] **Onboarding / Auth Flow**: Decide whether to integrate elements from `public/welcome-roheemot.html` into `src/screens/WelcomeScreen.tsx` + add real onboarding steps (city/prayer method, daily Quran goal, study/work focus).
 - [ ] **Persistence**: Save goals, schedule blocks, reflections, and Ramadan progress to `localStorage` first, then backend/DB.
 - [ ] **Live Prayer Times**: Integrate Aladhan API (or geolocation/city selector) to replace sample salah & Suhoor/Iftar times.
-- [ ] **Real AI Backend**: Wire `DeenFlow AI` to a real LLM endpoint with user's schedule & prayer times as context.
-- [ ] **Trusted Quran & Tafsir**: Connect verified translations & tafsir references (e.g., Quran.com API).
+- [x] **Real AI Backend**: Wired `DeenFlow AI` (`FloatingAiAgent` + `App.tsx`) to `POST /api/ai/plan` using server-side `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` with Supabase `ai_messages` persistence and local fallback.
+- [x] **Trusted Quran & Tafsir**: Added `GET /api/quran/verse` (Quran Foundation OAuth2 + Quran.com v4 fallback), `POST /api/qaf/search` (Qaf API v1), and `GET /api/qul/resources` (Tarteel QUL dataset adapter); wired `ReflectScreen` to live Uthmani Arabic + verified translation.
+- [ ] **Reconcile `index.html` entry point**: Decide how `roheemot12`'s static intro/welcome `index.html` (`27f4e67`) should transition into the React app (`/src/main.tsx`).
+- [ ] **Configure Provider Env Vars in Vercel / Replit Secrets**: Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `QURAN_FOUNDATION_CLIENT_ID`, `QURAN_FOUNDATION_CLIENT_SECRET`, `QAF_API_KEY`, and `RESEND_API_KEY` before running a live Vercel preview.
 
 ---
 
 ## Session Log
+
+- **2026-12-13 (Replit — Backend Services)**: Synced `main` with `origin/main` (`27f4e67`), built Vercel-ready serverless backend under `api/` (`health`, `ai/plan`, `quran/verse`, `qaf/search`, `qul/resources`, `email/send`) with local Vite dev middleware, `vercel.json`, `tsconfig.api.json`, and updated `.env.example`. Wired `FloatingAiAgent` / `App.tsx` to `POST /api/ai/plan` and `ReflectScreen` to `GET /api/quran/verse` via `src/lib/backendApi.ts`. Verified `npm run build` (`tsc -b && vite build`) with 0 errors and live-tested all 6 API endpoints on port 5000. Committed and pushed to `origin/main`.
 
 - **2026-12-13 (Antigravity — Update 6)**: Wired live Supabase Auth (`signUp`, `signInWithPassword`, Google OAuth) and Postgres persistence (`src/lib/supabase.ts`, `src/lib/deenflowDb.ts`) to `AuthModal` and `App`, added `focus_areas` migration (`202612130002_add_focus_areas.sql`), added `.env.example` + gitignored `.env.local`, verified production build, and pushed to `origin/main`.
 - **2026-12-13 (Antigravity — Update 5)**: Integrated Roheemot's Welcome + 2-step Authentication modal flow (`src/components/AuthModal.tsx` & `src/screens/WelcomeScreen.tsx`): `Play intro`, Step 1 (`Let's set up your flow` + focus chips), Step 2 (`Create your account` + Google option), Sign-in modal, and personalized `Assalamu Alaikum, {name}` success confirmation leading into Home.

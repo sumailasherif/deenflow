@@ -6,6 +6,7 @@ import { AiPlanItem, ChatMessage } from '../types'
 interface FloatingAiAgentProps {
   containerRef: React.RefObject<HTMLElement | null>
   isOpen: boolean
+  isLoading?: boolean
   onOpen: () => void
   onClose: () => void
   messages: ChatMessage[]
@@ -22,6 +23,7 @@ const BOTTOM_SAFE = 86
 export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
   containerRef,
   isOpen,
+  isLoading = false,
   onOpen,
   onClose,
   messages,
@@ -130,7 +132,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = input.trim()
-    if (!trimmed) return
+    if (!trimmed || isLoading) return
     onSendMessage(trimmed)
     setInput('')
   }
@@ -236,6 +238,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                               type="button"
                               className="btn-pill-outline"
                               onClick={() => onMakeLighter(msg.id)}
+                              disabled={isLoading}
                             >
                               Make it lighter
                             </button>
@@ -245,6 +248,15 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                     </div>
                   )
                 })}
+                {isLoading && (
+                  <div className="bubble-ai-wrap">
+                    <div className="bubble-ai" aria-live="polite">
+                      <p className="bubble-ai-text" style={{ opacity: 0.8 }}>
+                        Building your prayer-anchored plan…
+                      </p>
+                    </div>
+                  </div>
+                )}
                 <div ref={threadEndRef} />
               </div>
             </div>
@@ -257,9 +269,15 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                   placeholder="Ask DeenFlow AI..."
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  disabled={isLoading}
                   aria-label="Ask DeenFlow AI"
                 />
-                <button type="submit" className="ai-send-btn" aria-label="Send message">
+                <button
+                  type="submit"
+                  className="ai-send-btn"
+                  disabled={isLoading || !input.trim()}
+                  aria-label="Send message"
+                >
                   <Send size={16} strokeWidth={2.2} />
                 </button>
               </form>

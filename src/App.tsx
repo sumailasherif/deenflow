@@ -12,6 +12,7 @@ import {
   WEEK_DAYS,
 } from './data/initialData'
 import { useDeviceNav } from './hooks/useDeviceNav'
+import { requestAiPlan } from './lib/backendApi'
 import {
   fetchQuranReflections,
   insertDailyGoalInDb,
@@ -150,6 +151,7 @@ export const App: React.FC = () => {
   const [addedTopics, setAddedTopics] = useState<ReflectionTopic[]>([])
   const [ramadanHabits, setRamadanHabits] = useState<RamadanHabit[]>(INITIAL_RAMADAN_HABITS)
   const [pagesReadToday, setPagesReadToday] = useState<number>(8)
+  const [aiLoading, setAiLoading] = useState<boolean>(false)
   const [toast, setToast] = useState<string | null>(null)
 
   const showToast = (msg: string) => {
@@ -275,20 +277,44 @@ export const App: React.FC = () => {
     })
   }
 
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = async (text: string) => {
+    if (aiLoading) return
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
       text,
     }
-    const reply = buildSmartReply(text)
-    const aiMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: 'assistant',
-      text: reply.text,
-      plan: reply.plan,
+    setMessages((prev) => [...prev, userMsg])
+    setAiLoading(true)
+
+    try {
+      const reply = await requestAiPlan({
+        prompt: text,
+        mode: 'plan',
+        userName: userProfile?.name,
+        focusAreas: userProfile?.focusAreas,
+        goals,
+        schedule: scheduleBlocks.filter((b) => b.dayKey === selectedDayKey),
+      })
+      const aiMsg: ChatMessage = {
+        id: `a-${Date.now() + 1}`,
+        role: 'assistant',
+        text: reply.text,
+        plan: reply.plan,
+      }
+      setMessages((prev) => [...prev, aiMsg])
+    } catch {
+      const fallback = buildSmartReply(text)
+      const aiMsg: ChatMessage = {
+        id: `a-${Date.now() + 1}`,
+        role: 'assistant',
+        text: fallback.text,
+        plan: fallback.plan,
+      }
+      setMessages((prev) => [...prev, aiMsg])
+    } finally {
+      setAiLoading(false)
     }
-    setMessages((prev) => [...prev, userMsg, aiMsg])
   }
 
   const handleAddPlanToSchedule = async (messageId: string, plan: AiPlanItem[]) => {
@@ -323,46 +349,79 @@ export const App: React.FC = () => {
     showToast(`Added ${plan.length} blocks to Today's schedule`)
   }
 
-  const handleMakeLighter = (messageId: string) => {
-    const lighterMsg: ChatMessage = {
-      id: `light-${Date.now()}`,
-      role: 'assistant',
-      text: "Let's dial it back so it feels sustainable today:",
-      isLighterVersion: true,
-      plan: [
-        {
-          id: `lp-${Date.now()}-1`,
-          slot: 'After Fajr',
-          task: 'Al-Kahf · 1–2 pages',
-          time: '05:35',
-          durationLabel: '10 min · Quran',
-          category: 'study',
-        },
-        {
-          id: `lp-${Date.now()}-2`,
-          slot: '10:00 – 11:30',
-          task: 'Focused exam revision',
-          time: '10:00',
-          durationLabel: '90 min · Study',
-          category: 'study',
-        },
-        {
-          id: `lp-${Date.now()}-3`,
-          slot: 'After Asr',
-          task: '3 practice questions & rest',
-          time: '16:15',
-          durationLabel: '25 min · Study',
-          category: 'study',
-        },
-      ],
-    }
+  const handleMakeLighter = async (messageId: string) => {
+    if (aiLoading) return
+    const targetMsg = messages.find((m) => m.id === messageId)
+    setAiLoading(true)
 
-    setMessages((prev) => [
-      ...prev.map((m) =>
-        m.id === messageId ? { ...m, isLighterVersion: true } : m
-      ),
-      lighterMsg,
-    ])
+    try {
+      const reply = await requestAiPlan({
+        prompt: 'Make this plan lighter and more gentle for today.',
+        mode: 'lighter',
+        userName: userProfile?.name,
+        focusAreas: userProfile?.focusAreas,
+        goals,
+        schedule: scheduleBlocks.filter((b) => b.dayKey === selectedDayKey),
+        previousPlan: targetMsg?.plan,
+      })
+
+      const lighterMsg: ChatMessage = {
+        id: `light-${Date.now()}`,
+        role: 'assistant',
+        text: reply.text,
+        isLighterVersion: true,
+        plan: reply.plan,
+      }
+
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          m.id === messageId ? { ...m, isLighterVersion: true } : m
+        ),
+        lighterMsg,
+      ])
+    } catch {
+      const lighterMsg: ChatMessage = {
+        id: `light-${Date.now()}`,
+        role: 'assistant',
+        text: "Let's dial it back so it feels sustainable today:",
+        isLighterVersion: true,
+        plan: [
+          {
+            id: `lp-${Date.now()}-1`,
+            slot: 'After Fajr',
+            task: 'Al-Kahf · 1–2 pages',
+            time: '05:35',
+            durationLabel: '10 min · Quran',
+            category: 'study',
+          },
+          {
+            id: `lp-${Date.now()}-2`,
+            slot: '10:00 – 11:30',
+            task: 'Focused exam revision',
+            time: '10:00',
+            durationLabel: '90 min · Study',
+            category: 'study',
+          },
+          {
+            id: `lp-${Date.now()}-3`,
+            slot: 'After Asr',
+            task: '3 practice questions & rest',
+            time: '16:15',
+            durationLabel: '25 min · Study',
+            category: 'study',
+          },
+        ],
+      }
+
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          m.id === messageId ? { ...m, isLighterVersion: true } : m
+        ),
+        lighterMsg,
+      ])
+    } finally {
+      setAiLoading(false)
+    }
   }
 
   const handleAddReflectionGoal = async (reflection: QuranReflection) => {
@@ -474,6 +533,7 @@ export const App: React.FC = () => {
         <FloatingAiAgent
           containerRef={workspaceRef}
           isOpen={aiOpen}
+          isLoading={aiLoading}
           onOpen={() => setAiOpen(true)}
           onClose={() => setAiOpen(false)}
           messages={messages}
