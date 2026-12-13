@@ -1,0 +1,174 @@
+import React from 'react'
+import { BookOpen, Calendar, Home, LogOut, Moon, RotateCcw, Sparkles } from 'lucide-react'
+import { DeenflowLogo, DeenflowMark } from './DeenflowLogo'
+import { NavTab } from '../types'
+
+interface ResponsiveNavProps {
+  activeTab: NavTab
+  aiOpen: boolean
+  isSignedIn: boolean
+  onSelect: (tab: NavTab) => void
+  onToggleAi: () => void
+  onOpenWelcome: () => void
+  onResetDemo: () => void
+  onSignOut: () => void
+}
+
+const NAV_ITEMS: {
+  id: NavTab
+  label: string
+  shortcut: string
+  Icon: React.FC<{ size?: number; strokeWidth?: number }>
+}[] = [
+  { id: 'home', label: 'Home', shortcut: '1', Icon: Home },
+  { id: 'schedule', label: 'Schedule', shortcut: '2', Icon: Calendar },
+  { id: 'reflect', label: "Qur'an", shortcut: '3', Icon: BookOpen },
+  { id: 'ramadan', label: 'Ramadan', shortcut: '4', Icon: Moon },
+]
+
+export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
+  activeTab,
+  aiOpen,
+  isSignedIn,
+  onSelect,
+  onToggleAi,
+  onOpenWelcome,
+  onResetDemo,
+  onSignOut,
+}) => (
+  <>
+    {/* LARGE DEVICES (>= 992px, Bootstrap lg+): Full Left Sidebar */}
+    <aside
+      className="desktop-sidebar d-none d-lg-flex flex-column justify-content-between"
+      aria-label="Desktop navigation"
+    >
+      <div>
+        <button
+          type="button"
+          className="sidebar-brand-btn"
+          onClick={onOpenWelcome}
+          title="View Welcome screen"
+        >
+          <DeenflowLogo size={34} />
+        </button>
+
+        <nav className="sidebar-nav d-flex flex-column gap-2 mt-4">
+          {NAV_ITEMS.map(({ id, label, shortcut, Icon }) => {
+            const isActive = activeTab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => onSelect(id)}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span className="d-flex align-items-center gap-3">
+                  <Icon size={19} strokeWidth={isActive ? 2.3 : 1.8} />
+                  <span>{label}</span>
+                </span>
+                <kbd className="nav-kbd">{shortcut}</kbd>
+              </button>
+            )
+          })}
+        </nav>
+      </div>
+
+      <div className="d-flex flex-column gap-2">
+        <button
+          type="button"
+          className={`sidebar-ai-btn ${aiOpen ? 'active' : ''}`}
+          onClick={onToggleAi}
+        >
+          <Sparkles size={17} strokeWidth={2.2} />
+          <span>DeenFlow AI</span>
+        </button>
+
+        {isSignedIn ? (
+          <button
+            type="button"
+            className="sidebar-reset-btn"
+            onClick={onSignOut}
+          >
+            <LogOut size={14} />
+            <span>Sign out</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="sidebar-reset-btn"
+            onClick={onResetDemo}
+          >
+            <RotateCcw size={14} />
+            <span>Reset demo data</span>
+          </button>
+        )}
+      </div>
+    </aside>
+
+    {/* MEDIUM DEVICES (768px–991px, Bootstrap md): Compact Left Icon Rail */}
+    <aside
+      className="tablet-rail d-none d-md-flex d-lg-none flex-column align-items-center justify-content-between"
+      aria-label="Tablet navigation"
+    >
+      <div className="d-flex flex-column align-items-center gap-3 w-100">
+        <button
+          type="button"
+          className="header-badge"
+          onClick={onOpenWelcome}
+          title="View Welcome screen"
+          aria-label="Open welcome screen"
+        >
+          <DeenflowMark size={26} />
+        </button>
+
+        <nav className="d-flex flex-column align-items-center gap-2 w-100 mt-2">
+          {NAV_ITEMS.map(({ id, label, Icon }) => {
+            const isActive = activeTab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`rail-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => onSelect(id)}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <Icon size={21} strokeWidth={isActive ? 2.3 : 1.8} />
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </nav>
+      </div>
+
+      <button
+        type="button"
+        className={`rail-ai-btn ${aiOpen ? 'active' : ''}`}
+        onClick={onToggleAi}
+        aria-label="Toggle DeenFlow AI"
+        title="DeenFlow AI"
+      >
+        <Sparkles size={20} strokeWidth={2.2} />
+      </button>
+    </aside>
+
+    {/* SMALL DEVICES (< 768px, Bootstrap xs/sm): Bottom Tab Bar */}
+    <nav className="bottom-nav d-grid d-md-none" aria-label="Mobile navigation">
+      {NAV_ITEMS.map(({ id, label, Icon }) => {
+        const isActive = activeTab === id
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => onSelect(id)}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            <Icon size={21} strokeWidth={isActive ? 2.3 : 1.8} />
+            <span>{label}</span>
+          </button>
+        )
+      })}
+    </nav>
+  </>
+)
