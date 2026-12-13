@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Check, Plus, UserPlus } from 'lucide-react'
 import { DeenflowMark } from '../components/DeenflowLogo'
+import { COMMUNITY_PEERS } from '../data/initialData'
 import { CircleFriend, DailyGoal } from '../types'
 
 interface HomeScreenProps {
@@ -38,11 +39,43 @@ const FIVE_PRAYERS = [
 
 const PAGE_COMMITMENTS = [1, 2, 4, 10]
 
+type LeaderboardMetric = 'hasanat' | 'productivity' | 'streaks'
+type LeaderboardScope = 'friends' | 'community'
+type HeatmapMode = 'spiritual' | 'productivity'
+
+const SPIRITUAL_HEATMAP = [
+  2, 3, 2, 1, 3, 3, 2, 0, 2, 3, 3, 2, 1, 3,
+  3, 2, 3, 2, 0, 2, 3, 3, 2, 3, 1, 3, 3, 3,
+]
+
+const PRODUCTIVITY_HEATMAP = [
+  1, 2, 3, 2, 2, 0, 1, 2, 3, 3, 2, 1, 0, 2,
+  2, 3, 3, 2, 2, 1, 3, 2, 3, 3, 2, 2, 3, 3,
+]
+
 function formatHasanat(val: number): string {
   if (val >= 1000) {
     return `${(val / 1000).toFixed(1)}k`
   }
   return String(val)
+}
+
+function getMetricValue(person: CircleFriend, metric: LeaderboardMetric): number {
+  if (metric === 'hasanat') return person.hasanat
+  if (metric === 'productivity') return person.focusHoursWeek * 10 + person.goalsCompletedWeek
+  return person.streakDays + person.productivityStreak
+}
+
+function formatMetricScore(person: CircleFriend, metric: LeaderboardMetric): string {
+  if (metric === 'hasanat') return `${formatHasanat(person.hasanat)} hasanat`
+  if (metric === 'productivity') return `${person.focusHoursWeek.toFixed(1)}h · ${person.goalsCompletedWeek} goals`
+  return `${person.streakDays}d faith · ${person.productivityStreak}d focus`
+}
+
+function formatMetricShort(person: CircleFriend, metric: LeaderboardMetric): string {
+  if (metric === 'hasanat') return formatHasanat(person.hasanat)
+  if (metric === 'productivity') return `${person.focusHoursWeek.toFixed(1)}h`
+  return `${person.streakDays + person.productivityStreak}d`
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -59,6 +92,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const [streakDays, setStreakDays] = useState(INITIAL_WEEK_STREAK)
   const [streakPaused, setStreakPaused] = useState(false)
+  const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('spiritual')
+  const [lbMetric, setLbMetric] = useState<LeaderboardMetric>('hasanat')
+  const [lbScope, setLbScope] = useState<LeaderboardScope>('friends')
   const [newGoal, setNewGoal] = useState('')
   const [newFriend, setNewFriend] = useState('')
 
@@ -66,11 +102,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const totalCount = goals.length
   const progressPct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
   const activeStreak = 11 + streakDays.filter((d) => d.status === 'done').length - 3
+  const youRecord = circleFriends.find((f) => f.isYou)
+  const productivityStreak =
+    (youRecord?.productivityStreak ?? 9) + (doneCount === totalCount && totalCount > 0 ? 1 : 0)
 
-  const rankedCircle = [...circleFriends].sort((a, b) => b.hasanat - a.hasanat)
+  const pool =
+    lbScope === 'community' ? [...circleFriends, ...COMMUNITY_PEERS] : circleFriends
+  const rankedCircle = [...pool].sort(
+    (a, b) => getMetricValue(b, lbMetric) - getMetricValue(a, lbMetric)
+  )
   const podiumOrder = [rankedCircle[1], rankedCircle[0], rankedCircle[2]].filter(
     (item): item is CircleFriend => Boolean(item)
   )
+  const yourRankIdx = rankedCircle.findIndex((p) => p.isYou)
+  const nextAbove = yourRankIdx > 0 ? rankedCircle[yourRankIdx - 1] : null
+  const heatmapData =
+    heatmapMode === 'spiritual' ? SPIRITUAL_HEATMAP : PRODUCTIVITY_HEATMAP
 
   const cycleDay = (index: number) => {
     setStreakDays((prev) =>
@@ -131,7 +178,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-5">
-            {/* Quranly + Pillars inspired 7-Day Streak Strip with Pause Rest Toggle */}
+            {/* Dual Streak Overview: Spiritual Streak + Productivity Streak */}
+            <div className="dual-streak-grid" aria-label="Spiritual and productivity streaks">
+              <div className="streak-stat-card spiritual">
+                <span className="streak-stat-kicker">Spiritual streak</span>
+                <span className="streak-stat-val">
+                  {streakPaused ? 'Paused' : `${activeStreak} days`}
+                </span>
+                <span className="streak-stat-sub">Salah &amp; Qur&apos;an · Best 21d</span>
+              </div>
+              <div className="streak-stat-card productivity">
+                <span className="streak-stat-kicker">Productivity streak</span>
+                <span className="streak-stat-val">{productivityStreak} days</span>
+                <span className="streak-stat-sub">
+                  {youRecord?.focusHoursWeek.toFixed(1) ?? '14.0'}h focus · {doneCount}/{totalCount} today
+                </span>
+              </div>
+            </div>
+
+            {/* Quranly + Pillars inspired 7-Day Streak Strip + 28-Day Heatmap */}
             <section className="streak-strip-card" aria-label="Weekly consistency">
               <div className="streak-strip-top">
                 <span className="streak-strip-label">This week&apos;s rhythm</span>
@@ -162,6 +227,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </button>
                   </div>
                 ))}
+              </div>
+
+              <div className="heatmap-wrap">
+                <div className="heatmap-header">
+                  <span className="heatmap-title">Last 28 days</span>
+                  <div className="lb-scope-group" role="group" aria-label="Heatmap type">
+                    <button
+                      type="button"
+                      className={`lb-scope-btn ${heatmapMode === 'spiritual' ? 'active' : ''}`}
+                      onClick={() => setHeatmapMode('spiritual')}
+                    >
+                      Spiritual
+                    </button>
+                    <button
+                      type="button"
+                      className={`lb-scope-btn ${heatmapMode === 'productivity' ? 'active' : ''}`}
+                      onClick={() => setHeatmapMode('productivity')}
+                    >
+                      Productivity
+                    </button>
+                  </div>
+                </div>
+                <div className="heatmap-grid" aria-label="28-day consistency heatmap">
+                  {heatmapData.map((lvl, i) => {
+                    const cls =
+                      lvl === 0
+                        ? ''
+                        : heatmapMode === 'spiritual'
+                          ? `lvl-${lvl}`
+                          : `prod-${lvl}`
+                    return <span key={i} className={`heatmap-cell ${cls}`} />
+                  })}
+                </div>
               </div>
             </section>
 
@@ -280,14 +378,75 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </p>
               </div>
 
-              {/* Quranly-inspired Friends & Family Accountability Circle */}
-              <section className="circle-card" aria-label="Friends and family circle">
+              {/* Quranly-inspired Multi-Tab Leaderboard & Accountability Circle */}
+              <section className="circle-card" aria-label="Leaderboard and accountability circle">
                 <div className="section-row" style={{ marginBottom: 4 }}>
                   <h2 className="section-title" style={{ fontSize: 16.5 }}>
-                    Friends &amp; Family Circle
+                    Leaderboard &amp; Circle
                   </h2>
-                  <span className="section-meta-lime">Weekly Hasanat</span>
+                  <div className="lb-scope-group" role="group" aria-label="Leaderboard scope">
+                    <button
+                      type="button"
+                      className={`lb-scope-btn ${lbScope === 'friends' ? 'active' : ''}`}
+                      onClick={() => setLbScope('friends')}
+                    >
+                      Friends
+                    </button>
+                    <button
+                      type="button"
+                      className={`lb-scope-btn ${lbScope === 'community' ? 'active' : ''}`}
+                      onClick={() => setLbScope('community')}
+                    >
+                      Community
+                    </button>
+                  </div>
                 </div>
+
+                <div className="lb-controls">
+                  <div className="lb-tabs" role="tablist" aria-label="Leaderboard metric">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={lbMetric === 'hasanat'}
+                      className={`lb-tab ${lbMetric === 'hasanat' ? 'active' : ''}`}
+                      onClick={() => setLbMetric('hasanat')}
+                    >
+                      Hasanat
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={lbMetric === 'productivity'}
+                      className={`lb-tab ${lbMetric === 'productivity' ? 'active' : ''}`}
+                      onClick={() => setLbMetric('productivity')}
+                    >
+                      Productivity
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={lbMetric === 'streaks'}
+                      className={`lb-tab ${lbMetric === 'streaks' ? 'active' : ''}`}
+                      onClick={() => setLbMetric('streaks')}
+                    >
+                      Streaks
+                    </button>
+                  </div>
+                </div>
+
+                {yourRankIdx >= 0 && (
+                  <div className="lb-rank-banner">
+                    <span>
+                      You&apos;re <strong>#{yourRankIdx + 1}</strong> in{' '}
+                      {lbScope === 'friends' ? 'Friends Circle' : 'Community'}
+                    </span>
+                    <span>
+                      {nextAbove
+                        ? `Right behind ${nextAbove.name}`
+                        : 'Leading the board!'}
+                    </span>
+                  </div>
+                )}
 
                 {podiumOrder.length === 3 && (
                   <div className="podium-grid">
@@ -304,7 +463,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             {person.isYou ? 'You' : person.name}
                           </span>
                           <span className="podium-hasanat">
-                            {formatHasanat(person.hasanat)} hasanat
+                            {formatMetricShort(person, lbMetric)}
                           </span>
                         </div>
                       )
@@ -324,11 +483,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           {person.isYou ? `${userName || 'You'} (You)` : person.name}
                         </div>
                         <div className="circle-row-sub">
-                          {person.streakDays}d streak · {person.versesToday} verses today
+                          {formatMetricScore(person, lbMetric)}
                         </div>
                       </div>
                       <span className="circle-row-score">
-                        {formatHasanat(person.hasanat)}
+                        {formatMetricShort(person, lbMetric)}
                       </span>
                       {!person.isYou && (
                         <button

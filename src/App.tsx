@@ -279,6 +279,20 @@ export const App: React.FC = () => {
         return g
       })
     )
+    setCircleFriends((friends) =>
+      friends.map((f) =>
+        f.isYou
+          ? {
+              ...f,
+              goalsCompletedWeek: Math.max(0, f.goalsCompletedWeek + (nextDone ? 1 : -1)),
+              focusHoursWeek: Number(
+                Math.max(0, f.focusHoursWeek + (nextDone ? 0.5 : -0.5)).toFixed(1)
+              ),
+              productivityStreak: nextDone ? f.productivityStreak : Math.max(1, f.productivityStreak),
+            }
+          : f
+      )
+    )
     if (userProfile?.id) {
       updateGoalDoneInDb(id, nextDone)
     }
@@ -555,8 +569,11 @@ export const App: React.FC = () => {
       name: trimmed,
       initials: initials || 'FR',
       streakDays: 1,
+      productivityStreak: 1,
       versesToday: 0,
       hasanat: 0,
+      focusHoursWeek: 0,
+      goalsCompletedWeek: 0,
     }
     setCircleFriends((prev) => [...prev, next])
     showToast(`Added ${trimmed} to your circle`)

@@ -71,7 +71,10 @@ export interface CircleFriend {
   name: string
   initials: string
   streakDays: number
+  productivityStreak: number
   versesToday: number
   hasanat: number
+  focusHoursWeek: number
+  goalsCompletedWeek: number
   isYou?: boolean
 }
