@@ -608,6 +608,7 @@ export const App: React.FC = () => {
     <div
       className="responsive-shell"
       data-device-tier={deviceTier}
+      data-screen={screen}
       ref={workspaceRef}
     >
       {screen !== 'welcome' && (

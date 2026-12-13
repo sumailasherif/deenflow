@@ -94,10 +94,13 @@ export const TOPIC_VERSE_KEYS: Record<ReflectionTopic, string> = {
   Time: '103:1',
 }
 
-export async function fetchLiveQuranVerse(verseKey: string): Promise<LiveQuranVerse | null> {
+export async function fetchLiveQuranVerse(
+  verseKey: string,
+  translationId = '20'
+): Promise<LiveQuranVerse | null> {
   try {
     const response = await fetch(
-      `/api/quran/verse?key=${encodeURIComponent(verseKey)}&translation=20`
+      `/api/quran/verse?key=${encodeURIComponent(verseKey)}&translation=${encodeURIComponent(translationId)}`
     )
     if (!response.ok) return null
     const data = (await response.json()) as { verse?: LiveQuranVerse }
