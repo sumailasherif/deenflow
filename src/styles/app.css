@@ -1247,6 +1247,159 @@
   opacity: 0.85;
 }
 
+/* Decluttered segmented view tabs & compact reading bar */
+.view-seg-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  gap: 4px;
+}
+
+.view-seg-btn {
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.view-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.view-seg-btn.active {
+  background: var(--accent-lime);
+  color: var(--text-on-lime);
+}
+
+.compact-reading-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.compact-reading-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.compact-reading-metrics strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.compact-metric-dot {
+  opacity: 0.5;
+}
+
+.compact-reading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.subtle-expand-btn {
+  margin-top: 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.subtle-expand-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(218, 240, 55, 0.3);
+}
+
+.continue-quran-btn {
+  margin-top: 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(218, 240, 55, 0.1);
+  border: 1px solid var(--accent-lime-border);
+  color: var(--accent-lime);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.continue-quran-btn:hover {
+  background: rgba(218, 240, 55, 0.18);
+}
+
+.home-secondary-tabs {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.home-secondary-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.home-secondary-tab:hover {
+  color: var(--text-primary);
+}
+
+.home-secondary-tab.active {
+  background: rgba(218, 240, 55, 0.16);
+  color: var(--accent-lime);
+}
+
+.home-invite-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.home-invite-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+
 .qaf-english-text {
   font-size: 14.5px;
   line-height: 1.65;

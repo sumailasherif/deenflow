@@ -1,10 +1,5 @@
 import React, { useState } from 'react'
-import { Check, Plus, Share2, Star, UserPlus } from 'lucide-react'
-import {
-  GemFacetIcon,
-  PagesDocIcon,
-  VersesStackIcon,
-} from '../components/DeenflowIcons'
+import { ArrowRight, Check, ChevronDown, ChevronUp, Plus, Share2, UserPlus } from 'lucide-react'
 import { DeenflowMark } from '../components/DeenflowLogo'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import { COMMUNITY_PEERS } from '../data/initialData'
@@ -112,7 +107,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const [streakDays, setStreakDays] = useState(INITIAL_WEEK_STREAK)
   const [streakPaused, setStreakPaused] = useState(false)
+  const [showHeatmap, setShowHeatmap] = useState(false)
   const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('spiritual')
+  const [secondaryTab, setSecondaryTab] = useState<'circle' | 'stats'>('circle')
   const [lbMetric, setLbMetric] = useState<LeaderboardMetric>('hasanat')
   const [lbScope, setLbScope] = useState<LeaderboardScope>('friends')
   const [newGoal, setNewGoal] = useState('')
@@ -181,9 +178,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <div className="home-header-actions">
-            <span className={`streak-pill ${streakPaused ? 'paused' : ''}`}>
-              {streakPaused ? 'Streak paused' : `${activeStreak} day streak`}
-            </span>
             <button
               type="button"
               className="header-badge d-md-none"
@@ -198,6 +192,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-5">
+            {/* Single Primary Hero Card: Next Prayer + 5-Prayer Rhythm Rail */}
+            <section className="hero-lime-card" aria-label="Next prayer">
+              <p className="hero-kicker">Next prayer · in 1h 24m</p>
+              <div className="next-prayer-row">
+                <div>
+                  <div className="next-prayer-name">Asr</div>
+                </div>
+                <div className="prayer-time-pill">3:42 PM</div>
+              </div>
+
+              <div className="five-prayer-rail" aria-label="Daily prayers">
+                {FIVE_PRAYERS.map((p) => (
+                  <div key={p.name} className={`five-prayer-item ${p.state}`}>
+                    <span>{p.name}</span>
+                    <small>{p.time}</small>
+                  </div>
+                ))}
+              </div>
+            </section>
+
             {/* Dual Streak Overview: Spiritual Streak + Productivity Streak */}
             <div className="dual-streak-grid" aria-label="Spiritual and productivity streaks">
               <div className="streak-stat-card spiritual">
@@ -216,7 +230,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </div>
 
-            {/* Quranly + Pillars inspired 7-Day Streak Strip + 28-Day Heatmap */}
+            {/* Weekly Rhythm + Collapsible 28-Day Heatmap */}
             <section className="streak-strip-card" aria-label="Weekly consistency">
               <div className="streak-strip-top">
                 <span className="streak-strip-label">This week&apos;s rhythm</span>
@@ -249,114 +263,53 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 ))}
               </div>
 
-              <div className="heatmap-wrap">
-                <div className="heatmap-header">
-                  <span className="heatmap-title">Last 28 days</span>
-                  <div className="lb-scope-group" role="group" aria-label="Heatmap type">
-                    <button
-                      type="button"
-                      className={`lb-scope-btn ${heatmapMode === 'spiritual' ? 'active' : ''}`}
-                      onClick={() => setHeatmapMode('spiritual')}
-                    >
-                      Spiritual
-                    </button>
-                    <button
-                      type="button"
-                      className={`lb-scope-btn ${heatmapMode === 'productivity' ? 'active' : ''}`}
-                      onClick={() => setHeatmapMode('productivity')}
-                    >
-                      Productivity
-                    </button>
-                  </div>
-                </div>
-                <div className="heatmap-grid" aria-label="28-day consistency heatmap">
-                  {heatmapData.map((lvl, i) => {
-                    const cls =
-                      lvl === 0
-                        ? ''
-                        : heatmapMode === 'spiritual'
-                          ? `lvl-${lvl}`
-                          : `prod-${lvl}`
-                    return <span key={i} className={`heatmap-cell ${cls}`} />
-                  })}
-                </div>
-              </div>
-            </section>
-
-            {/* Pillars-inspired Hero Card with 5-Prayer Rhythm Rail */}
-            <section className="hero-lime-card mb-0" aria-label="Next prayer">
-              <p className="hero-kicker">Next prayer · in 1h 24m</p>
-              <div className="next-prayer-row">
-                <div>
-                  <div className="next-prayer-name">Asr</div>
-                </div>
-                <div className="prayer-time-pill">3:42 PM</div>
-              </div>
-
-              <div className="five-prayer-rail" aria-label="Daily prayers">
-                {FIVE_PRAYERS.map((p) => (
-                  <div key={p.name} className={`five-prayer-item ${p.state}`}>
-                    <span>{p.name}</span>
-                    <small>{p.time}</small>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Quranly Page-1 Goal Banner + Today/Week/All + 2x2 Stat Grid */}
-            <QuranStatsPanel
-              goalSubtitle="2 Al-Baqarah | 153/286"
-              ctaLabel="Read More"
-              onCtaClick={onOpenQuran}
-              hasanatToday={hasanat}
-              versesToday={versesReadToday}
-              pagesToday={pagesReadToday}
-            />
-
-            {/* Quranly Page-2 Action Banners: Quranic Gems · Invite · Bonus Hasanat */}
-            <div className="promo-banner-stack">
-              <button type="button" className="promo-banner gems" onClick={onOpenQuran}>
-                <div>
-                  <div className="promo-banner-title">Quranic Gems</div>
-                  <div className="promo-banner-sub">Daily reflections &amp; tadabbur — start now</div>
-                </div>
-                <GemFacetIcon size={28} />
+              <button
+                type="button"
+                className="subtle-expand-btn"
+                onClick={() => setShowHeatmap((prev) => !prev)}
+                aria-expanded={showHeatmap}
+              >
+                <span>{showHeatmap ? 'Hide 28-day heatmap' : 'Show 28-day heatmap'}</span>
+                {showHeatmap ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </button>
 
-              <button type="button" className="promo-banner invite" onClick={onCopyInvite}>
-                <div>
-                  <div className="promo-banner-title">Invite your friends</div>
-                  <div className="promo-banner-sub">Share your link and grow your circle</div>
-                </div>
-                <Share2 size={20} strokeWidth={2} style={{ color: '#F6A264', flexShrink: 0 }} />
-              </button>
-
-              <div className="promo-banner bonus">
-                <div>
-                  <div className="promo-banner-sub">Bonus Hasanat</div>
-                  <div className="promo-banner-title" style={{ fontSize: 19, color: 'var(--accent-lime)' }}>
-                    6.3M
+              {showHeatmap && (
+                <div className="heatmap-wrap">
+                  <div className="heatmap-header">
+                    <span className="heatmap-title">Last 28 days</span>
+                    <div className="lb-scope-group" role="group" aria-label="Heatmap type">
+                      <button
+                        type="button"
+                        className={`lb-scope-btn ${heatmapMode === 'spiritual' ? 'active' : ''}`}
+                        onClick={() => setHeatmapMode('spiritual')}
+                      >
+                        Spiritual
+                      </button>
+                      <button
+                        type="button"
+                        className={`lb-scope-btn ${heatmapMode === 'productivity' ? 'active' : ''}`}
+                        onClick={() => setHeatmapMode('productivity')}
+                      >
+                        Productivity
+                      </button>
+                    </div>
+                  </div>
+                  <div className="heatmap-grid" aria-label="28-day consistency heatmap">
+                    {heatmapData.map((lvl, i) => {
+                      const cls =
+                        lvl === 0
+                          ? ''
+                          : heatmapMode === 'spiritual'
+                            ? `lvl-${lvl}`
+                            : `prod-${lvl}`
+                      return <span key={i} className={`heatmap-cell ${cls}`} />
+                    })}
                   </div>
                 </div>
-                <Star size={22} strokeWidth={2} style={{ color: '#F6A264', flexShrink: 0 }} />
-              </div>
-            </div>
+              )}
+            </section>
 
-            {/* Bottom 2-Col Community Tiles (Read in a day · Reading Right now) */}
-            <div className="stat-tiles-grid" style={{ marginBottom: 16 }}>
-              <div className="stat-tile-card mint">
-                <PagesDocIcon size={26} />
-                <span className="stat-tile-lbl">Read in a day</span>
-                <span className="stat-tile-val" style={{ fontSize: 16 }}>127 Verses</span>
-              </div>
-              <div className="stat-tile-card sky">
-                <VersesStackIcon size={26} />
-                <span className="stat-tile-lbl">Reading Right now</span>
-                <span className="stat-tile-val" style={{ fontSize: 16 }}>1,248 People</span>
-              </div>
-            </div>
-
-            {/* Quranly-inspired Daily Commitment Selector */}
+            {/* Daily Qur'an Commitment + Calm Continue Reading Link */}
             <section className="commit-card" aria-label="Daily Quran commitment">
               <div className="section-row" style={{ marginBottom: 0 }}>
                 <h2 className="section-title" style={{ fontSize: 15 }}>
@@ -380,6 +333,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                className="continue-quran-btn"
+                onClick={onOpenQuran}
+              >
+                <span>Continue 2 Al-Baqarah · 153</span>
+                <ArrowRight size={15} />
+              </button>
             </section>
           </div>
 
@@ -451,8 +412,50 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </p>
               </div>
 
-              {/* Quranly-inspired Multi-Tab Leaderboard & Accountability Circle */}
-              <section className="circle-card" aria-label="Leaderboard and accountability circle">
+              {/* Secondary Tabbed Panel: Circle & Leaderboard | Reading Stats */}
+              <div className="home-secondary-tabs" role="tablist" aria-label="Community and stats">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={secondaryTab === 'circle'}
+                  className={`home-secondary-tab ${secondaryTab === 'circle' ? 'active' : ''}`}
+                  onClick={() => setSecondaryTab('circle')}
+                >
+                  Circle &amp; Leaderboard
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={secondaryTab === 'stats'}
+                  className={`home-secondary-tab ${secondaryTab === 'stats' ? 'active' : ''}`}
+                  onClick={() => setSecondaryTab('stats')}
+                >
+                  Reading Stats
+                </button>
+                <button
+                  type="button"
+                  className="home-invite-link"
+                  onClick={onCopyInvite}
+                  title="Copy invite link"
+                >
+                  <Share2 size={13} />
+                  <span>Invite</span>
+                </button>
+              </div>
+
+              {secondaryTab === 'stats' ? (
+                <div style={{ marginTop: 12 }}>
+                  <QuranStatsPanel
+                    goalSubtitle="2 Al-Baqarah | 153/286"
+                    ctaLabel="Continue Reading"
+                    onCtaClick={onOpenQuran}
+                    hasanatToday={hasanat}
+                    versesToday={versesReadToday}
+                    pagesToday={pagesReadToday}
+                  />
+                </div>
+              ) : (
+                <section className="circle-card" style={{ marginTop: 12 }} aria-label="Leaderboard and accountability circle">
                 <div className="section-row" style={{ marginBottom: 4 }}>
                   <h2 className="section-title" style={{ fontSize: 16.5 }}>
                     Leaderboard &amp; Circle
@@ -594,6 +597,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </button>
                 </form>
               </section>
+              )}
             </section>
           </div>
         </div>
