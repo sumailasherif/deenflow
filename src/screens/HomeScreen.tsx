@@ -35,16 +35,10 @@ const PAGE_COMMITMENTS = [1, 2, 4, 10]
 
 type LeaderboardMetric = 'hasanat' | 'productivity' | 'streaks'
 type LeaderboardScope = 'friends' | 'community'
-type HeatmapMode = 'spiritual' | 'productivity'
 
-const SPIRITUAL_HEATMAP = [
+const CONSISTENCY_HEATMAP = [
   2, 3, 2, 1, 3, 3, 2, 0, 2, 3, 3, 2, 1, 3,
   3, 2, 3, 2, 0, 2, 3, 3, 2, 3, 1, 3, 3, 3,
-]
-
-const PRODUCTIVITY_HEATMAP = [
-  1, 2, 3, 2, 2, 0, 1, 2, 3, 3, 2, 1, 0, 2,
-  2, 3, 3, 2, 2, 1, 3, 2, 3, 3, 2, 2, 3, 3,
 ]
 
 function formatHasanat(val: number): string {
@@ -96,7 +90,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [homeView, setHomeView] = useState<'today' | 'stats'>('today')
   const [coachDismissed, setCoachDismissed] = useState(false)
   const [referralInvites, setReferralInvites] = useState(3)
-  const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('spiritual')
   const [lbMetric, setLbMetric] = useState<LeaderboardMetric>('hasanat')
   const [lbScope, setLbScope] = useState<LeaderboardScope>('friends')
   const [newGoal, setNewGoal] = useState('')
@@ -108,8 +101,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const activeStreak = 25
   const coachMode: 'ease' | 'levelup' = doneCount < 2 ? 'ease' : 'levelup'
   const youRecord = circleFriends.find((f) => f.isYou)
-  const productivityStreak =
-    (youRecord?.productivityStreak ?? 9) + (doneCount === totalCount && totalCount > 0 ? 1 : 0)
 
   const pool =
     lbScope === 'community' ? [...circleFriends, ...COMMUNITY_PEERS] : circleFriends
@@ -121,8 +112,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   )
   const yourRankIdx = rankedCircle.findIndex((p) => p.isYou)
   const nextAbove = yourRankIdx > 0 ? rankedCircle[yourRankIdx - 1] : null
-  const heatmapData =
-    heatmapMode === 'spiritual' ? SPIRITUAL_HEATMAP : PRODUCTIVITY_HEATMAP
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault()
@@ -194,10 +183,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {homeView === 'today' ? (
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-5">
-            {/* Mutaqi-inspired Streak & Rhythm Overview (Spiritual + Productivity) */}
+            {/* Unified Streak & Rhythm Card */}
             <StreakOverviewCard
-              spiritualStreak={activeStreak}
-              productivityStreak={productivityStreak}
+              streakDays={activeStreak}
               focusHoursWeek={youRecord?.focusHoursWeek ?? 14}
               goalsDoneToday={doneCount}
               goalsTotalToday={totalCount}
@@ -396,37 +384,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               pagesToday={pagesReadToday}
             />
 
-            {/* 28-Day Consistency Heatmap */}
-            <section className="streak-strip-card" aria-label="28-day consistency heatmap">
+            {/* 28-Day Unified Streak Heatmap */}
+            <section className="streak-strip-card" aria-label="28-day streak heatmap">
               <div className="heatmap-header">
-                <span className="heatmap-title">Last 28 days consistency</span>
-                <div className="lb-scope-group" role="group" aria-label="Heatmap type">
-                  <button
-                    type="button"
-                    className={`lb-scope-btn ${heatmapMode === 'spiritual' ? 'active' : ''}`}
-                    onClick={() => setHeatmapMode('spiritual')}
-                  >
-                    Spiritual
-                  </button>
-                  <button
-                    type="button"
-                    className={`lb-scope-btn ${heatmapMode === 'productivity' ? 'active' : ''}`}
-                    onClick={() => setHeatmapMode('productivity')}
-                  >
-                    Productivity
-                  </button>
-                </div>
+                <span className="heatmap-title">Last 28 days streak</span>
+                <span className="section-meta-lime" style={{ fontSize: 12 }}>
+                  {activeStreak} days
+                </span>
               </div>
               <div className="heatmap-grid">
-                {heatmapData.map((lvl, i) => {
-                  const cls =
-                    lvl === 0
-                      ? ''
-                      : heatmapMode === 'spiritual'
-                        ? `lvl-${lvl}`
-                        : `prod-${lvl}`
-                  return <span key={i} className={`heatmap-cell ${cls}`} />
-                })}
+                {CONSISTENCY_HEATMAP.map((lvl, i) => (
+                  <span key={i} className={`heatmap-cell ${lvl === 0 ? '' : `lvl-${lvl}`}`} />
+                ))}
               </div>
             </section>
 

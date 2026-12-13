@@ -1,13 +1,11 @@
 import React, { useState } from 'react'
 import { Share2, ShieldCheck } from 'lucide-react'
-import { HomeArchIcon, QuranIcon, ScheduleIcon } from './DeenflowIcons'
+import { HomeArchIcon, IslamicAgentIcon, QuranIcon } from './DeenflowIcons'
 
-type StreakMode = 'spiritual' | 'productivity'
 type DayStatus = 'done' | 'missed' | 'today' | 'open'
 
 interface StreakOverviewCardProps {
-  spiritualStreak: number
-  productivityStreak: number
+  streakDays: number
   focusHoursWeek: number
   goalsDoneToday: number
   goalsTotalToday: number
@@ -24,11 +22,10 @@ const WEEK_RINGS: { dow: string; num: string; segments: number; status: DayStatu
   { dow: 'S', num: '13', segments: 0, status: 'open' },
 ]
 
-// 5 rows (Mon..Sun compressed into 5 visual rows) x 16 columns for a crisp multi-month matrix
 const MONTHS = ['Sep', 'Oct', 'Nov', 'Dec']
 const ROW_LABELS = ['Mon', '', 'Wed', '', 'Sun']
 
-const SPIRITUAL_MATRIX: number[][] = [
+const STREAK_MATRIX: number[][] = [
   [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -36,21 +33,12 @@ const SPIRITUAL_MATRIX: number[][] = [
   [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 ]
 
-const PRODUCTIVITY_MATRIX: number[][] = [
-  [1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-]
-
-/** 5-segment circular ring inspired by Mutaqi's "This week" prayer rings */
+/** 5-segment circular ring for daily flow consistency */
 const SegmentedDayRing: React.FC<{
   filledSegments: number
   isToday: boolean
-  isProductivity: boolean
   label: string
-}> = ({ filledSegments, isToday, isProductivity, label }) => {
+}> = ({ filledSegments, isToday, label }) => {
   const size = 38
   const r = 15.5
   const cx = size / 2
@@ -59,7 +47,7 @@ const SegmentedDayRing: React.FC<{
   const circumference = 2 * Math.PI * r
   const gap = 3.2
   const segLen = (circumference - gap * total) / total
-  const activeColor = isProductivity ? '#F2A154' : isToday ? '#DAF037' : '#60DEB8'
+  const activeColor = isToday ? '#DAF037' : '#60DEB8'
 
   return (
     <div className={`mutaqi-ring-wrap ${isToday ? 'today' : ''}`}>
@@ -89,21 +77,15 @@ const SegmentedDayRing: React.FC<{
 }
 
 export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
-  spiritualStreak,
-  productivityStreak,
+  streakDays,
   focusHoursWeek,
   goalsDoneToday,
   goalsTotalToday,
   onShareStreak,
 }) => {
-  const [mode, setMode] = useState<StreakMode>('spiritual')
   const [graceLeft, setGraceLeft] = useState<number>(2)
   const [graceUsedToday, setGraceUsedToday] = useState<boolean>(false)
   const [weekRings, setWeekRings] = useState(WEEK_RINGS)
-
-  const isProd = mode === 'productivity'
-  const streakCount = isProd ? productivityStreak : spiritualStreak
-  const matrix = isProd ? PRODUCTIVITY_MATRIX : SPIRITUAL_MATRIX
 
   const handleTapRing = (index: number) => {
     setWeekRings((prev) =>
@@ -128,66 +110,41 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
   }
 
   const handleShare = () => {
-    const summary = isProd
-      ? `Productivity Streak: ${productivityStreak} days · ${focusHoursWeek.toFixed(1)}h focus this week on DeenFlow`
-      : `Spiritual Streak: ${spiritualStreak} days · 124 prayers logged · 22 surahs read on DeenFlow`
+    const summary = `DeenFlow Streak: ${streakDays} days · 124 prayers · 22 surahs · ${focusHoursWeek.toFixed(1)}h focus this week`
     onShareStreak(summary)
   }
 
   return (
-    <section className="mutaqi-streak-card" aria-label="Streak and rhythm overview">
-      {/* Header row with Spiritual / Productivity switch */}
+    <section className="mutaqi-streak-card" aria-label="Streak">
+      {/* Unified Header */}
       <div className="mutaqi-top-row">
-        <span className="mutaqi-overview-title">Overview</span>
-        <div className="lb-scope-group" role="tablist" aria-label="Streak mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isProd}
-            className={`lb-scope-btn ${!isProd ? 'active' : ''}`}
-            onClick={() => setMode('spiritual')}
-          >
-            Spiritual
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isProd}
-            className={`lb-scope-btn ${isProd ? 'active' : ''}`}
-            onClick={() => setMode('productivity')}
-          >
-            Productivity
-          </button>
-        </div>
+        <span className="mutaqi-overview-title">Streak</span>
+        <span style={{ color: 'var(--accent-mint)', opacity: 0.8 }} aria-hidden="true">
+          <IslamicAgentIcon size={17} strokeWidth={1.75} />
+        </span>
       </div>
 
-      {/* Centerpiece: Left Stat · Giant Streak Number · Right Stat */}
+      {/* Centerpiece: Prayers · Giant Days Streak · Surahs */}
       <div className="mutaqi-hero-row">
         <div className="mutaqi-side-stat">
           <span className="mutaqi-side-icon">
-            {isProd ? <ScheduleIcon size={20} strokeWidth={1.85} /> : <HomeArchIcon size={20} strokeWidth={1.85} />}
+            <HomeArchIcon size={20} strokeWidth={1.85} />
           </span>
-          <strong className="mutaqi-side-val">
-            {isProd ? `${focusHoursWeek.toFixed(1)}h` : '124'}
-          </strong>
-          <span className="mutaqi-side-lbl">{isProd ? 'Focus hrs' : 'Prayers'}</span>
+          <strong className="mutaqi-side-val">124</strong>
+          <span className="mutaqi-side-lbl">Prayers</span>
         </div>
 
         <div className="mutaqi-center-streak">
-          <div className={`mutaqi-big-num ${isProd ? 'prod' : ''}`}>{streakCount}</div>
-          <div className="mutaqi-big-lbl">
-            {isProd ? 'Days Focus Streak' : 'Days Streak'}
-          </div>
+          <div className="mutaqi-big-num">{streakDays}</div>
+          <div className="mutaqi-big-lbl">Days Streak</div>
         </div>
 
         <div className="mutaqi-side-stat">
           <span className="mutaqi-side-icon">
             <QuranIcon size={20} strokeWidth={1.85} />
           </span>
-          <strong className="mutaqi-side-val">
-            {isProd ? `${goalsDoneToday}/${goalsTotalToday}` : '22'}
-          </strong>
-          <span className="mutaqi-side-lbl">{isProd ? 'Goals today' : 'Surahs read'}</span>
+          <strong className="mutaqi-side-val">22</strong>
+          <span className="mutaqi-side-lbl">Surahs read</span>
         </div>
       </div>
 
@@ -200,16 +157,14 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
           ))}
         </div>
         <div className="mutaqi-matrix-body">
-          {matrix.map((row, rIdx) => (
+          {STREAK_MATRIX.map((row, rIdx) => (
             <div key={rIdx} className="mutaqi-matrix-row">
               <span className="mutaqi-row-lbl">{ROW_LABELS[rIdx]}</span>
               <div className="mutaqi-matrix-cells">
                 {row.map((val, cIdx) => (
                   <span
                     key={cIdx}
-                    className={`mutaqi-cell ${
-                      val === 1 ? (isProd ? 'filled-prod' : 'filled') : ''
-                    }`}
+                    className={`mutaqi-cell ${val === 1 ? 'filled' : ''}`}
                   />
                 ))}
               </div>
@@ -218,7 +173,7 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
         </div>
       </div>
 
-      {/* Grace Days Row (guilt-free streak protection) */}
+      {/* Grace Days Row */}
       <div className="mutaqi-grace-row">
         <div className="mutaqi-grace-info">
           <div className="mutaqi-grace-title">
@@ -236,6 +191,7 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
         <button
           type="button"
           className={`streak-pause-btn ${graceUsedToday ? 'active' : ''}`}
+          style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           onClick={handleUseGrace}
         >
           {graceUsedToday ? 'Undo' : 'Use grace'}
@@ -252,12 +208,11 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
               type="button"
               className="mutaqi-week-col"
               onClick={() => handleTapRing(idx)}
-              title="Tap to log prayer/habit ring segment"
+              title="Tap to update daily ring"
             >
               <SegmentedDayRing
                 filledSegments={day.segments}
                 isToday={day.status === 'today'}
-                isProductivity={isProd}
                 label={day.num}
               />
               <span className={`mutaqi-week-dow ${day.status === 'today' ? 'today' : ''}`}>
@@ -268,49 +223,28 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
         </div>
       </div>
 
-      {/* 4-Tile Prayer / Productivity Breakdown */}
+      {/* Unified 4-Tile Breakdown (Prayers + Focus & Goals together) */}
       <div className="mutaqi-breakdown-grid">
-        {isProd ? (
-          <>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: '#FFFFFF' }}>24</strong>
-              <span>Goals done</span>
-            </div>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: 'var(--accent-mint)' }}>19</strong>
-              <span>On schedule</span>
-            </div>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: 'var(--cat-work)' }}>3</strong>
-              <span>Shifted</span>
-            </div>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: 'var(--accent-lime)' }}>
-                {focusHoursWeek.toFixed(1)}h
-              </strong>
-              <span>Deep work</span>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: '#FFFFFF' }}>124</strong>
-              <span>Total prayed</span>
-            </div>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: 'var(--accent-mint)' }}>113</strong>
-              <span>On time</span>
-            </div>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: 'var(--cat-work)' }}>11</strong>
-              <span>Late</span>
-            </div>
-            <div className="mutaqi-stat-mini">
-              <strong style={{ color: '#F472B6' }}>1</strong>
-              <span>Qadha owed</span>
-            </div>
-          </>
-        )}
+        <div className="mutaqi-stat-mini">
+          <strong style={{ color: '#FFFFFF' }}>124</strong>
+          <span>Total prayed</span>
+        </div>
+        <div className="mutaqi-stat-mini">
+          <strong style={{ color: 'var(--accent-mint)' }}>113</strong>
+          <span>On time</span>
+        </div>
+        <div className="mutaqi-stat-mini">
+          <strong style={{ color: 'var(--accent-lime)' }}>
+            {goalsDoneToday}/{goalsTotalToday}
+          </strong>
+          <span>Goals today</span>
+        </div>
+        <div className="mutaqi-stat-mini">
+          <strong style={{ color: 'var(--cat-work)' }}>
+            {focusHoursWeek.toFixed(1)}h
+          </strong>
+          <span>Focus week</span>
+        </div>
       </div>
 
       {/* Share My Streak CTA */}
