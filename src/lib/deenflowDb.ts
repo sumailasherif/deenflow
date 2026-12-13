@@ -6,6 +6,8 @@ import {
   QURAN_REFLECTIONS,
 } from '../data/initialData'
 import {
+  AiPlanItem,
+  ChatMessage,
   DailyGoal,
   QuranReflection,
   RamadanHabit,
@@ -66,6 +68,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
   scheduleBlocks: ScheduleBlock[]
   pagesReadToday: number
   ramadanHabits: RamadanHabit[] | null
+  aiMessages: ChatMessage[] | null
 }> {
   if (!supabase) {
     return {
@@ -74,11 +77,12 @@ export async function loadUserWorkspace(userId: string): Promise<{
       scheduleBlocks: INITIAL_SCHEDULE,
       pagesReadToday: 8,
       ramadanHabits: null,
+      aiMessages: null,
     }
   }
 
   // Parallel indexed reads matching our composite indexes
-  const [profileRes, goalsRes, scheduleRes, ramadanRes] = await Promise.all([
+  const [profileRes, goalsRes, scheduleRes, ramadanRes, aiRes] = await Promise.all([
     supabase
       .from('profiles')
       .select('id, display_name, focus_areas')
@@ -102,6 +106,12 @@ export async function loadUserWorkspace(userId: string): Promise<{
       .eq('user_id', userId)
       .eq('log_date', DEFAULT_DAY_KEY)
       .maybeSingle(),
+    supabase
+      .from('ai_messages')
+      .select('id, role, content, plan_json, added_to_schedule')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true })
+      .limit(40),
   ])
 
   let goals: DailyGoal[] = []
@@ -202,12 +212,24 @@ export async function loadUserWorkspace(userId: string): Promise<{
     ]
   }
 
+  let aiMessages: ChatMessage[] | null = null
+  if (!aiRes.error && aiRes.data && aiRes.data.length > 0) {
+    aiMessages = aiRes.data.map((m) => ({
+      id: `db-${m.id}`,
+      role: m.role as 'user' | 'assistant',
+      text: m.content,
+      plan: Array.isArray(m.plan_json) ? (m.plan_json as AiPlanItem[]) : undefined,
+      addedToSchedule: Boolean(m.added_to_schedule),
+    }))
+  }
+
   return {
     profile: (profileRes.data as ProfileRecord | null) ?? null,
     goals,
     scheduleBlocks,
     pagesReadToday,
     ramadanHabits,
+    aiMessages,
   }
 }
 

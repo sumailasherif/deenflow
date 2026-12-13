@@ -189,6 +189,9 @@ export const App: React.FC = () => {
       if (ws.ramadanHabits) {
         setRamadanHabits(ws.ramadanHabits)
       }
+      if (ws.aiMessages && ws.aiMessages.length > 0) {
+        setMessages(ws.aiMessages)
+      }
     }
 
     supabase.auth.getSession().then(({ data }) => {

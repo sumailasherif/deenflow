@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, Send, Sparkles, X } from 'lucide-react'
+import { ArrowUp, Check, Sparkles, X } from 'lucide-react'
 import { DeenflowMark } from './DeenflowLogo'
 import { AiPlanItem, ChatMessage } from '../types'
 
@@ -15,10 +15,16 @@ interface FloatingAiAgentProps {
   onMakeLighter: (messageId: string) => void
 }
 
-const FAB_SIZE = 54
-const EDGE_PAD = 14
+const FAB_SIZE = 56
+const EDGE_PAD = 16
 const TOP_SAFE = 52
-const BOTTOM_SAFE = 86
+const BOTTOM_SAFE = 88
+
+const QUICK_PROMPTS = [
+  'Plan around Fajr & exams',
+  'Light Quran routine',
+  'Deep work around salah',
+]
 
 export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
   containerRef,
@@ -46,7 +52,6 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
 
   const threadEndRef = useRef<HTMLDivElement>(null)
 
-  // Keep FAB inside bounds on container resize
   useEffect(() => {
     const handleResize = () => {
       const container = containerRef.current
@@ -71,7 +76,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
     if (isOpen) {
       threadEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [isOpen, messages.length])
+  }, [isOpen, messages.length, isLoading])
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     const container = containerRef.current
@@ -141,12 +146,14 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
     ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' }
     : { right: EDGE_PAD, bottom: BOTTOM_SAFE }
 
+  const canSend = Boolean(input.trim()) && !isLoading
+
   return (
     <>
       {!isOpen && (
         <button
           type="button"
-          className={`ai-fab ${isDragging ? 'dragging' : ''}`}
+          className={`ai-fab ios-fab ${isDragging ? 'dragging' : ''}`}
           style={fabStyle}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -155,57 +162,68 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
           aria-label="Open DeenFlow AI side agent (drag to move)"
           title="DeenFlow AI — tap to open, drag to move"
         >
-          <Sparkles size={22} strokeWidth={2.3} />
+          <Sparkles size={22} strokeWidth={2.2} />
+          <span className="ios-fab-dot" aria-hidden="true" />
         </button>
       )}
 
       {isOpen && (
-        <div className="agent-overlay" role="dialog" aria-modal="true" aria-label="DeenFlow AI side agent">
+        <div
+          className="agent-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="DeenFlow AI side agent"
+        >
           <div className="agent-backdrop" onClick={onClose} />
-          <aside className="agent-drawer">
-            <header className="agent-drawer-header">
+          <aside className="agent-drawer ios-sheet">
+            <div className="ios-grabber-row" aria-hidden="true">
+              <span className="ios-grabber" />
+            </div>
+
+            <header className="agent-drawer-header ios-header">
               <div className="agent-drawer-brand">
-                <div className="header-badge" style={{ width: 38, height: 38 }} aria-hidden="true">
+                <div className="ios-avatar-wrap" aria-hidden="true">
                   <DeenflowMark size={22} />
+                  <span className="ios-status-dot" />
                 </div>
                 <div>
-                  <h2 className="ai-title" style={{ fontSize: 17 }}>
-                    DeenFlow AI
-                  </h2>
-                  <p className="ai-sub" style={{ fontSize: 12 }}>
-                    Your planning companion
+                  <h2 className="ai-title ios-title">DeenFlow AI</h2>
+                  <p className="ai-sub ios-subtitle">
+                    {isLoading ? 'Thinking…' : 'Active now · Planning companion'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                className="agent-close-btn"
+                className="agent-close-btn ios-close-btn"
                 onClick={onClose}
                 aria-label="Close DeenFlow AI"
               >
-                <X size={18} strokeWidth={2.2} />
+                <X size={16} strokeWidth={2.4} />
               </button>
             </header>
 
-            <div className="agent-drawer-body">
+            <div className="agent-drawer-body ios-thread-body">
+              <div className="ios-day-stamp">Today</div>
+
               <div className="chat-thread">
                 {messages.map((msg) => {
                   if (msg.role === 'user') {
                     return (
-                      <div key={msg.id} className="bubble-user">
+                      <div key={msg.id} className="bubble-user ios-bubble-user">
                         {msg.text}
                       </div>
                     )
                   }
 
                   return (
-                    <div key={msg.id} className="bubble-ai-wrap">
-                      <div className="bubble-ai">
+                    <div key={msg.id} className="bubble-ai-wrap ios-msg-in">
+                      <div className="bubble-ai ios-bubble-ai">
                         <p className="bubble-ai-text">{msg.text}</p>
                         {msg.plan && msg.plan.length > 0 && (
                           <div className="plan-rows">
                             {msg.plan.map((item) => (
-                              <div key={item.id} className="plan-row">
+                              <div key={item.id} className="plan-row ios-plan-row">
                                 <span className="plan-dot" />
                                 <span className="plan-slot">{item.slot}</span>
                                 <span className="plan-task">{item.task}</span>
@@ -219,7 +237,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                         <div className="ai-actions">
                           <button
                             type="button"
-                            className={`btn-pill-lime ${msg.addedToSchedule ? 'added' : ''}`}
+                            className={`btn-pill-lime ios-action-primary ${msg.addedToSchedule ? 'added' : ''}`}
                             onClick={() => onAddPlanToSchedule(msg.id, msg.plan!)}
                             disabled={msg.addedToSchedule}
                           >
@@ -236,7 +254,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                           {!msg.isLighterVersion && (
                             <button
                               type="button"
-                              className="btn-pill-outline"
+                              className="btn-pill-outline ios-action-secondary"
                               onClick={() => onMakeLighter(msg.id)}
                               disabled={isLoading}
                             >
@@ -248,12 +266,13 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                     </div>
                   )
                 })}
+
                 {isLoading && (
-                  <div className="bubble-ai-wrap">
-                    <div className="bubble-ai" aria-live="polite">
-                      <p className="bubble-ai-text" style={{ opacity: 0.8 }}>
-                        Building your prayer-anchored plan…
-                      </p>
+                  <div className="bubble-ai-wrap ios-msg-in" aria-live="polite">
+                    <div className="ios-typing-bubble" aria-label="DeenFlow AI is typing">
+                      <span />
+                      <span />
+                      <span />
                     </div>
                   </div>
                 )}
@@ -261,24 +280,38 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
               </div>
             </div>
 
-            <div className="agent-drawer-footer">
-              <form className="ai-composer" onSubmit={handleSubmit}>
+            <div className="agent-drawer-footer ios-footer">
+              <div className="ios-quick-chips" role="group" aria-label="Quick prompts">
+                {QUICK_PROMPTS.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    className="ios-quick-chip"
+                    disabled={isLoading}
+                    onClick={() => onSendMessage(chip)}
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+
+              <form className="ai-composer ios-composer" onSubmit={handleSubmit}>
                 <input
                   type="text"
                   className="ai-input"
-                  placeholder="Ask DeenFlow AI..."
+                  placeholder="Message DeenFlow AI…"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   disabled={isLoading}
-                  aria-label="Ask DeenFlow AI"
+                  aria-label="Message DeenFlow AI"
                 />
                 <button
                   type="submit"
-                  className="ai-send-btn"
-                  disabled={isLoading || !input.trim()}
+                  className={`ios-send-btn ${canSend ? 'ready' : ''}`}
+                  disabled={!canSend}
                   aria-label="Send message"
                 >
-                  <Send size={16} strokeWidth={2.2} />
+                  <ArrowUp size={17} strokeWidth={2.7} />
                 </button>
               </form>
             </div>
