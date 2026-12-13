@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DeenFlow · UI Test Studio & Modern Concepts</title>
+    <link rel="icon" type="image/png" href="/deenflow-mark.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-outer: #02140f;
+        --bg-canvas: #04231b;
+        --bg-elevated: #072c22;
+        --bg-surface: #0c3429;
+        --bg-surface-deep: #06221a;
+        --lime: #daf037;
+        --lime-soft: rgba(218, 240, 55, 0.14);
+        --mint: #60deb8;
+        --coral: #ff7a6b;
+        --amber: #f2a154;
+        --ivory: #f8f7f2;
+        --text-1: #ffffff;
+        --text-2: #cfe0d9;
+        --text-3: #84a397;
+        --border: rgba(255, 255, 255, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg-outer);
+        color: var(--text-1);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Top Studio Bar */
+      .studio-bar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 24px;
+        background: rgba(2, 20, 15, 0.9);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .studio-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .studio-brand img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+      }
+
+      .studio-title {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .studio-sub {
+        font-size: 12px;
+        color: var(--text-3);
+      }
+
+      .seg-tabs {
+        display: inline-flex;
+        padding: 4px;
+        border-radius: 12px;
+        background: var(--bg-surface-deep);
+        border: 1px solid var(--border);
+        gap: 4px;
+      }
+
+      .seg-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-3);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .seg-btn:hover {
+        color: var(--text-1);
+      }
+
+      .seg-btn.active {
+        background: var(--lime);
+        color: #04231b;
+        font-weight: 700;
+      }
+
+      .studio-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .chip-btn {
+        border: 1px solid var(--border);
+        background: var(--bg-surface);
+        color: var(--text-2);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 12px;
+        border-radius: 9px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.15s ease;
+      }
+
+      .chip-btn:hover {
+        border-color: rgba(218, 240, 55, 0.4);
+        color: var(--lime);
+      }
+
+      .chip-btn.active {
+        background: var(--lime-soft);
+        border-color: rgba(218, 240, 55, 0.45);
+        color: var(--lime);
+      }
+
+      .studio-main {
+        padding: 28px 24px 64px;
+        max-width: 1560px;
+        margin: 0 auto;
+      }
+
+      .view-panel {
+        display: none;
+      }
+
+      .view-panel.active {
+        display: block;
+      }
+
+      .section-intro {
+        margin-bottom: 24px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .section-intro h1 {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        margin-bottom: 6px;
+      }
+
+      .section-intro p {
+        font-size: 14px;
+        color: var(--text-3);
+        max-width: 720px;
+        line-height: 1.5;
+      }
+
+      .accent-word {
+        color: var(--lime);
+      }
+
+      /* Live App Gallery Grid */
+      .frames-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
+
+      .device-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .device-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4px;
+      }
+
+      .device-label strong {
+        font-size: 13.5px;
+        font-weight: 700;
+      }
+
+      .device-label a {
+        font-size: 12px;
+        color: var(--lime);
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .device-shell {
+        border-radius: 34px;
+        padding: 10px;
+        background: #0a221b;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.5);
+      }
+
+      .device-frame {
+        border: none;
+        border-radius: 26px;
+        background: var(--bg-canvas);
+        display: block;
+        width: 375px;
+        height: 760px;
+      }
+
+      .frames-grid.tablet-mode .device-frame {
+        width: 780px;
+        height: 680px;
+      }
+
+      /* Quranly-Inspired Modern Concepts */
+      .concepts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 28px;
+        align-items: start;
+      }
+
+      .concept-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .concept-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--lime);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .mock-phone {
+        background: var(--bg-canvas);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 32px;
+        padding: 20px 18px 22px;
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.46);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .mock-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .mock-eyebrow {
+        font-size: 12.5px;
+        color: var(--text-3);
+        font-weight: 500;
+      }
+
+      .mock-h2 {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+
+      .streak-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 99px;
+        background: rgba(96, 222, 184, 0.14);
+        border: 1px solid rgba(96, 222, 184, 0.35);
+        color: var(--mint);
+        font-size: 12.5px;
+        font-weight: 800;
+      }
+
+      /* Quranly-style 7-Day Streak Pill */
+      .streak-strip {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 12px 10px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+      }
+
+      .streak-day {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-3);
+      }
+
+      .streak-dot {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 800;
+        border: 1.5px solid rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+        transition: transform 0.14s ease;
+      }
+
+      .streak-dot:active {
+        transform: scale(0.92);
+      }
+
+      .streak-dot.done {
+        background: rgba(96, 222, 184, 0.18);
+        border-color: var(--mint);
+        color: var(--mint);
+      }
+
+      .streak-dot.missed {
+        background: rgba(255, 122, 107, 0.12);
+        border-color: rgba(255, 122, 107, 0.6);
+        color: var(--coral);
+      }
+
+      .streak-dot.today {
+        background: var(--lime);
+        border-color: var(--lime);
+        color: #04231b;
+        box-shadow: 0 0 0 4px rgba(218, 240, 55, 0.16);
+      }
+
+      /* Prayer Rhythm Hero */
+      .prayer-hero {
+        background: var(--lime);
+        color: #04231b;
+        border-radius: 24px;
+        padding: 18px;
+      }
+
+      .prayer-hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .prayer-hero-name {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+
+      .prayer-hero-pill {
+        background: #04231b;
+        color: var(--lime);
+        padding: 8px 14px;
+        border-radius: 12px;
+        font-weight: 800;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .five-prayers {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        background: rgba(4, 35, 27, 0.08);
+        border-radius: 14px;
+        padding: 8px 6px;
+      }
+
+      .p-slot {
+        text-align: center;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 5px 2px;
+        border-radius: 9px;
+      }
+
+      .p-slot.done {
+        opacity: 0.55;
+        text-decoration: line-through;
+      }
+
+      .p-slot.next {
+        background: #04231b;
+        color: var(--lime);
+      }
+
+      /* Hadith Box (Quranly dashed card inspiration) */
+      .hadith-box {
+        border: 1.5px dashed rgba(218, 240, 55, 0.32);
+        background: rgba(218, 240, 55, 0.05);
+        border-radius: 16px;
+        padding: 13px 14px;
+        font-size: 12.5px;
+        line-height: 1.48;
+        color: var(--text-2);
+      }
+
+      .hadith-box strong {
+        display: block;
+        color: var(--lime);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 4px;
+      }
+
+      /* Quranly-inspired Qur'an Reading HUD + Warm Ivory Verse Card */
+      .hud-pill {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        background: var(--bg-surface-deep);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 8px;
+      }
+
+      .hud-metric {
+        background: var(--bg-surface);
+        border-radius: 11px;
+        padding: 8px 6px;
+        text-align: center;
+      }
+
+      .hud-val {
+        font-size: 14px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-lbl {
+        font-size: 10.5px;
+        color: var(--text-3);
+        font-weight: 600;
+        margin-top: 2px;
+      }
+
+      .ivory-verse-card {
+        background: var(--ivory);
+        color: #0b241c;
+        border-radius: 24px;
+        padding: 20px 18px;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+      }
+
+      .surah-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 700;
+        color: #426357;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(11, 36, 28, 0.08);
+        margin-bottom: 16px;
+      }
+
+      .arabic-text {
+        font-family: 'Amiri', serif;
+        font-size: 25px;
+        line-height: 2.05;
+        text-align: right;
+        direction: rtl;
+        color: #08231b;
+        margin-bottom: 6px;
+      }
+
+      .calm-translation {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--text-2);
+        padding: 2px 4px;
+      }
+
+      .thumb-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .thumb-nav {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        color: var(--text-1);
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .thumb-done {
+        flex: 1;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--lime);
+        color: #04231b;
+        border: none;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      /* Goal Tiles (Quranly 2x2 Commitment Grid) */
+      .commit-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      .commit-tile {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 6px;
+        text-align: center;
+        cursor: pointer;
+        color: var(--text-1);
+        transition: all 0.15s ease;
+      }
+
+      .commit-tile strong {
+        display: block;
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .commit-tile span {
+        font-size: 11px;
+        color: var(--text-3);
+      }
+
+      .commit-tile.selected {
+        background: var(--lime);
+        border-color: var(--lime);
+        color: #04231b;
+      }
+
+      .commit-tile.selected span {
+        color: #04231b;
+        opacity: 0.78;
+      }
+
+      /* Schedule v2 Timeline */
+      .now-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--lime);
+      }
+
+      .now-line::after {
+        content: '';
+        flex: 1;
+        height: 1.5px;
+        background: linear-gradient(90deg, var(--lime), transparent);
+      }
+
+      .t-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 12px 14px;
+      }
+
+      .t-card.prayer-anchor {
+        background: rgba(218, 240, 55, 0.08);
+        border-color: rgba(218, 240, 55, 0.28);
+      }
+
+      .t-time {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text-3);
+        width: 44px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Audit Cards */
+      .audit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 18px;
+      }
+
+      .audit-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .audit-pill {
+        align-self: flex-start;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 99px;
+        background: var(--lime-soft);
+        color: var(--lime);
+      }
+
+      .audit-card h3 {
+        font-size: 17px;
+        font-weight: 800;
+      }
+
+      .audit-card ul {
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font-size: 13.5px;
+        color: var(--text-2);
+        line-height: 1.45;
+      }
+
+      .audit-file {
+        font-size: 12px;
+        color: var(--text-3);
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="studio-bar">
+      <div class="studio-brand">
+        <img src="/deenflow-mark.png" alt="DeenFlow" />
+        <div>
+          <div class="studio-title">DeenFlow UI Test Studio</div>
+          <div class="studio-sub">Live screens + Quranly-inspired modern concepts</div>
+        </div>
+      </div>
+
+      <div class="seg-tabs" role="tablist">
+        <button class="seg-btn active" data-view="concepts" type="button">
+          Modern Concepts (Quranly-Inspired)
+        </button>
+        <button class="seg-btn" data-view="live" type="button">
+          Live App Screens (All 5)
+        </button>
+        <button class="seg-btn" data-view="audit" type="button">
+          UI Upgrade Roadmap
+        </button>
+      </div>
+
+      <div class="studio-actions">
+        <button class="chip-btn active" id="btn-mobile" type="button" style="display: none">
+          Mobile (375px)
+        </button>
+        <button class="chip-btn" id="btn-tablet" type="button" style="display: none">
+          Tablet (780px)
+        </button>
+        <a class="chip-btn" href="/#home">Open Full App -></a>
+      </div>
+    </header>
+
+    <main class="studio-main">
+      <!-- PANEL 1: QURANLY-INSPIRED MODERN CONCEPTS -->
+      <section class="view-panel active" id="panel-concepts">
+        <div class="section-intro">
+          <div>
+            <h1>
+              Modern UI Concepts for <span class="accent-word">DeenFlow</span>
+            </h1>
+            <p>
+              Interactive prototypes keeping DeenFlow's emerald &amp; lime identity while adopting
+              Quranly's habit-forming craft: 7-day streak rings, high-contrast parchment Qur'an
+              cards, live reading HUD metrics, 5-prayer rhythm rail, and dashed Hadith reminders.
+              Click the streak days, goal tiles, or buttons below to test how they feel.
+            </p>
+          </div>
+        </div>
+
+        <div class="concepts-grid">
+          <!-- CONCEPT 1: HOME V2 -->
+          <div class="concept-col">
+            <span class="concept-tag">01 · Home Screen Upgrade</span>
+            <div class="mock-phone">
+              <div class="mock-header">
+                <div>
+                  <div class="mock-eyebrow">Assalamu alaikum</div>
+                  <div class="mock-h2">Your day, in flow</div>
+                </div>
+                <span class="streak-badge" id="streak-count">12 day streak</span>
+              </div>
+
+              <!-- 7-Day Streak Strip (Quranly pattern) -->
+              <div class="streak-strip" id="streak-strip">
+                <div class="streak-day">
+                  <span>M</span>
+                  <button type="button" class="streak-dot done" data-state="done">✓</button>
+                </div>
+                <div class="streak-day">
+                  <span>T</span>
+                  <button type="button" class="streak-dot done" data-state="done">✓</button>
+                </div>
+                <div class="streak-day">
+                  <span>W</span>
+                  <button type="button" class="streak-dot missed" data-state="missed">–</button>
+                </div>
+                <div class="streak-day">
+                  <span>T</span>
+                  <button type="button" class="streak-dot done" data-state="done">✓</button>
+                </div>
+                <div class="streak-day">
+                  <span>F</span>
+                  <button type="button" class="streak-dot done" data-state="done">✓</button>
+                </div>
+                <div class="streak-day">
+                  <span>S</span>
+                  <button type="button" class="streak-dot today" data-state="today">12</button>
+                </div>
+                <div class="streak-day">
+                  <span>S</span>
+                  <button type="button" class="streak-dot" data-state="open">13</button>
+                </div>
+              </div>
+
+              <!-- 5-Prayer Anchor Hero -->
+              <div class="prayer-hero">
+                <div class="prayer-hero-top">
+                  <div>
+                    <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7;">
+                      Next prayer · in 1h 24m
+                    </div>
+                    <div class="prayer-hero-name">Asr</div>
+                  </div>
+                  <div class="prayer-hero-pill">3:42 PM</div>
+                </div>
+                <div class="five-prayers">
+                  <div class="p-slot done">Fajr</div>
+                  <div class="p-slot done">Dhuhr</div>
+                  <div class="p-slot next">Asr</div>
+                  <div class="p-slot">Maghrib</div>
+                  <div class="p-slot">Isha</div>
+                </div>
+              </div>
+
+              <!-- Daily Commitment Selector (Quranly pattern) -->
+              <div>
+                <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--text-2);">
+                  Daily Qur'an commitment
+                </div>
+                <div class="commit-grid" id="commit-grid">
+                  <button type="button" class="commit-tile"><strong>1</strong><span>page</span></button>
+                  <button type="button" class="commit-tile selected"><strong>2</strong><span>pages</span></button>
+                  <button type="button" class="commit-tile"><strong>4</strong><span>pages</span></button>
+                  <button type="button" class="commit-tile"><strong>10</strong><span>pages</span></button>
+                </div>
+              </div>
+
+              <div class="hadith-box">
+                <strong>Daily Reminder</strong>
+                “The most beloved deed to Allah is that which is regular and constant, even if it is small.”
+              </div>
+            </div>
+          </div>
+
+          <!-- CONCEPT 2: QUR'AN V2 -->
+          <div class="concept-col">
+            <span class="concept-tag">02 · Qur'an &amp; Reflection Upgrade</span>
+            <div class="mock-phone">
+              <div class="mock-header">
+                <div>
+                  <div class="mock-eyebrow">Focus · Patience</div>
+                  <div class="mock-h2">Qur'an &amp; Reflect</div>
+                </div>
+              </div>
+
+              <!-- Multi-Metric Calm Reading HUD -->
+              <div class="hud-pill">
+                <div class="hud-metric">
+                  <div class="hud-val" style="color: var(--lime);" id="hud-pages">2 / 4</div>
+                  <div class="hud-lbl">Pages</div>
+                </div>
+                <div class="hud-metric">
+                  <div class="hud-val" style="color: var(--mint);">12d</div>
+                  <div class="hud-lbl">Streak</div>
+                </div>
+                <div class="hud-metric">
+                  <div class="hud-val" style="color: var(--amber);">06:20</div>
+                  <div class="hud-lbl">Focus time</div>
+                </div>
+              </div>
+
+              <!-- Elevated Warm Ivory Verse Card -->
+              <div class="ivory-verse-card">
+                <div class="surah-bar">
+                  <span>2. Al-Baqarah</span>
+                  <span>Ayah 153 / 286</span>
+                </div>
+                <div class="arabic-text">
+                  يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ
+                </div>
+              </div>
+
+              <!-- Calm Separated Translation -->
+              <p class="calm-translation">
+                “O you who believe, seek help through patience and prayer. Indeed, Allah is with the patient.”
+              </p>
+
+              <!-- Thumb-Friendly Bottom Bar -->
+              <div class="thumb-bar">
+                <button type="button" class="thumb-nav" aria-label="Previous ayah">&larr;</button>
+                <button type="button" class="thumb-done" id="btn-mark-read">
+                  Mark as reflected ✓
+                </button>
+                <button type="button" class="thumb-nav" aria-label="Next ayah">&rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONCEPT 3: SCHEDULE V2 -->
+          <div class="concept-col">
+            <span class="concept-tag">03 · Prayer-Anchored Schedule Upgrade</span>
+            <div class="mock-phone">
+              <div class="mock-header">
+                <div>
+                  <div class="mock-eyebrow">Saturday, 12 December</div>
+                  <div class="mock-h2">Today's flow</div>
+                </div>
+                <span class="chip-btn" style="font-size: 11.5px; padding: 5px 10px;">+ Block</span>
+              </div>
+
+              <div class="t-card prayer-anchor">
+                <span class="t-time" style="color: var(--lime);">12:30</span>
+                <div>
+                  <div style="font-size: 14.5px; font-weight: 700;">Dhuhr Prayer</div>
+                  <div style="font-size: 12px; color: var(--text-3);">Anchor · Completed</div>
+                </div>
+              </div>
+
+              <div class="t-card">
+                <span class="t-time">14:00</span>
+                <div>
+                  <div style="font-size: 14.5px; font-weight: 700;">Project Deep Work</div>
+                  <div style="font-size: 12px; color: var(--amber);">90 min · Work</div>
+                </div>
+              </div>
+
+              <div class="now-line">NOW · 14:18</div>
+
+              <div class="t-card prayer-anchor">
+                <span class="t-time" style="color: var(--lime);">15:42</span>
+                <div>
+                  <div style="font-size: 14.5px; font-weight: 700;">Asr Prayer</div>
+                  <div style="font-size: 12px; color: var(--lime);">Up next · in 1h 24m</div>
+                </div>
+              </div>
+
+              <div class="t-card">
+                <span class="t-time">16:15</span>
+                <div>
+                  <div style="font-size: 14.5px; font-weight: 700;">Linear Algebra Review</div>
+                  <div style="font-size: 12px; color: var(--mint);">45 min · Study</div>
+                </div>
+              </div>
+
+              <div class="hadith-box">
+                <strong>Smart Flow Tip</strong>
+                Your afternoon has a 35-min gap before Maghrib — ideal for evening adhkar and a light wrap-up.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: ALL 5 LIVE INTERACTIVE SCREENS -->
+      <section class="view-panel" id="panel-live">
+        <div class="section-intro">
+          <div>
+            <h1>All 5 Live <span class="accent-word">DeenFlow</span> Screens</h1>
+            <p>
+              Interact directly with your live React screens side-by-side. Switch between Mobile and
+              Tablet widths using the buttons in the top-right bar.
+            </p>
+          </div>
+        </div>
+
+        <div class="frames-grid" id="frames-grid">
+          <div class="device-card">
+            <div class="device-label">
+              <strong>1. Welcome</strong>
+              <a href="/#welcome" target="_blank">Open tab -></a>
+            </div>
+            <div class="device-shell">
+              <iframe class="device-frame" src="/#welcome" title="Welcome Screen"></iframe>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <div class="device-label">
+              <strong>2. Home</strong>
+              <a href="/#home" target="_blank">Open tab -></a>
+            </div>
+            <div class="device-shell">
+              <iframe class="device-frame" src="/#home" title="Home Screen"></iframe>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <div class="device-label">
+              <strong>3. Schedule</strong>
+              <a href="/#schedule" target="_blank">Open tab -></a>
+            </div>
+            <div class="device-shell">
+              <iframe class="device-frame" src="/#schedule" title="Schedule Screen"></iframe>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <div class="device-label">
+              <strong>4. Qur'an &amp; Reflect</strong>
+              <a href="/#reflect" target="_blank">Open tab -></a>
+            </div>
+            <div class="device-shell">
+              <iframe class="device-frame" src="/#reflect" title="Qur'an Screen"></iframe>
+            </div>
+          </div>
+
+          <div class="device-card">
+            <div class="device-label">
+              <strong>5. Ramadan</strong>
+              <a href="/#ramadan" target="_blank">Open tab -></a>
+            </div>
+            <div class="device-shell">
+              <iframe class="device-frame" src="/#ramadan" title="Ramadan Screen"></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: AUDIT ROADMAP -->
+      <section class="view-panel" id="panel-audit">
+        <div class="section-intro">
+          <div>
+            <h1>Modern UI <span class="accent-word">Upgrade Roadmap</span></h1>
+            <p>
+              Actionable improvements identified across the DeenFlow codebase, blending Quranly's
+              habit-loop polish with calm modern product design.
+            </p>
+          </div>
+        </div>
+
+        <div class="audit-grid">
+          <article class="audit-card">
+            <span class="audit-pill">Home · Habit Loop</span>
+            <h3>7-Day Streak Strip &amp; 5-Prayer Rhythm Rail</h3>
+            <ul>
+              <li>Add a compact M–S streak pill directly under the greeting (completed mint, missed coral outline, today highlighted).</li>
+              <li>Show all 5 daily prayers inside the lime hero card so users see their whole spiritual day at a glance.</li>
+              <li>Add a quick "+ Add goal" inline action and subtle category dots on checklist rows.</li>
+            </ul>
+            <div class="audit-file">Targets: src/screens/HomeScreen.tsx · src/styles/app.css</div>
+          </article>
+
+          <article class="audit-card">
+            <span class="audit-pill">Qur'an · Sacred Contrast</span>
+            <h3>Elevated Warm-Ivory Verse Card &amp; Reading HUD</h3>
+            <ul>
+              <li>Load Google Font <code>Amiri</code> in <code>index.html</code> (currently referenced in inline CSS without being loaded!).</li>
+              <li>Render Arabic Uthmani script on a warm ivory card with generous line-height, and place translation calmly beneath.</li>
+              <li>Add a 3-metric top HUD (Pages, Streak, Focus time) and thumb-friendly bottom navigation bar.</li>
+            </ul>
+            <div class="audit-file">Targets: index.html · src/screens/ReflectScreen.tsx</div>
+          </article>
+
+          <article class="audit-card">
+            <span class="audit-pill">Schedule · Spatial Rhythm</span>
+            <h3>Live "Now" Line &amp; Prayer Anchor Distinction</h3>
+            <ul>
+              <li>Differentiate salah anchors with subtle lime-tinted borders vs. neutral work/study blocks.</li>
+              <li>Insert a live "NOW" divider line between completed and upcoming blocks.</li>
+              <li>Add quick "+ Add block" and one-tap "Ask AI to rebalance" actions.</li>
+            </ul>
+            <div class="audit-file">Targets: src/screens/ScheduleScreen.tsx · src/styles/app.css</div>
+          </article>
+
+          <article class="audit-card">
+            <span class="audit-pill">Ramadan &amp; Welcome</span>
+            <h3>Circular Iftar Arc &amp; Warm Hadith Commitment</h3>
+            <ul>
+              <li>Upgrade Ramadan's linear bar to a circular Juz/Iftar progress arc with milestone markers.</li>
+              <li>Add Quranly's 4-tile daily commitment selector and dashed Hadith encouragement box during onboarding.</li>
+              <li>Remove hardcoded "sample data" copy and support subtle micro-transitions on habit completion.</li>
+            </ul>
+            <div class="audit-file">Targets: src/screens/RamadanScreen.tsx · src/screens/WelcomeScreen.tsx</div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Tab switching
+      const tabs = document.querySelectorAll('.seg-btn')
+      const panels = document.querySelectorAll('.view-panel')
+      const btnMobile = document.getElementById('btn-mobile')
+      const btnTablet = document.getElementById('btn-tablet')
+      const framesGrid = document.getElementById('frames-grid')
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.view
+          tabs.forEach((t) => t.classList.toggle('active', t === tab))
+          panels.forEach((p) => p.classList.toggle('active', p.id === `panel-${target}`))
+          const showSize = target === 'live'
+          btnMobile.style.display = showSize ? 'inline-block' : 'none'
+          btnTablet.style.display = showSize ? 'inline-block' : 'none'
+        })
+      })
+
+      btnMobile.addEventListener('click', () => {
+        framesGrid.classList.remove('tablet-mode')
+        btnMobile.classList.add('active')
+        btnTablet.classList.remove('active')
+      })
+
+      btnTablet.addEventListener('click', () => {
+        framesGrid.classList.add('tablet-mode')
+        btnTablet.classList.add('active')
+        btnMobile.classList.remove('active')
+      })
+
+      // Interactive streak dots
+      document.querySelectorAll('.streak-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          if (dot.classList.contains('done')) {
+            dot.classList.remove('done')
+            dot.classList.add('missed')
+            dot.textContent = '–'
+          } else {
+            dot.classList.remove('missed', 'today')
+            dot.classList.add('done')
+            dot.textContent = '✓'
+          }
+        })
+      })
+
+      // Interactive commitment tiles
+      document.querySelectorAll('#commit-grid .commit-tile').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          document.querySelectorAll('#commit-grid .commit-tile').forEach((t) =>
+            t.classList.remove('selected')
+          )
+          tile.classList.add('selected')
+        })
+      })
+
+      // Interactive Mark as reflected button
+      const markBtn = document.getElementById('btn-mark-read')
+      const hudPages = document.getElementById('hud-pages')
+      let readDone = false
+      markBtn.addEventListener('click', () => {
+        readDone = !readDone
+        markBtn.textContent = readDone ? 'Reflected · +1 page logged' : 'Mark as reflected ✓'
+        hudPages.textContent = readDone ? '3 / 4' : '2 / 4'
+      })
+    </script>
+  </body>
+</html>
