@@ -338,12 +338,12 @@ export const GemFacetIcon: React.FC<{ size?: number }> = ({ size = 26 }) => (
 )
 
 /**
- * Islamic Rub el Hizb (8-pointed geometric star with inner arch/dot)
- * for the DeenFlow AI companion button, sidebar, and editorial chat avatar.
+ * Islamic Mihrab Arch + Crescent Emblem
+ * for the Deen AI companion button, sidebar, and editorial chat avatar.
  */
 export const IslamicAgentIcon: React.FC<DeenflowIconProps> = ({
   size = 22,
-  strokeWidth = 1.75,
+  strokeWidth = 1.85,
   className,
 }) => (
   <svg
@@ -355,26 +355,25 @@ export const IslamicAgentIcon: React.FC<DeenflowIconProps> = ({
     className={className}
     aria-hidden="true"
   >
-    <rect
-      x="5.5"
-      y="5.5"
-      width="13"
-      height="13"
-      rx="1.8"
+    {/* Pointed Islamic mihrab arch */}
+    <path
+      d="M5 20V11.5C5 7.4 8.2 4.8 12 3C15.8 4.8 19 7.4 19 11.5V20"
       stroke="currentColor"
       strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <rect
-      x="5.5"
-      y="5.5"
-      width="13"
-      height="13"
-      rx="1.8"
-      transform="rotate(45 12 12)"
+    <path
+      d="M3.5 20H20.5"
       stroke="currentColor"
       strokeWidth={strokeWidth}
+      strokeLinecap="round"
     />
-    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+    {/* Crisp crescent inside the arch */}
+    <path
+      d="M14.7 13.8A3.6 3.6 0 0 1 10.1 9.2a3.6 3.6 0 1 0 4.6 4.6Z"
+      fill="currentColor"
+    />
   </svg>
 )
 

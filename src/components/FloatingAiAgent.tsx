@@ -412,10 +412,11 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          aria-label="Open DeenFlow AI companion (drag to move)"
-          title="DeenFlow AI — tap to open, drag to move"
+          aria-label="Open Deen AI companion (drag to move)"
+          title="Deen AI — tap to open, drag to move"
         >
-          <IslamicAgentIcon size={24} strokeWidth={1.85} />
+          <IslamicAgentIcon size={20} strokeWidth={1.9} />
+          <span className="ai-fab-label">Deen AI</span>
         </button>
       )}
 
@@ -438,7 +439,7 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                   <IslamicAgentIcon size={19} strokeWidth={1.8} />
                 </div>
                 <div>
-                  <h2 className="editorial-title">DeenFlow AI</h2>
+                  <h2 className="editorial-title">Deen AI</h2>
                   <p className="editorial-sub">{lang.subtitle}</p>
                 </div>
               </div>
