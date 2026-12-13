@@ -137,12 +137,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div className="screen-scroll">
       <div className="container-xl px-0">
-        <header className="screen-header">
+        <header className="screen-header home-header">
           <div>
             <p className="screen-eyebrow">
               {userName ? `Assalamu alaikum, ${userName}` : 'Assalamu alaikum'}
             </p>
-            <h1 className="screen-title">Your day, in flow</h1>
+            <h1 className="screen-title home-title">Your day, in flow</h1>
             <div className="community-pulse">
               <span className="community-pulse-dot" aria-hidden="true" />
               <span>1,248 Muslims reading &amp; reflecting now</span>
@@ -150,7 +150,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <div className="home-header-actions">
-            <span className="streak-pill">{activeStreak} day streak</span>
             <button
               type="button"
               className="theme-toggle-icon-btn d-lg-none"
@@ -171,6 +170,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
           </div>
         </header>
+
+        <div className="home-streak-row">
+          <span className="streak-pill">{activeStreak} day streak</span>
+        </div>
 
         {/* Calm 2-Tab Switch so Home stays focused without overwhelming */}
         <div className="home-view-tabs" role="tablist" aria-label="Home view">
