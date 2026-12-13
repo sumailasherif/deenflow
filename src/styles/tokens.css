@@ -1,60 +1,60 @@
 :root {
-  /* Balanced Midnight Slate-Indigo neutral canvas (lets brand colors pop instead of green everywhere) */
-  --bg-outer: #080C15;
-  --bg-canvas: #0B101C;
-  --bg-canvas-elevated: #111828;
-  --bg-surface: #161F33;
-  --bg-surface-hover: #1D2942;
-  --bg-surface-deep: #0E1525;
-  --bg-nav: #0E1422;
+  /* Unified Deep Forest Emerald Dark Brand Palette */
+  --bg-outer: #031510;
+  --bg-canvas: #051E17;
+  --bg-canvas-elevated: #0A2920;
+  --bg-surface: #0D3227;
+  --bg-surface-hover: #123E31;
+  --bg-surface-deep: #07221A;
+  --bg-nav: #041913;
 
-  /* Signature DeenFlow brand accents (Electric Lime + Brand Emerald) */
+  /* Signature DeenFlow brand accents (Vibrant Lime + Rich Emerald) */
   --accent-lime: #DAF037;
   --accent-lime-hover: #E6FA54;
   --accent-lime-soft: rgba(218, 240, 55, 0.14);
-  --accent-lime-border: rgba(218, 240, 55, 0.5);
+  --accent-lime-border: rgba(218, 240, 55, 0.48);
   --accent-ink: #DAF037;
   --brand-emerald: #10B981;
-  --brand-emerald-deep: #0B4F3E;
+  --brand-emerald-deep: #064E3B;
   --brand-emerald-soft: rgba(16, 185, 129, 0.15);
 
   /* Theme-aware brand logo colors */
   --brand-mark-color: #DAF037;
   --brand-wordmark-color: #FFFFFF;
 
-  /* Harmonious multi-color jewel & warm blend */
-  --accent-violet: #8B6CF7;
+  /* Harmonized semantic accents */
+  --accent-violet: #9B8AFB;
   --accent-violet-deep: #5B37C8;
-  --accent-violet-soft: rgba(139, 108, 247, 0.16);
-  --accent-sky: #38BDF8;
-  --accent-sky-soft: rgba(56, 189, 248, 0.14);
-  --accent-mint: #5EEAD4;
-  --accent-mint-soft: rgba(94, 234, 212, 0.14);
-  --accent-amber: #FBBF24;
-  --accent-amber-soft: rgba(251, 191, 36, 0.15);
-  --accent-coral: #FB7185;
-  --accent-coral-soft: rgba(251, 113, 133, 0.15);
-  --surface-ivory: #FAF8F5;
-  --ink-ivory: #161829;
-  --ink-ivory-muted: #5A627A;
+  --accent-violet-soft: rgba(155, 138, 251, 0.14);
+  --accent-sky: #5CC8F2;
+  --accent-sky-soft: rgba(92, 200, 242, 0.14);
+  --accent-mint: #5AD4AC;
+  --accent-mint-soft: rgba(90, 212, 172, 0.14);
+  --accent-amber: #F0B45A;
+  --accent-amber-soft: rgba(240, 180, 90, 0.15);
+  --accent-coral: #F28B7D;
+  --accent-coral-soft: rgba(242, 139, 125, 0.14);
+  --surface-ivory: #FAF8F4;
+  --ink-ivory: #07231B;
+  --ink-ivory-muted: #4A6A5E;
 
-  /* Crisp, high-contrast neutral typography */
-  --text-primary: #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
-  --text-subtle: #64748B;
-  --text-on-lime: #091512;
+  /* Crisp, high-contrast typography */
+  --text-primary: #F5FAF7;
+  --text-secondary: #C8DDD4;
+  --text-muted: #8AA99D;
+  --text-subtle: #66887B;
+  --text-on-lime: #04231B;
 
   /* Schedule category bar colors */
   --cat-prayer: #DAF037;
-  --cat-study: #38BDF8;
-  --cat-work: #FBBF24;
+  --cat-study: #5AD4AC;
+  --cat-work: #F0B45A;
 
   /* Borders & shadows */
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-card: rgba(148, 163, 184, 0.16);
-  --border-pill: rgba(148, 163, 184, 0.28);
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.18);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-card: rgba(255, 255, 255, 0.1);
+  --border-pill: rgba(152, 184, 171, 0.3);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.22);
 
   /* Radii */
   --radius-sm: 12px;
@@ -70,11 +70,11 @@
 /* Light (Daylight White + Deep Forest Emerald) brand theme */
 :root[data-theme='light'] {
   --bg-outer: #F3F6F3;
-  --bg-canvas: #F7F9F6;
+  --bg-canvas: #F6F8F5;
   --bg-canvas-elevated: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-surface-hover: #F2F6F3;
-  --bg-surface-deep: #ECF2EE;
+  --bg-surface-deep: #EEF3F0;
   --bg-nav: #FFFFFF;
 
   --accent-lime: #DAF037;
@@ -82,22 +82,27 @@
   --accent-lime-soft: rgba(6, 78, 59, 0.08);
   --accent-lime-border: rgba(6, 78, 59, 0.24);
   --accent-ink: #065F46;
+  --brand-emerald: #059669;
+  --brand-emerald-deep: #04231B;
+  --brand-emerald-soft: rgba(5, 150, 105, 0.1);
 
   --brand-mark-color: #064E3B;
   --brand-wordmark-color: #04231B;
 
   --accent-mint: #0F766E;
   --accent-mint-soft: rgba(15, 118, 110, 0.1);
-  --accent-coral: #D96556;
-  --accent-coral-soft: rgba(217, 101, 86, 0.1);
-  --surface-ivory: #FFFFFF;
+  --accent-amber: #C27803;
+  --accent-amber-soft: rgba(194, 120, 3, 0.1);
+  --accent-coral: #D14D41;
+  --accent-coral-soft: rgba(209, 77, 65, 0.1);
+  --surface-ivory: #FCFBF7;
   --ink-ivory: #04231B;
-  --ink-ivory-muted: #527065;
+  --ink-ivory-muted: #506E63;
 
   --text-primary: #04231B;
-  --text-secondary: #24453A;
-  --text-muted: #557267;
-  --text-subtle: #748E84;
+  --text-secondary: #224237;
+  --text-muted: #537065;
+  --text-subtle: #738D83;
   --text-on-lime: #04231B;
 
   --cat-prayer: #065F46;
@@ -152,6 +157,6 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.26);
+  background: rgba(132, 163, 151, 0.28);
   border-radius: 99px;
 }

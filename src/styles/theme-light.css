@@ -104,9 +104,34 @@
   color: #04231B;
 }
 
-:root[data-theme='light'] .hero-lime-card .ramadan-inset {
-  background: rgba(255, 255, 255, 0.09);
+:root[data-theme='light'] .hero-lime-card .ramadan-inset,
+:root[data-theme='light'] .hero-lime-card .ramadan-time-box {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #FFFFFF;
+}
+
+:root[data-theme='light'] .hero-lime-card .ramadan-time-label {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+:root[data-theme='light'] .hero-lime-card .ramadan-time-val {
+  color: #DAF037;
+}
+
+:root[data-theme='light'] .ramadan-plus-btn,
+:root[data-theme='light'] .ramadan-add-page-btn,
+:root[data-theme='light'] .khatm-plus-btn {
+  background: #ECF5F0;
+  border-color: rgba(6, 95, 70, 0.25);
+  color: #065F46;
+}
+
+:root[data-theme='light'] .ramadan-moon-badge,
+:root[data-theme='light'] .header-moon-badge {
+  background: #ECF5F0;
+  border-color: rgba(6, 95, 70, 0.2);
+  color: #064E3B;
 }
 
 /* Primary lime buttons get a crisp dark emerald ink + subtle border on white */
@@ -253,22 +278,71 @@
 }
 
 /* Auth Modal on Light Mode */
+:root[data-theme='light'] .auth-modal-backdrop {
+  background: rgba(4, 35, 27, 0.42);
+}
+
 :root[data-theme='light'] .auth-modal-card {
   background: #FFFFFF;
-  border-color: rgba(4, 35, 27, 0.12);
+  border-color: rgba(4, 35, 27, 0.11);
   box-shadow: 0 24px 60px rgba(4, 35, 27, 0.18);
 }
 
+:root[data-theme='light'] .auth-mini-logo {
+  background: #F2F6F3;
+}
+
+:root[data-theme='light'] .auth-icon-btn {
+  color: #537065;
+}
+
+:root[data-theme='light'] .auth-icon-btn:hover {
+  background: #EDF3EF;
+  color: #04231B;
+}
+
 :root[data-theme='light'] .auth-input {
-  background: #F7F9F6;
+  background: #F6F8F5;
+  border-color: rgba(4, 35, 27, 0.16);
+  color: #04231B;
+}
+
+:root[data-theme='light'] .auth-input:focus {
+  border-color: #065F46;
+  box-shadow: 0 0 0 3px rgba(6, 95, 70, 0.14);
+}
+
+:root[data-theme='light'] .auth-chip {
+  background: #F1F5F2;
   border-color: rgba(4, 35, 27, 0.15);
   color: #04231B;
+}
+
+:root[data-theme='light'] .auth-chip:hover {
+  background: #E4EEE8;
+  border-color: rgba(6, 95, 70, 0.35);
+  color: #04231B;
+}
+
+:root[data-theme='light'] .auth-chip.selected {
+  background: #04231B;
+  border-color: #04231B;
+  color: #DAF037;
+}
+
+:root[data-theme='light'] .auth-error {
+  color: #C83E32;
 }
 
 :root[data-theme='light'] .auth-google-btn {
   background: #FFFFFF;
   border-color: rgba(4, 35, 27, 0.16);
   color: #04231B;
+}
+
+:root[data-theme='light'] .auth-google-btn:hover {
+  background: #F2F6F3;
+  border-color: rgba(4, 35, 27, 0.25);
 }
 
 /* Floating AI Button & Toast on Light Mode */

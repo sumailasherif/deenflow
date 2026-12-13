@@ -666,8 +666,8 @@
 
 .auth-mini-logo {
   padding: 4px 8px;
-  border-radius: 8px;
-  background: rgba(4, 35, 27, 0.6);
+  border-radius: 10px;
+  background: var(--bg-surface-deep);
 }
 
 .auth-icon-btn {
@@ -743,9 +743,9 @@
 .auth-chip {
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface-deep);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-pill);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 600;
   transition: all 0.15s ease;
