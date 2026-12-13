@@ -6,9 +6,9 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http'
-import { generateAiPlan, type AiPlanContext } from '../_lib/aiProvider'
-import { persistAiExchange, verifySupabaseUser } from '../_lib/supabaseServer'
+} from '../_lib/http.js'
+import { generateAiPlan, type AiPlanContext } from '../_lib/aiProvider.js'
+import { persistAiExchange, verifySupabaseUser } from '../_lib/supabaseServer.js'
 
 interface PlanRequestBody {
   prompt?: unknown
