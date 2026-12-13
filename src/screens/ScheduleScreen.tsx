@@ -171,7 +171,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
                   <div className="timeline-row">
                     <span
                       className="timeline-time"
-                      style={block.category === 'prayer' ? { color: 'var(--accent-lime)' } : undefined}
+                      style={block.category === 'prayer' ? { color: 'var(--accent-ink)' } : undefined}
                     >
                       {block.time}
                     </span>

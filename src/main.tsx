@@ -4,6 +4,7 @@ import 'bootstrap/dist/css/bootstrap-grid.min.css'
 import 'bootstrap/dist/css/bootstrap-utilities.min.css'
 import './styles/tokens.css'
 import './styles/app.css'
+import './styles/theme-light.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

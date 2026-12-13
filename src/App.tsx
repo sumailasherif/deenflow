@@ -13,6 +13,7 @@ import {
   WEEK_DAYS,
 } from './data/initialData'
 import { useDeviceNav } from './hooks/useDeviceNav'
+import { useTheme } from './hooks/useTheme'
 import { requestAiPlan } from './lib/backendApi'
 import {
   fetchQuranReflections,
@@ -160,6 +161,7 @@ function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
 export const App: React.FC = () => {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
+  const { theme, toggleTheme } = useTheme()
 
   const [userProfile, setUserProfile] = useState<AuthUserProfile | null>(null)
   const [reflections, setReflections] = useState<QuranReflection[]>(QURAN_REFLECTIONS)
@@ -613,6 +615,8 @@ export const App: React.FC = () => {
           activeTab={activeNavTab}
           aiOpen={aiOpen}
           isSignedIn={Boolean(userProfile?.id)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onSelect={(tab) => navigate(tab)}
           onToggleAi={() => setAiOpen((prev) => !prev)}
           onOpenWelcome={() => navigate('welcome')}
@@ -623,12 +627,18 @@ export const App: React.FC = () => {
 
       <main className="responsive-main">
         {screen === 'welcome' && (
-          <WelcomeScreen onCompleteAuth={handleCompleteAuth} />
+          <WelcomeScreen
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onCompleteAuth={handleCompleteAuth}
+          />
         )}
 
         {screen === 'home' && (
           <HomeScreen
             userName={userProfile?.name}
+            theme={theme}
+            onToggleTheme={toggleTheme}
             goals={goals}
             dailyPageGoal={dailyPageGoal}
             onChangeDailyPageGoal={setDailyPageGoal}

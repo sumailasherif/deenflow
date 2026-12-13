@@ -1,5 +1,6 @@
 import React from 'react'
-import { LogOut, RotateCcw } from 'lucide-react'
+import { LogOut, Moon, RotateCcw, Sun } from 'lucide-react'
+import type { AppTheme } from '../hooks/useTheme'
 import {
   CrescentIcon,
   DeenflowIconProps,
@@ -15,6 +16,8 @@ interface ResponsiveNavProps {
   activeTab: NavTab
   aiOpen: boolean
   isSignedIn: boolean
+  theme: AppTheme
+  onToggleTheme: () => void
   onSelect: (tab: NavTab) => void
   onToggleAi: () => void
   onOpenWelcome: () => void
@@ -38,6 +41,8 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
   activeTab,
   aiOpen,
   isSignedIn,
+  theme,
+  onToggleTheme,
   onSelect,
   onToggleAi,
   onOpenWelcome,
@@ -90,6 +95,16 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
         >
           <IslamicAgentIcon size={18} strokeWidth={1.85} />
           <span>DeenFlow AI</span>
+        </button>
+
+        <button
+          type="button"
+          className="sidebar-reset-btn"
+          onClick={onToggleTheme}
+          aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+        >
+          {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
+          <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
         </button>
 
         {isSignedIn ? (

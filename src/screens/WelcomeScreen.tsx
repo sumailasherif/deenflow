@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Moon, RotateCcw, Sun } from 'lucide-react'
 import { AuthModal, AuthUserProfile } from '../components/AuthModal'
+import type { AppTheme } from '../hooks/useTheme'
 import {
   GuideCompassIcon,
   QuranIcon,
@@ -9,12 +10,16 @@ import {
 import { DeenflowLogo } from '../components/DeenflowLogo'
 
 interface WelcomeScreenProps {
+  theme: AppTheme
+  onToggleTheme: () => void
   onCompleteAuth: (profile: AuthUserProfile) => void
 }
 
 type SplashPhase = 'playing' | 'zoom-out' | 'done'
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
+  theme,
+  onToggleTheme,
   onCompleteAuth,
 }) => {
   const [modalMode, setModalMode] = useState<'step1' | 'signin' | null>(null)
@@ -130,7 +135,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
           <div className="intro-content">
             <div className="intro-logo-wrap">
-              <DeenflowLogo size={68} />
+              <DeenflowLogo size={68} variant="dark" />
             </div>
             <p className="intro-tagline">Faith Meets Productivity</p>
           </div>
@@ -138,7 +143,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       )}
 
       <div className={`welcome-screen container-md ${welcomeVisible ? 'welcome-revealed' : 'welcome-hidden'}`}>
-        <div className="welcome-top-bar">
+        <div className="welcome-top-bar" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="play-intro-btn"
+            onClick={onToggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          >
+            {theme === 'light' ? <Moon size={13} strokeWidth={2.2} /> : <Sun size={13} strokeWidth={2.2} />}
+            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+          </button>
           <button
             type="button"
             className="play-intro-btn"
@@ -153,7 +167,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <div className="welcome-hero">
             <DeenflowLogo size={64} />
             <p className="welcome-tagline">
-              Anchor your day around <strong style={{ color: 'var(--accent-lime)' }}>salah</strong> &amp; steady habits
+              Anchor your day around <strong style={{ color: 'var(--accent-ink)' }}>salah</strong> &amp; steady habits
             </p>
           </div>
 

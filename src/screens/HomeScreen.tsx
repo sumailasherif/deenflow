@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Check, Plus, Share2, Star, UserPlus } from 'lucide-react'
+import { Check, Moon, Plus, Share2, Star, Sun, UserPlus } from 'lucide-react'
+import type { AppTheme } from '../hooks/useTheme'
 import {
   GemFacetIcon,
   PagesDocIcon,
@@ -13,6 +14,8 @@ import { CircleFriend, DailyGoal } from '../types'
 
 interface HomeScreenProps {
   userName?: string
+  theme: AppTheme
+  onToggleTheme: () => void
   goals: DailyGoal[]
   dailyPageGoal: number
   onChangeDailyPageGoal: (pages: number) => void
@@ -72,6 +75,8 @@ function formatMetricShort(person: CircleFriend, metric: LeaderboardMetric): str
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   userName,
+  theme,
+  onToggleTheme,
   goals,
   dailyPageGoal,
   onChangeDailyPageGoal,
@@ -146,6 +151,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           <div className="home-header-actions">
             <span className="streak-pill">{activeStreak} day streak</span>
+            <button
+              type="button"
+              className="theme-toggle-icon-btn d-lg-none"
+              onClick={onToggleTheme}
+              title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            >
+              {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
             <button
               type="button"
               className="header-badge d-md-none"
