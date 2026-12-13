@@ -4,8 +4,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http'
-import { getQulResourceForTopic } from '../_lib/qul'
+} from '../_lib/http.js'
+import { getQulResourceForTopic } from '../_lib/qul.js'
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!enforceMethod(req, res, ['GET'])) return
