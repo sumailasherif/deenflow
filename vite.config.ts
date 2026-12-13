@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 function localApiRoutesPlugin(): Plugin {
@@ -56,12 +56,21 @@ function localApiRoutesPlugin(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), localApiRoutesPlugin()],
-  server: {
-    host: true,
-    port: 5173,
-    strictPort: false,
-    allowedHosts: true,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  for (const [key, value] of Object.entries(env)) {
+    if (process.env[key] === undefined) {
+      process.env[key] = value
+    }
+  }
+
+  return {
+    plugins: [react(), localApiRoutesPlugin()],
+    server: {
+      host: true,
+      port: 5173,
+      strictPort: false,
+      allowedHosts: true,
+    },
+  }
 })

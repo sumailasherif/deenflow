@@ -135,6 +135,27 @@ export function buildFallbackPlan(
   }
 
   const lower = prompt.toLowerCase()
+
+  if (
+    /\b(sad|down|depressed|anxious|anxiety|stressed|overwhelmed|tired|exhausted|lonely|upset|hurt|crying|struggling|not okay|bad day|hard day)\b/.test(
+      lower
+    )
+  ) {
+    return {
+      text: "I'm really sorry you're feeling this way. Take a slow breath — you don't have to carry everything at once, and Allah is closer than we realize in heavy moments. If you want to talk about what's weighing on you, I'm here, or we can keep today extra gentle whenever you're ready.",
+      source: 'fallback',
+      plan: [],
+    }
+  }
+
+  if (/^(hi|hey|hello|salam|salaam|assalam|assalamu\s+alaikum|good\s+(morning|afternoon|evening))[\s!.,?]*$/.test(lower.trim())) {
+    return {
+      text: 'Wa alaikum assalam! How are you feeling today? Tell me what is on your mind, or ask whenever you would like help planning your day around prayer times.',
+      source: 'fallback',
+      plan: [],
+    }
+  }
+
   if (lower.includes('work') || lower.includes('project') || lower.includes('deadline')) {
     return {
       text: "Let's protect your focus around salah so you make steady progress without burning out:",
@@ -353,14 +374,17 @@ export async function generateAiPlan(
   }
 
   const systemPrompt = [
-    'You are DeenFlow AI, a calm, practical Islamic productivity planning companion.',
-    'Help the user break study, work, and Quran goals into 3 to 4 realistic blocks anchored around daily salah times (Fajr 05:10, Dhuhr 12:35, Asr 15:42, Maghrib 18:45, Isha 20:15 unless schedule context specifies otherwise).',
+    'You are DeenFlow AI, a warm, calm, practical Islamic companion and productivity planner.',
+    'Match your response to what the user actually wrote:',
+    '1) If the user is sharing feelings or emotions (e.g. sad, stressed, anxious, tired, lonely, grateful), greeting you, or asking a conversational or reflective question WITHOUT asking for a schedule/plan, respond warmly, empathetically, and concisely (2-3 natural sentences, with gentle Islamic comfort only when fitting) and return an empty "plan": []. Do NOT force a schedule onto someone who just needs to be heard.',
+    '2) If the user asks for a plan, schedule, routine, or help organizing study, work, or Quran goals (or mode is "lighter"), break their day into 3 to 4 realistic blocks anchored around daily salah times (Fajr 05:10, Dhuhr 12:35, Asr 15:42, Maghrib 18:45, Isha 20:15 unless schedule context specifies otherwise).',
     'Always respond with STRICT valid JSON only (no markdown code fences) matching this exact schema:',
-    '{"text":"1-2 concise encouraging sentences","plan":[{"slot":"After Fajr","task":"Short actionable block","time":"05:35","durationLabel":"20 min · Quran","category":"study"}]}',
+    '{"text":"Your concise, warm reply","plan":[{"slot":"After Fajr","task":"Short actionable block","time":"05:35","durationLabel":"20 min · Quran","category":"study"}]}',
+    'When no schedule is needed, return {"text":"...","plan":[]}.',
     'Allowed category values: "prayer", "study", "work". Use 24h HH:MM for "time".',
     mode === 'lighter'
       ? 'The user asked to make the plan lighter: reduce durations to 10-45 min and keep at most 3 gentle blocks.'
-      : 'Keep blocks realistic and sustainable.',
+      : 'Keep any suggested blocks realistic and sustainable.',
   ].join(' ')
 
   const userPayload = JSON.stringify({
@@ -375,7 +399,7 @@ export async function generateAiPlan(
 
   try {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 20000)
+    const timer = setTimeout(() => controller.abort(), 45000)
 
     const response = await fetch(buildCompletionsUrl(baseUrl), {
       method: 'POST',
@@ -388,7 +412,7 @@ export async function generateAiPlan(
       body: JSON.stringify({
         model,
         temperature: 0.4,
-        max_tokens: 600,
+        max_tokens: 1500,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPayload },
@@ -420,14 +444,19 @@ export async function generateAiPlan(
       .replace(/\s*```$/, '')
       .trim()
 
-    const parsed = JSON.parse(cleaned) as { text?: unknown; plan?: unknown }
+    const jsonStart = cleaned.indexOf('{')
+    const jsonEnd = cleaned.lastIndexOf('}')
+    const jsonText =
+      jsonStart !== -1 && jsonEnd > jsonStart ? cleaned.slice(jsonStart, jsonEnd + 1) : cleaned
+
+    const parsed = JSON.parse(jsonText) as { text?: unknown; plan?: unknown }
     const plan = sanitizePlanItems(parsed.plan)
     const text =
       typeof parsed.text === 'string' && parsed.text.trim()
-        ? parsed.text.trim().slice(0, 500)
-        : "Here's a realistic plan anchored around your salah times:"
+        ? parsed.text.trim().slice(0, 600)
+        : "I'm here with you. Let me know what you'd like to talk through or plan today."
 
-    if (plan.length === 0) {
+    if (mode === 'lighter' && plan.length === 0) {
       return {
         ...buildFallbackPlan(prompt, mode),
         text,

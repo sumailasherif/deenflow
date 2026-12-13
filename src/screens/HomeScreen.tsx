@@ -7,6 +7,7 @@ import {
 } from '../components/DeenflowIcons'
 import { DeenflowMark } from '../components/DeenflowLogo'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
+import { StreakOverviewCard } from '../components/StreakOverviewCard'
 import { COMMUNITY_PEERS } from '../data/initialData'
 import { CircleFriend, DailyGoal } from '../types'
 
@@ -27,18 +28,6 @@ interface HomeScreenProps {
   onCopyInvite: () => void
   onOpenWelcome: () => void
 }
-
-type DayStatus = 'done' | 'missed' | 'today' | 'open'
-
-const INITIAL_WEEK_STREAK: { label: string; day: string; status: DayStatus }[] = [
-  { label: 'M', day: '7', status: 'done' },
-  { label: 'T', day: '8', status: 'done' },
-  { label: 'W', day: '9', status: 'missed' },
-  { label: 'T', day: '10', status: 'done' },
-  { label: 'F', day: '11', status: 'done' },
-  { label: 'S', day: '12', status: 'today' },
-  { label: 'S', day: '13', status: 'open' },
-]
 
 const FIVE_PRAYERS = [
   { name: 'Fajr', time: '05:10', state: 'done' as const },
@@ -111,8 +100,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenWelcome,
 }) => {
   const [homeView, setHomeView] = useState<'today' | 'stats'>('today')
-  const [streakDays, setStreakDays] = useState(INITIAL_WEEK_STREAK)
-  const [streakPaused, setStreakPaused] = useState(false)
   const [coachDismissed, setCoachDismissed] = useState(false)
   const [referralInvites, setReferralInvites] = useState(3)
   const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('spiritual')
@@ -124,9 +111,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const doneCount = goals.filter((g) => g.done).length
   const totalCount = goals.length
   const progressPct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
-  const missedCount = streakDays.filter((d) => d.status === 'missed').length
-  const activeStreak = 11 + streakDays.filter((d) => d.status === 'done').length - 3
-  const coachMode: 'ease' | 'levelup' = missedCount >= 2 ? 'ease' : 'levelup'
+  const activeStreak = 25
+  const coachMode: 'ease' | 'levelup' = doneCount < 2 ? 'ease' : 'levelup'
   const youRecord = circleFriends.find((f) => f.isYou)
   const productivityStreak =
     (youRecord?.productivityStreak ?? 9) + (doneCount === totalCount && totalCount > 0 ? 1 : 0)
@@ -143,16 +129,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const nextAbove = yourRankIdx > 0 ? rankedCircle[yourRankIdx - 1] : null
   const heatmapData =
     heatmapMode === 'spiritual' ? SPIRITUAL_HEATMAP : PRODUCTIVITY_HEATMAP
-
-  const cycleDay = (index: number) => {
-    setStreakDays((prev) =>
-      prev.map((d, idx) => {
-        if (idx !== index) return d
-        const next: DayStatus = d.status === 'done' ? 'missed' : 'done'
-        return { ...d, status: next }
-      })
-    )
-  }
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault()
@@ -186,9 +162,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <div className="home-header-actions">
-            <span className={`streak-pill ${streakPaused ? 'paused' : ''}`}>
-              {streakPaused ? 'Streak paused' : `${activeStreak} day streak`}
-            </span>
+            <span className="streak-pill">{activeStreak} day streak</span>
             <button
               type="button"
               className="header-badge d-md-none"
@@ -226,57 +200,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {homeView === 'today' ? (
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-5">
-            {/* Dual Streak Overview: Spiritual Streak + Productivity Streak */}
-            <div className="dual-streak-grid" aria-label="Spiritual and productivity streaks">
-              <div className="streak-stat-card spiritual">
-                <span className="streak-stat-kicker">Spiritual streak</span>
-                <span className="streak-stat-val">
-                  {streakPaused ? 'Paused' : `${activeStreak} days`}
-                </span>
-                <span className="streak-stat-sub">Salah &amp; Qur&apos;an · Best 21d</span>
-              </div>
-              <div className="streak-stat-card productivity">
-                <span className="streak-stat-kicker">Productivity streak</span>
-                <span className="streak-stat-val">{productivityStreak} days</span>
-                <span className="streak-stat-sub">
-                  {(youRecord?.focusHoursWeek ?? 14).toFixed(1)}h focus · {doneCount}/{totalCount} today
-                </span>
-              </div>
-            </div>
-
-            {/* 7-Day Streak Strip with Pause Rest Toggle */}
-            <section className="streak-strip-card" aria-label="Weekly consistency">
-              <div className="streak-strip-top">
-                <span className="streak-strip-label">This week&apos;s rhythm</span>
-                <button
-                  type="button"
-                  className={`streak-pause-btn ${streakPaused ? 'active' : ''}`}
-                  onClick={() => setStreakPaused((p) => !p)}
-                  title="Pause streak gracefully during rest or travel days"
-                >
-                  {streakPaused ? 'Resume streak' : 'Pause rest'}
-                </button>
-              </div>
-              <div className="streak-days-grid">
-                {streakDays.map((item, idx) => (
-                  <div key={`${item.label}-${item.day}`} className="streak-day-col">
-                    <span className="streak-day-lbl">{item.label}</span>
-                    <button
-                      type="button"
-                      className={`streak-day-dot ${item.status}`}
-                      onClick={() => cycleDay(idx)}
-                      aria-label={`Day ${item.day}: ${item.status}`}
-                    >
-                      {item.status === 'done'
-                        ? '✓'
-                        : item.status === 'missed'
-                          ? '–'
-                          : item.day}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
+            {/* Mutaqi-inspired Streak & Rhythm Overview (Spiritual + Productivity) */}
+            <StreakOverviewCard
+              spiritualStreak={activeStreak}
+              productivityStreak={productivityStreak}
+              focusHoursWeek={youRecord?.focusHoursWeek ?? 14}
+              goalsDoneToday={doneCount}
+              goalsTotalToday={totalCount}
+              onShareStreak={(summary) => {
+                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                  navigator.clipboard.writeText(summary).catch(() => {})
+                }
+                onCopyInvite()
+              }}
+            />
 
             {/* Pillars-inspired Hero Card with 5-Prayer Rhythm Rail */}
             <section className="hero-lime-card mb-3" aria-label="Next prayer">

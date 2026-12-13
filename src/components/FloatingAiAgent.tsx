@@ -230,6 +230,9 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                             ))}
                           </div>
                         )}
+                        {msg.notice && (
+                          <p className="bubble-ai-notice">{msg.notice}</p>
+                        )}
                       </div>
 
                       {msg.plan && msg.plan.length > 0 && (
