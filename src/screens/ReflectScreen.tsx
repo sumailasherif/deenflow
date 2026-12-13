@@ -15,13 +15,13 @@ import {
   Play,
   Search,
   Settings,
-  Sparkles,
   Volume2,
   X,
 } from 'lucide-react'
 import {
   FocusClockIcon,
   HasanatHeartIcon,
+  LevelUpTractionIcon,
   VersesStackIcon,
 } from '../components/DeenflowIcons'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
@@ -600,7 +600,10 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           <div className="quran-level-emblem">
             <span className="quran-level-badge">{activeLevel.badge}</span>
             <div className={`quran-emblem-orb ${timerRunning ? 'active' : ''}`}>
-              <Sparkles size={22} strokeWidth={2} />
+              <LevelUpTractionIcon
+                size={24}
+                level={activeLevelId === 'lvl10' ? 3 : activeLevelId === 'lvl4' ? 2 : 1}
+              />
             </div>
           </div>
 
