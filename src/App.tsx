@@ -158,6 +158,54 @@ function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
   }
 }
 
+const KHATM_PAGES_STORAGE_KEY = 'deenflow.quran.khatmPages.v1'
+const TODAY_PAGES_STORAGE_KEY = 'deenflow.quran.todayPages.v1'
+const RAMADAN_HABITS_STORAGE_KEY = 'deenflow.ramadan.habits.v1'
+
+function getLocalDateKey(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function readStoredPageCount(key: string): number {
+  try {
+    const value = Number(window.localStorage.getItem(key))
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
+  } catch {
+    return 0
+  }
+}
+
+function readTodayPageCount(): number {
+  try {
+    const stored = window.localStorage.getItem(TODAY_PAGES_STORAGE_KEY)
+    if (!stored) return 0
+    const parsed = JSON.parse(stored) as { date?: string; pages?: number }
+    return parsed.date === getLocalDateKey() && Number.isFinite(parsed.pages)
+      ? Math.max(0, Math.floor(parsed.pages ?? 0))
+      : 0
+  } catch {
+    return 0
+  }
+}
+
+function readRamadanHabits(): RamadanHabit[] {
+  try {
+    const stored = window.localStorage.getItem(RAMADAN_HABITS_STORAGE_KEY)
+    if (!stored) return INITIAL_RAMADAN_HABITS
+    const parsed = JSON.parse(stored) as RamadanHabit[]
+    return INITIAL_RAMADAN_HABITS.map((habit) => {
+      const saved = parsed.find((item) => item.id === habit.id)
+      return saved ? { ...habit, done: Boolean(saved.done) } : habit
+    })
+  } catch {
+    return INITIAL_RAMADAN_HABITS
+  }
+}
+
 export const App: React.FC = () => {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
@@ -171,8 +219,11 @@ export const App: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_AI_MESSAGES)
   const [activeTopic, setActiveTopic] = useState<ReflectionTopic>('Patience')
   const [addedTopics, setAddedTopics] = useState<ReflectionTopic[]>([])
-  const [ramadanHabits, setRamadanHabits] = useState<RamadanHabit[]>(INITIAL_RAMADAN_HABITS)
-  const [pagesReadToday, setPagesReadToday] = useState<number>(8)
+  const [ramadanHabits, setRamadanHabits] = useState<RamadanHabit[]>(readRamadanHabits)
+  const [pagesReadToday, setPagesReadToday] = useState<number>(readTodayPageCount)
+  const [khatmPagesRead, setKhatmPagesRead] = useState<number>(() =>
+    readStoredPageCount(KHATM_PAGES_STORAGE_KEY)
+  )
   const [dailyPageGoal, setDailyPageGoal] = useState<number>(2)
   const [versesReadToday, setVersesReadToday] = useState<number>(10)
   const [hasanat, setHasanat] = useState<number>(8400)
@@ -186,6 +237,19 @@ export const App: React.FC = () => {
       setToast((curr) => (curr === msg ? null : curr))
     }, 2400)
   }
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(KHATM_PAGES_STORAGE_KEY, String(khatmPagesRead))
+      window.localStorage.setItem(
+        TODAY_PAGES_STORAGE_KEY,
+        JSON.stringify({ date: getLocalDateKey(), pages: pagesReadToday })
+      )
+      window.localStorage.setItem(RAMADAN_HABITS_STORAGE_KEY, JSON.stringify(ramadanHabits))
+    } catch {
+      // Keep the current session usable if browser storage is unavailable.
+    }
+  }, [khatmPagesRead, pagesReadToday, ramadanHabits])
 
   // Load curated reflections from Supabase on mount
   useEffect(() => {
@@ -265,7 +329,7 @@ export const App: React.FC = () => {
     setGoals(INITIAL_GOALS)
     setScheduleBlocks(INITIAL_SCHEDULE)
     setRamadanHabits(INITIAL_RAMADAN_HABITS)
-    setPagesReadToday(8)
+    setPagesReadToday(0)
     navigate('welcome')
     showToast('Signed out')
   }
@@ -312,12 +376,14 @@ export const App: React.FC = () => {
 
   const handleLogRamadanPage = () => {
     setPagesReadToday((prev) => {
-      const next = Math.min(20, prev + 1)
+      const next = prev + 1
       if (userProfile?.id) {
         syncRamadanLogInDb(userProfile.id, next, ramadanHabits)
       }
       return next
     })
+    setKhatmPagesRead((prev) => prev + 1)
+    showToast('Page added to Qur’an khatm progress')
   }
 
   const handleSendMessage = async (text: string) => {
@@ -593,7 +659,7 @@ export const App: React.FC = () => {
     setActiveTopic('Patience')
     setAddedTopics([])
     setRamadanHabits(INITIAL_RAMADAN_HABITS)
-    setPagesReadToday(8)
+    setPagesReadToday(0)
     setDailyPageGoal(2)
     setVersesReadToday(10)
     setHasanat(8400)
@@ -676,6 +742,8 @@ export const App: React.FC = () => {
             onAddGoalToDay={handleAddReflectionGoal}
             dailyPageGoal={dailyPageGoal}
             pagesReadToday={pagesReadToday}
+            onLogPage={handleLogRamadanPage}
+            khatmPagesRead={khatmPagesRead}
             versesReadToday={versesReadToday}
             hasanat={hasanat}
             onEarnHasanat={handleEarnHasanat}
@@ -688,7 +756,9 @@ export const App: React.FC = () => {
             onToggleHabit={handleToggleRamadanHabit}
             pagesReadToday={pagesReadToday}
             dailyPageGoal={20}
+            khatmPagesRead={khatmPagesRead}
             onLogPage={handleLogRamadanPage}
+            onOpenQuran={() => navigate('reflect')}
           />
         )}
       </main>

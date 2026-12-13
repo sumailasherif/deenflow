@@ -2351,6 +2351,20 @@
   margin-bottom: 16px;
 }
 
+.ramadan-countdown span {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ramadan-countdown-note {
+  margin: 0;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
 .suhoor-iftar-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2387,10 +2401,18 @@
 
 .quran-progress-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: -6px;
+}
+
+.quran-progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .quran-goal-meta {

@@ -292,20 +292,20 @@ export const QURAN_REFLECTIONS: QuranReflection[] = [
 export const INITIAL_RAMADAN_HABITS: RamadanHabit[] = [
   {
     id: 'ram-taraweeh',
-    title: 'Taraweeh',
-    timeLabel: '20:30',
+    title: 'Pray Taraweeh',
+    timeLabel: 'After Isha',
     done: false,
   },
   {
     id: 'ram-sadaqah',
-    title: 'Sadaqah today',
-    timeLabel: 'Done',
-    done: true,
+    title: 'Give sadaqah',
+    timeLabel: 'Any time',
+    done: false,
   },
   {
     id: 'ram-dua',
-    title: 'Dua before iftar',
-    timeLabel: '18:30',
+    title: 'Make dua before iftar',
+    timeLabel: 'Before Maghrib',
     done: false,
   },
 ]

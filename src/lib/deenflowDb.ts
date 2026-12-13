@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import {
   DEFAULT_DAY_KEY,
+  INITIAL_RAMADAN_HABITS,
   INITIAL_GOALS,
   INITIAL_SCHEDULE,
   QURAN_REFLECTIONS,
@@ -75,7 +76,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
       profile: null,
       goals: INITIAL_GOALS,
       scheduleBlocks: INITIAL_SCHEDULE,
-      pagesReadToday: 8,
+      pagesReadToday: 0,
       ramadanHabits: null,
       aiMessages: null,
     }
@@ -186,30 +187,19 @@ export async function loadUserWorkspace(userId: string): Promise<{
       })) ?? INITIAL_SCHEDULE
   }
 
-  let pagesReadToday = 8
+  let pagesReadToday = 0
   let ramadanHabits: RamadanHabit[] | null = null
   if (!ramadanRes.error && ramadanRes.data) {
     pagesReadToday = ramadanRes.data.pages_read
-    ramadanHabits = [
-      {
-        id: 'ram-taraweeh',
-        title: 'Taraweeh',
-        timeLabel: '20:30',
-        done: ramadanRes.data.taraweeh_done,
-      },
-      {
-        id: 'ram-sadaqah',
-        title: 'Sadaqah today',
-        timeLabel: 'Done',
-        done: ramadanRes.data.sadaqah_done,
-      },
-      {
-        id: 'ram-dua',
-        title: 'Dua before iftar',
-        timeLabel: '18:30',
-        done: ramadanRes.data.dua_before_iftar_done,
-      },
-    ]
+    const persistedHabitState: Record<string, boolean> = {
+      'ram-taraweeh': ramadanRes.data.taraweeh_done,
+      'ram-sadaqah': ramadanRes.data.sadaqah_done,
+      'ram-dua': ramadanRes.data.dua_before_iftar_done,
+    }
+    ramadanHabits = INITIAL_RAMADAN_HABITS.map((habit) => ({
+      ...habit,
+      done: persistedHabitState[habit.id] ?? habit.done,
+    }))
   }
 
   let aiMessages: ChatMessage[] | null = null

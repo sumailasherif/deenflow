@@ -45,6 +45,8 @@ interface ReflectScreenProps {
   onAddGoalToDay: (reflection: QuranReflection) => void
   dailyPageGoal: number
   pagesReadToday: number
+  khatmPagesRead: number
+  onLogPage: () => void
   versesReadToday: number
   hasanat: number
   onEarnHasanat: (amount: number, versesDelta?: number, label?: string) => void
@@ -157,6 +159,8 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   onAddGoalToDay,
   dailyPageGoal,
   pagesReadToday,
+  khatmPagesRead,
+  onLogPage,
   versesReadToday,
   hasanat,
   onEarnHasanat,
@@ -807,6 +811,32 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                   aria-label="Next ayah"
                 >
                   <ArrowRight size={17} strokeWidth={2.3} />
+                </button>
+              </div>
+            </section>
+
+            <section className="quran-progress-card" aria-label="Khatm page tracker">
+              <div className="section-row" style={{ marginBottom: 8 }}>
+                <h2 className="section-title" style={{ fontSize: 17 }}>
+                  Continue your khatm
+                </h2>
+                <span className="section-meta-lime">
+                  {Math.min(khatmPagesRead, 604)} / 604 pages
+                </span>
+              </div>
+              <p className="quran-goal-meta" style={{ marginBottom: 12 }}>
+                After you finish a page in your Qur&apos;an, log it here to update Ramadan mode.
+              </p>
+              <div className="progress-track" style={{ marginBottom: 14 }}>
+                <div
+                  className="progress-fill"
+                  style={{ width: `${Math.min(100, Math.round((khatmPagesRead / 604) * 100))}%` }}
+                />
+              </div>
+              <div className="quran-progress-footer">
+                <span className="quran-goal-meta">Today: {pagesReadToday} pages logged</span>
+                <button type="button" className="btn-mini-lime" onClick={onLogPage}>
+                  I read one page
                 </button>
               </div>
             </section>

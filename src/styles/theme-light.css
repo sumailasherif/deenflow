@@ -146,6 +146,16 @@
   background: #0A3A2D;
 }
 
+:root[data-theme='light'] .btn-mini-lime {
+  background: #ECF5F0;
+  border-color: rgba(6, 95, 70, 0.22);
+  color: #064E3B;
+}
+
+:root[data-theme='light'] .btn-mini-lime:hover {
+  background: #DFF0E7;
+}
+
 /* High-contrast emerald ink for small accent text on white (replaces light-lime-on-white) */
 :root[data-theme='light'] .section-meta-lime,
 :root[data-theme='light'] .tafsir-kicker,
