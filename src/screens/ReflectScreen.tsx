@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
@@ -59,6 +59,37 @@ interface SavedReflectionNote {
 }
 
 const REFLECTION_NOTES_KEY = 'deenflow.personalReflections.v1'
+const RECITER_STORAGE_KEY = 'deenflow.quranReciter.v1'
+
+interface QuranReciter {
+  id: string
+  name: string
+  shortName: string
+  folder: string
+}
+
+const QURAN_RECITERS: QuranReciter[] = [
+  { id: 'alafasy', name: 'Mishary Rashid Alafasy', shortName: 'Alafasy', folder: 'Alafasy_128kbps' },
+  { id: 'husary', name: 'Mahmoud Khalil Al-Husary', shortName: 'Al-Husary', folder: 'Husary_128kbps' },
+  { id: 'abdulbasit', name: 'Abdul Basit (Murattal)', shortName: 'Abdul Basit', folder: 'Abdul_Basit_Murattal_192kbps' },
+  { id: 'sudais', name: 'Abdul Rahman Al-Sudais', shortName: 'Al-Sudais', folder: 'Abdurrahmaan_As-Sudais_192kbps' },
+  { id: 'muaiqly', name: 'Maher Al-Muaiqly', shortName: 'Al-Muaiqly', folder: 'MaherAlMuaiqly128kbps' },
+  { id: 'ghamdi', name: 'Saad Al-Ghamdi', shortName: 'Al-Ghamdi', folder: 'Ghamadi_40kbps' },
+]
+
+const TOPIC_AUDIO_KEYS: Record<ReflectionTopic, string[]> = {
+  Discipline: ['94:7', '94:8'],
+  Patience: ['2:153'],
+  Gratitude: ['14:7'],
+  Time: ['103:1', '103:2', '103:3'],
+}
+
+function buildEveryAyahUrl(folder: string, verseKey: string): string {
+  const [ch, vs] = verseKey.split(':')
+  const surah = String(Number(ch) || 1).padStart(3, '0')
+  const ayah = String(Number(vs) || 1).padStart(3, '0')
+  return `https://everyayah.com/data/${folder}/${surah}${ayah}.mp3`
+}
 
 const READING_LEVELS = [
   { id: 'lvl1', label: 'Lvl 01 · First Steps', minutes: 2, reward: 300 },
@@ -144,7 +175,17 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const [arabicScale, setArabicScale] = useState<number>(26)
   const [bookmarked, setBookmarked] = useState<ReflectionTopic[]>(['Patience'])
   const [hearted, setHearted] = useState<ReflectionTopic[]>([])
+  const [reciterId, setReciterId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(RECITER_STORAGE_KEY) || QURAN_RECITERS[0].id
+    } catch {
+      return QURAN_RECITERS[0].id
+    }
+  })
   const [audioPlaying, setAudioPlaying] = useState<boolean>(false)
+  const [audioLoading, setAudioLoading] = useState<boolean>(false)
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const [activeLevelId, setActiveLevelId] = useState<string>('lvl1')
   const [timerSeconds, setTimerSeconds] = useState<number>(READING_LEVELS[0].minutes * 60)
   const [timerRunning, setTimerRunning] = useState<boolean>(false)
@@ -342,23 +383,76 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     )
   }
 
+  const activeReciter =
+    QURAN_RECITERS.find((r) => r.id === reciterId) ?? QURAN_RECITERS[0]
+
+  const stopAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.onended = null
+      audioRef.current.onerror = null
+      audioRef.current = null
+    }
+    setAudioPlaying(false)
+    setAudioLoading(false)
+  }
+
+  useEffect(() => {
+    stopAudio()
+    setAudioError(null)
+  }, [current.topic, reciterId])
+
+  useEffect(() => {
+    return () => {
+      stopAudio()
+    }
+  }, [])
+
+  const handleReciterChange = (nextId: string) => {
+    setReciterId(nextId)
+    try {
+      window.localStorage.setItem(RECITER_STORAGE_KEY, nextId)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   const toggleAudio = () => {
-    if (audioPlaying) {
-      window.speechSynthesis?.cancel()
-      setAudioPlaying(false)
+    if (audioPlaying || audioLoading) {
+      stopAudio()
       return
     }
-    setAudioPlaying(true)
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
-      const utter = new SpeechSynthesisUtterance(liveVerse?.translation || current.meaning)
-      utter.rate = 0.92
-      utter.onend = () => setAudioPlaying(false)
-      utter.onerror = () => setAudioPlaying(false)
-      window.speechSynthesis.speak(utter)
-    } else {
-      globalThis.setTimeout(() => setAudioPlaying(false), 3000)
+
+    const keys = TOPIC_AUDIO_KEYS[current.topic] ?? [TOPIC_VERSE_KEYS[current.topic] || '2:153']
+    const urls = keys.map((k) => buildEveryAyahUrl(activeReciter.folder, k))
+    setAudioError(null)
+    setAudioLoading(true)
+
+    const playIndex = (idx: number) => {
+      if (idx >= urls.length) {
+        stopAudio()
+        return
+      }
+      const audio = new Audio(urls[idx])
+      audioRef.current = audio
+      audio.oncanplay = () => {
+        setAudioLoading(false)
+        setAudioPlaying(true)
+      }
+      audio.onended = () => {
+        playIndex(idx + 1)
+      }
+      audio.onerror = () => {
+        stopAudio()
+        setAudioError(`Could not stream ${activeReciter.shortName} right now.`)
+      }
+      audio.play().catch(() => {
+        stopAudio()
+        setAudioError('Tap again to allow audio playback.')
+      })
     }
+
+    playIndex(0)
   }
 
   const handleSaveReflectionNote = (e: React.FormEvent) => {
@@ -593,11 +687,30 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                       type="button"
                       className={`ivory-ctrl-btn ${audioPlaying ? 'playing' : ''}`}
                       onClick={toggleAudio}
-                      aria-label={audioPlaying ? 'Stop audio' : 'Listen to ayah'}
-                      title="Listen"
+                      aria-label={audioPlaying ? 'Pause Arabic recitation' : `Play Arabic recitation by ${activeReciter.name}`}
+                      title={audioPlaying ? 'Pause recitation' : `Recite · ${activeReciter.name}`}
                     >
-                      <Volume2 size={14} strokeWidth={2.2} />
+                      {audioLoading ? (
+                        <Loader2 size={14} className="qaf-spin" />
+                      ) : audioPlaying ? (
+                        <Pause size={14} strokeWidth={2.3} />
+                      ) : (
+                        <Volume2 size={14} strokeWidth={2.2} />
+                      )}
                     </button>
+                    <select
+                      className="ivory-reciter-select"
+                      value={reciterId}
+                      onChange={(e) => handleReciterChange(e.target.value)}
+                      aria-label="Choose Qur'an reciter"
+                      title={`Reciter: ${activeReciter.name}`}
+                    >
+                      {QURAN_RECITERS.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.shortName}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       className="ivory-ctrl-btn"
@@ -648,6 +761,12 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                 >
                   {liveVerse?.arabicUthmani || FALLBACK_ARABIC[current.topic]}
                 </p>
+
+                {audioError && (
+                  <p className="ivory-audio-note" role="status">
+                    {audioError}
+                  </p>
+                )}
               </article>
 
               {/* Calm Translation Directly on the Emerald Stage */}

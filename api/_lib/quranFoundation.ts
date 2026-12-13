@@ -386,3 +386,101 @@ export async function fetchQuranVerse(
   }
   return null
 }
+
+const ARABIC_TAFSIR_IDS = new Set(['14', '15', '16', '90', '91', '93', '94'])
+
+export interface TafsirEditionPayload {
+  verseKey: string
+  tafsirId: number
+  resourceName: string
+  language: 'en' | 'ar'
+  paragraphs: string[]
+  source: 'quran-foundation-oauth' | 'quran-com-public' | 'curated-fallback'
+  attribution: string
+}
+
+export async function fetchQuranTafsir(
+  verseKey: string,
+  tafsirId = '169'
+): Promise<TafsirEditionPayload | null> {
+  const isArabic = ARABIC_TAFSIR_IDS.has(tafsirId)
+  let auth: { token: string; clientId: string; apiBaseUrl: string } | null = null
+  try {
+    auth = await getOAuthAccessToken()
+  } catch {
+    auth = null
+  }
+
+  const targets: Array<{ url: string; headers: Record<string, string>; source: 'quran-foundation-oauth' | 'quran-com-public' }> = []
+  if (auth) {
+    targets.push({
+      url: `${auth.apiBaseUrl}/tafsirs/${encodeURIComponent(tafsirId)}/by_ayah/${encodeURIComponent(verseKey)}`,
+      headers: {
+        'x-auth-token': auth.token,
+        'x-client-id': auth.clientId,
+        Accept: 'application/json',
+      },
+      source: 'quran-foundation-oauth',
+    })
+  }
+  targets.push({
+    url: `https://api.quran.com/api/v4/tafsirs/${encodeURIComponent(tafsirId)}/by_ayah/${encodeURIComponent(verseKey)}`,
+    headers: { Accept: 'application/json' },
+    source: 'quran-com-public',
+  })
+
+  for (const target of targets) {
+    try {
+      const res = await fetch(target.url, { headers: target.headers })
+      if (!res.ok) continue
+      const payload = (await res.json()) as TafsirApiResponse
+      const rawText = payload.tafsir?.text || ''
+      if (!rawText.trim()) continue
+
+      const resourceName =
+        payload.tafsir?.translated_name?.name ||
+        payload.tafsir?.resource_name ||
+        'Tafsir Ibn Kathir (Abridged)'
+
+      const paragraphs = rawText
+        .replace(/<\/?(p|div|h1|h2|h3|h4|h5|h6|li|blockquote|br)\b[^>]*>/gi, '\n')
+        .replace(/<sup[^>]*>.*?<\/sup>/gi, '')
+        .replace(/<[^>]+>/g, '')
+        .split(/\n+/)
+        .map((line) => line.replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim())
+        .filter((line) => line.length > 0)
+
+      if (!paragraphs.length) continue
+
+      return {
+        verseKey,
+        tafsirId: Number(tafsirId) || 169,
+        resourceName,
+        language: isArabic ? 'ar' : 'en',
+        paragraphs,
+        source: target.source,
+        attribution:
+          target.source === 'quran-foundation-oauth'
+            ? 'Quran Foundation Content API'
+            : 'Quran.com v4 Tafsir API',
+      }
+    } catch {
+      // Try next source
+    }
+  }
+
+  const curated = CURATED_TAFSIR[verseKey]
+  if (curated) {
+    return {
+      verseKey,
+      tafsirId: Number(tafsirId) || 169,
+      resourceName: curated.sourceName,
+      language: 'en',
+      paragraphs: [curated.fullText],
+      source: 'curated-fallback',
+      attribution: 'Curated fallback · Verify against Quran.com',
+    }
+  }
+
+  return null
+}

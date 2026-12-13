@@ -1,42 +1,54 @@
 :root {
-  /* Core brand palette from Figma screens */
-  --bg-outer: #02140F;
-  --bg-canvas: #04231B;
-  --bg-canvas-elevated: #072C22;
-  --bg-surface: #0C3429;
-  --bg-surface-hover: #103F32;
-  --bg-surface-deep: #06221A;
-  --bg-nav: #05261D;
+  /* Balanced Midnight Slate-Indigo neutral canvas (lets brand colors pop instead of green everywhere) */
+  --bg-outer: #080C15;
+  --bg-canvas: #0B101C;
+  --bg-canvas-elevated: #111828;
+  --bg-surface: #161F33;
+  --bg-surface-hover: #1D2942;
+  --bg-surface-deep: #0E1525;
+  --bg-nav: #0E1422;
 
+  /* Signature DeenFlow brand accents (Electric Lime + Brand Emerald) */
   --accent-lime: #DAF037;
-  --accent-lime-hover: #E5F852;
+  --accent-lime-hover: #E6FA54;
   --accent-lime-soft: rgba(218, 240, 55, 0.14);
-  --accent-lime-border: rgba(218, 240, 55, 0.55);
+  --accent-lime-border: rgba(218, 240, 55, 0.5);
+  --brand-emerald: #10B981;
+  --brand-emerald-deep: #0B4F3E;
+  --brand-emerald-soft: rgba(16, 185, 129, 0.15);
 
-  /* Modern semantic accents inspired by Quranly & Pillars */
-  --accent-mint: #60DEB8;
-  --accent-mint-soft: rgba(96, 222, 184, 0.14);
-  --accent-coral: #FF7A6B;
-  --accent-coral-soft: rgba(255, 122, 107, 0.12);
-  --surface-ivory: #F8F7F2;
-  --ink-ivory: #08231B;
-  --ink-ivory-muted: #46665B;
+  /* Harmonious multi-color jewel & warm blend */
+  --accent-violet: #8B6CF7;
+  --accent-violet-deep: #5B37C8;
+  --accent-violet-soft: rgba(139, 108, 247, 0.16);
+  --accent-sky: #38BDF8;
+  --accent-sky-soft: rgba(56, 189, 248, 0.14);
+  --accent-mint: #5EEAD4;
+  --accent-mint-soft: rgba(94, 234, 212, 0.14);
+  --accent-amber: #FBBF24;
+  --accent-amber-soft: rgba(251, 191, 36, 0.15);
+  --accent-coral: #FB7185;
+  --accent-coral-soft: rgba(251, 113, 133, 0.15);
+  --surface-ivory: #FAF8F5;
+  --ink-ivory: #161829;
+  --ink-ivory-muted: #5A627A;
 
-  --text-primary: #FFFFFF;
-  --text-secondary: #CFE0D9;
-  --text-muted: #84A397;
-  --text-subtle: #66887B;
-  --text-on-lime: #04231B;
+  /* Crisp, high-contrast neutral typography */
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --text-subtle: #64748B;
+  --text-on-lime: #091512;
 
   /* Schedule category bar colors */
   --cat-prayer: #DAF037;
-  --cat-study: #6FD6B3;
-  --cat-work: #F2A154;
+  --cat-study: #38BDF8;
+  --cat-work: #FBBF24;
 
   /* Borders & shadows */
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-card: rgba(255, 255, 255, 0.08);
-  --border-pill: rgba(132, 163, 151, 0.35);
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-card: rgba(148, 163, 184, 0.16);
+  --border-pill: rgba(148, 163, 184, 0.28);
 
   /* Radii */
   --radius-sm: 12px;
@@ -91,6 +103,6 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(132, 163, 151, 0.25);
+  background: rgba(148, 163, 184, 0.26);
   border-radius: 99px;
 }
