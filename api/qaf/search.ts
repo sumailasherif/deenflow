@@ -7,8 +7,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http'
-import { readQafPassage, searchQafLibrary } from '../_lib/qaf'
+} from '../_lib/http.js'
+import { readQafPassage, searchQafLibrary } from '../_lib/qaf.js'
 
 interface QafSearchBody {
   query?: unknown
