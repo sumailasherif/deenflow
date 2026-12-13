@@ -3656,3 +3656,1156 @@
   line-height: 1.48;
   color: var(--text-secondary);
 }
+
+
+/* ==========================================================================
+   Quranly-Inspired Immersive Quran Reader + Unified Tafsir & QAF Panel
+   ========================================================================== */
+
+.qly-reader-shell {
+  border-radius: 30px;
+  padding: 18px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #ffffff;
+  box-shadow: 0 24px 54px rgba(10, 8, 30, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+
+.qly-reader-shell.theme-violet {
+  background: linear-gradient(175deg, #5634bf 0%, #6d4cd8 42%, #8c6df0 78%, #6d4fd3 100%);
+}
+
+.qly-reader-shell.theme-emerald {
+  background: linear-gradient(175deg, #052c22 0%, #094435 45%, #0e5946 80%, #063126 100%);
+}
+
+/* Top Bar */
+.qly-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qly-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.qly-icon-btn:hover,
+.qly-icon-btn.active {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.qly-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.qly-stats-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 14, 62, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qly-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.qly-stat-sep {
+  color: rgba(255, 255, 255, 0.3);
+  font-weight: 400;
+}
+
+/* Inline Settings Sheet */
+.qly-settings-sheet {
+  background: rgba(18, 12, 46, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(10px);
+}
+
+.qly-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.qly-seg-mini {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.qly-seg-mini button {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.qly-seg-mini button.active,
+.qly-seg-mini button:hover {
+  background: #ffffff;
+  color: #36207e;
+}
+
+.qly-toggle-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Gamified "Break the egg" Card */
+.qly-egg-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  background: linear-gradient(125deg, rgba(169, 145, 255, 0.36) 0%, rgba(72, 42, 168, 0.5) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.theme-emerald .qly-egg-card {
+  background: linear-gradient(125deg, rgba(96, 222, 184, 0.2) 0%, rgba(4, 35, 27, 0.55) 100%);
+}
+
+.qly-egg-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.qly-lvl-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  transition: background 0.15s ease;
+}
+
+.qly-lvl-pill:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.qly-egg-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qly-egg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qly-egg-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.qly-total-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.94);
+  white-space: nowrap;
+}
+
+.qly-flip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qly-flip-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qly-digit {
+  width: 36px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+}
+
+.qly-colon {
+  font-size: 22px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 0 1px;
+}
+
+.qly-play-mini {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.qly-play-mini:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+/* Progress Bar & Juz Meta */
+.qly-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qly-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.qly-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c6b6ff 0%, #ffffff 100%);
+  transition: width 0.3s ease;
+}
+
+.theme-emerald .qly-progress-fill {
+  background: linear-gradient(90deg, #60deb8 0%, #daf037 100%);
+}
+
+.qly-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+.qly-progress-meta strong {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Celebration banner */
+.qly-celebration-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(17, 14, 34, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.qly-celebration-banner span {
+  flex: 1;
+}
+
+/* Crisp White Floating Verse Card */
+.qly-verse-card {
+  background: #ffffff;
+  color: #1b172a;
+  border-radius: 26px;
+  padding: 16px 20px 24px;
+  box-shadow: 0 18px 40px rgba(24, 12, 66, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 290px;
+}
+
+.qly-verse-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qly-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qly-card-icon-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: #2d2842;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.qly-card-icon-btn:hover {
+  background: #f3f0fc;
+  color: #5b37c8;
+}
+
+.qly-card-icon-btn.playing {
+  background: #ede7fe;
+  color: #5b37c8;
+}
+
+.qly-like-btn {
+  height: auto;
+  padding: 4px 6px;
+}
+
+.qly-like-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b6584;
+  line-height: 1;
+}
+
+.qly-surah-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  transition: background 0.14s ease;
+}
+
+.qly-surah-trigger:hover {
+  background: #f5f2fc;
+}
+
+.qly-surah-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #1c182c;
+  letter-spacing: -0.01em;
+}
+
+.qly-surah-counter {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #7b7593;
+  font-variant-numeric: tabular-nums;
+}
+
+.qly-arabic-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px 6px;
+}
+
+.qly-arabic-text {
+  width: 100%;
+  font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  line-height: 2.2;
+  text-align: right;
+  color: #171326;
+  margin: 0;
+  word-spacing: 2px;
+}
+
+.qly-arabic-loading,
+.qly-arabic-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #6b6584;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 36px 0;
+}
+
+/* Translation Strip directly below the white card */
+.qly-translation-strip {
+  padding: 2px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qly-translation-copy {
+  font-size: 16px;
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.96);
+  font-weight: 500;
+  margin: 0;
+}
+
+.qly-translation-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.qly-translation-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qly-inline-link {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.qly-inline-link:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Quranly Bottom Navigation Bar */
+.qly-bottom-bar {
+  display: grid;
+  grid-template-columns: 92px 1fr 92px;
+  align-items: end;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.qly-nav-prev {
+  height: 50px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.qly-nav-prev:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.qly-nav-prev:active,
+.qly-done-btn:active,
+.qly-nav-next:active {
+  transform: scale(0.97);
+}
+
+.qly-done-btn {
+  height: 50px;
+  border-radius: 16px;
+  background: #0d0d12;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.qly-done-btn:hover {
+  background: #1a1a24;
+}
+
+.qly-next-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.qly-next-bonus {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(24, 12, 64, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.qly-nav-next {
+  width: 100%;
+  height: 50px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #211842;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 22px rgba(24, 12, 66, 0.22);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.qly-nav-next:hover {
+  background: #f5f2ff;
+}
+
+/* ==========================================================================
+   Unified Study Panel (Tafsir · QAF Classical Library · Reflections)
+   ========================================================================== */
+
+.qly-study-panel {
+  background: var(--bg-canvas-elevated);
+  border: 1px solid var(--border-card);
+  border-radius: 28px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qly-study-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-subtle);
+}
+
+.qly-study-tab {
+  height: 40px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.qly-study-tab:hover {
+  color: var(--text-primary);
+}
+
+.qly-study-tab.active {
+  background: linear-gradient(135deg, #6a46d8 0%, #8665ef 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(106, 70, 216, 0.32);
+}
+
+.qly-pane-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.qly-pane-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.qly-pane-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  margin-bottom: 0;
+}
+
+.qly-qaf-bridge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(134, 101, 239, 0.18);
+  border: 1px solid rgba(169, 145, 255, 0.42);
+  color: #ddd4ff;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.qly-qaf-bridge-btn:hover {
+  background: rgba(134, 101, 239, 0.32);
+  color: #ffffff;
+}
+
+/* Tafsir Edition Selector */
+.qly-edition-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.qly-edition-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.qly-edition-pill:hover {
+  border-color: rgba(169, 145, 255, 0.5);
+  color: #ffffff;
+}
+
+.qly-edition-pill.active {
+  background: var(--accent-lime);
+  border-color: var(--accent-lime);
+  color: var(--text-on-lime);
+  font-weight: 700;
+}
+
+/* Live Tafsir Card */
+.qly-tafsir-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qly-tafsir-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.qly-tafsir-badge {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(134, 101, 239, 0.2);
+  border: 1px solid rgba(169, 145, 255, 0.35);
+  color: #e4ddff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qly-tafsir-key {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-lime);
+}
+
+.qly-tafsir-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.qly-tafsir-para {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.qly-tafsir-body.is-arabic .qly-tafsir-para {
+  font-family: 'Amiri', 'Scheherazade New', serif;
+  font-size: 1.2rem;
+  line-height: 2.05;
+  color: var(--text-primary);
+}
+
+.qly-expand-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-pill);
+  color: var(--accent-lime);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.qly-expand-btn:hover {
+  background: var(--bg-surface-hover);
+}
+
+.qly-tafsir-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* QAF Sync Button & Formatted Arabic Blocks */
+.qly-qaf-sync-row {
+  margin-bottom: 12px;
+}
+
+.qly-qaf-sync-btn {
+  width: 100%;
+  padding: 11px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(106, 70, 216, 0.28) 0%, rgba(134, 101, 239, 0.18) 100%);
+  border: 1px solid rgba(169, 145, 255, 0.44);
+  color: #ede8ff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.qly-qaf-sync-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(106, 70, 216, 0.42) 0%, rgba(134, 101, 239, 0.3) 100%);
+  color: #ffffff;
+}
+
+.qaf-block-heading {
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--accent-lime);
+  margin: 0 0 8px;
+  line-height: 1.85;
+}
+
+.qaf-block-para {
+  margin: 0 0 10px;
+  line-height: 2;
+}
+
+.qaf-block-para:last-child {
+  margin-bottom: 0;
+}
+
+.qly-note-jump {
+  color: var(--accent-lime);
+  font-weight: 700;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.qly-note-jump:hover {
+  text-decoration: underline;
+}
+
+/* Surah & Ayah Picker Modal */
+.qly-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(2, 12, 10, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.qly-modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 84vh;
+  background: var(--bg-canvas-elevated);
+  border: 1px solid var(--border-card);
+  border-radius: 26px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+}
+
+.qly-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.qly-modal-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.qly-modal-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+
+.qly-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qly-modal-close:hover {
+  background: var(--bg-surface-hover);
+  color: #ffffff;
+}
+
+.qly-bookmarks-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.qly-bookmarks-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.qly-bookmark-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(134, 101, 239, 0.22);
+  border: 1px solid rgba(169, 145, 255, 0.4);
+  color: #ece6ff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.qly-ayah-jump-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.qly-ayah-num-input {
+  width: 82px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pill);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.qly-surah-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.qly-surah-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.qly-surah-item:hover {
+  background: var(--bg-surface-hover);
+  border-color: rgba(169, 145, 255, 0.45);
+}
+
+.qly-surah-item.active {
+  background: rgba(106, 70, 216, 0.28);
+  border-color: rgba(169, 145, 255, 0.65);
+}
+
+.qly-surah-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--bg-surface-deep);
+  color: var(--accent-lime);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qly-surah-names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.qly-surah-names strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.qly-surah-names small {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.qly-surah-ar {
+  font-family: 'Amiri', serif;
+  font-size: 18px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+@media (max-width: 575.98px) {
+  .qly-reader-shell {
+    padding: 14px 14px 16px;
+    border-radius: 24px;
+  }
+
+  .qly-digit {
+    width: 30px;
+    height: 38px;
+    font-size: 20px;
+  }
+
+  .qly-bottom-bar {
+    grid-template-columns: 76px 1fr 76px;
+  }
+
+  .qly-study-tab {
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+
+/* ==========================================================================
+   Calm Home Tabs, Adaptive Goal Coach & Verse Audio/Reminder Micro-Controls
+   ========================================================================== */
+
+.home-view-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-subtle);
+  gap: 4px;
+  margin-bottom: 18px;
+}
+
+.home-view-tab {
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.home-view-tab:hover {
+  color: var(--text-primary);
+}
+
+.home-view-tab.active {
+  background: var(--accent-lime);
+  color: var(--text-on-lime);
+}
+
+/* Adaptive Smart Goal Coach (Quranly video 2:42-3:02) */
+.coach-nudge-box {
+  margin-top: 12px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: rgba(96, 222, 184, 0.09);
+  border: 1px solid rgba(96, 222, 184, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.coach-nudge-box.gentle {
+  background: rgba(246, 162, 100, 0.1);
+  border-color: rgba(246, 162, 100, 0.34);
+}
+
+.coach-nudge-text {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.coach-nudge-text strong {
+  color: var(--text-primary);
+}
+
+.coach-nudge-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coach-btn-primary {
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: var(--accent-lime);
+  color: var(--text-on-lime);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coach-btn-ghost {
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.coach-btn-ghost:hover {
+  color: var(--text-primary);
+}
+
+/* Inline Reminder Pill & Audio Playing Pulse */
+.reminder-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+.reminder-pill-btn:hover {
+  border-color: rgba(218, 240, 55, 0.4);
+  color: var(--accent-lime);
+}
+
+.ivory-ctrl-btn.playing {
+  background: var(--bg-canvas);
+  color: var(--accent-lime);
+}
+
+.ivory-ctrl-btn.hearted {
+  background: rgba(255, 107, 139, 0.16);
+  color: #D9385A;
+}

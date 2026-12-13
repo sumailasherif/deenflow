@@ -1,5 +1,10 @@
 import React, { useState } from 'react'
-import { ArrowRight, Check, ChevronDown, ChevronUp, Plus, Share2, UserPlus } from 'lucide-react'
+import { Check, Plus, Share2, Star, UserPlus } from 'lucide-react'
+import {
+  GemFacetIcon,
+  PagesDocIcon,
+  VersesStackIcon,
+} from '../components/DeenflowIcons'
 import { DeenflowMark } from '../components/DeenflowLogo'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import { COMMUNITY_PEERS } from '../data/initialData'
@@ -105,11 +110,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onCopyInvite,
   onOpenWelcome,
 }) => {
+  const [homeView, setHomeView] = useState<'today' | 'stats'>('today')
   const [streakDays, setStreakDays] = useState(INITIAL_WEEK_STREAK)
   const [streakPaused, setStreakPaused] = useState(false)
-  const [showHeatmap, setShowHeatmap] = useState(false)
+  const [coachDismissed, setCoachDismissed] = useState(false)
+  const [referralInvites, setReferralInvites] = useState(3)
   const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('spiritual')
-  const [secondaryTab, setSecondaryTab] = useState<'circle' | 'stats'>('circle')
   const [lbMetric, setLbMetric] = useState<LeaderboardMetric>('hasanat')
   const [lbScope, setLbScope] = useState<LeaderboardScope>('friends')
   const [newGoal, setNewGoal] = useState('')
@@ -118,7 +124,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const doneCount = goals.filter((g) => g.done).length
   const totalCount = goals.length
   const progressPct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
+  const missedCount = streakDays.filter((d) => d.status === 'missed').length
   const activeStreak = 11 + streakDays.filter((d) => d.status === 'done').length - 3
+  const coachMode: 'ease' | 'levelup' = missedCount >= 2 ? 'ease' : 'levelup'
   const youRecord = circleFriends.find((f) => f.isYou)
   const productivityStreak =
     (youRecord?.productivityStreak ?? 9) + (doneCount === totalCount && totalCount > 0 ? 1 : 0)
@@ -178,6 +186,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <div className="home-header-actions">
+            <span className={`streak-pill ${streakPaused ? 'paused' : ''}`}>
+              {streakPaused ? 'Streak paused' : `${activeStreak} day streak`}
+            </span>
             <button
               type="button"
               className="header-badge d-md-none"
@@ -190,28 +201,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </header>
 
+        {/* Calm 2-Tab Switch so Home stays focused without overwhelming */}
+        <div className="home-view-tabs" role="tablist" aria-label="Home view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'today'}
+            className={`home-view-tab ${homeView === 'today' ? 'active' : ''}`}
+            onClick={() => setHomeView('today')}
+          >
+            Today&apos;s flow
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={homeView === 'stats'}
+            className={`home-view-tab ${homeView === 'stats' ? 'active' : ''}`}
+            onClick={() => setHomeView('stats')}
+          >
+            Stats &amp; Circle
+          </button>
+        </div>
+
+        {homeView === 'today' ? (
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-5">
-            {/* Single Primary Hero Card: Next Prayer + 5-Prayer Rhythm Rail */}
-            <section className="hero-lime-card" aria-label="Next prayer">
-              <p className="hero-kicker">Next prayer · in 1h 24m</p>
-              <div className="next-prayer-row">
-                <div>
-                  <div className="next-prayer-name">Asr</div>
-                </div>
-                <div className="prayer-time-pill">3:42 PM</div>
-              </div>
-
-              <div className="five-prayer-rail" aria-label="Daily prayers">
-                {FIVE_PRAYERS.map((p) => (
-                  <div key={p.name} className={`five-prayer-item ${p.state}`}>
-                    <span>{p.name}</span>
-                    <small>{p.time}</small>
-                  </div>
-                ))}
-              </div>
-            </section>
-
             {/* Dual Streak Overview: Spiritual Streak + Productivity Streak */}
             <div className="dual-streak-grid" aria-label="Spiritual and productivity streaks">
               <div className="streak-stat-card spiritual">
@@ -230,7 +244,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </div>
 
-            {/* Weekly Rhythm + Collapsible 28-Day Heatmap */}
+            {/* 7-Day Streak Strip with Pause Rest Toggle */}
             <section className="streak-strip-card" aria-label="Weekly consistency">
               <div className="streak-strip-top">
                 <span className="streak-strip-label">This week&apos;s rhythm</span>
@@ -262,55 +276,46 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
                 ))}
               </div>
-
-              <button
-                type="button"
-                className="subtle-expand-btn"
-                onClick={() => setShowHeatmap((prev) => !prev)}
-                aria-expanded={showHeatmap}
-              >
-                <span>{showHeatmap ? 'Hide 28-day heatmap' : 'Show 28-day heatmap'}</span>
-                {showHeatmap ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </button>
-
-              {showHeatmap && (
-                <div className="heatmap-wrap">
-                  <div className="heatmap-header">
-                    <span className="heatmap-title">Last 28 days</span>
-                    <div className="lb-scope-group" role="group" aria-label="Heatmap type">
-                      <button
-                        type="button"
-                        className={`lb-scope-btn ${heatmapMode === 'spiritual' ? 'active' : ''}`}
-                        onClick={() => setHeatmapMode('spiritual')}
-                      >
-                        Spiritual
-                      </button>
-                      <button
-                        type="button"
-                        className={`lb-scope-btn ${heatmapMode === 'productivity' ? 'active' : ''}`}
-                        onClick={() => setHeatmapMode('productivity')}
-                      >
-                        Productivity
-                      </button>
-                    </div>
-                  </div>
-                  <div className="heatmap-grid" aria-label="28-day consistency heatmap">
-                    {heatmapData.map((lvl, i) => {
-                      const cls =
-                        lvl === 0
-                          ? ''
-                          : heatmapMode === 'spiritual'
-                            ? `lvl-${lvl}`
-                            : `prod-${lvl}`
-                      return <span key={i} className={`heatmap-cell ${cls}`} />
-                    })}
-                  </div>
-                </div>
-              )}
             </section>
 
-            {/* Daily Qur'an Commitment + Calm Continue Reading Link */}
-            <section className="commit-card" aria-label="Daily Quran commitment">
+            {/* Pillars-inspired Hero Card with 5-Prayer Rhythm Rail */}
+            <section className="hero-lime-card mb-3" aria-label="Next prayer">
+              <p className="hero-kicker">Next prayer · in 1h 24m</p>
+              <div className="next-prayer-row">
+                <div>
+                  <div className="next-prayer-name">Asr</div>
+                </div>
+                <div className="prayer-time-pill">3:42 PM</div>
+              </div>
+
+              <div className="five-prayer-rail" aria-label="Daily prayers">
+                {FIVE_PRAYERS.map((p) => (
+                  <div key={p.name} className={`five-prayer-item ${p.state}`}>
+                    <span>{p.name}</span>
+                    <small>{p.time}</small>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Mint Goal Banner (Quick Jump to Qur'an) */}
+            <section className="quran-goal-banner" aria-label="Reading goal">
+              <div className="quran-goal-banner-top">
+                <div>
+                  <div className="quran-goal-banner-title">Goal</div>
+                  <div className="quran-goal-banner-sub">2 Al-Baqarah | 153/286</div>
+                </div>
+                <span className="quran-goal-check" aria-hidden="true">
+                  <Check size={18} strokeWidth={3} />
+                </span>
+              </div>
+              <button type="button" className="quran-goal-read-btn" onClick={onOpenQuran}>
+                Read More
+              </button>
+            </section>
+
+            {/* Daily Commitment Selector + Adaptive Smart Goal Coach */}
+            <section className="commit-card" style={{ marginTop: 0 }} aria-label="Daily Quran commitment">
               <div className="section-row" style={{ marginBottom: 0 }}>
                 <h2 className="section-title" style={{ fontSize: 15 }}>
                   Daily Qur&apos;an commitment
@@ -333,14 +338,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                className="continue-quran-btn"
-                onClick={onOpenQuran}
-              >
-                <span>Continue 2 Al-Baqarah · 153</span>
-                <ArrowRight size={15} />
-              </button>
+
+              {!coachDismissed && (
+                <div className={`coach-nudge-box ${coachMode === 'ease' ? 'gentle' : ''}`}>
+                  <p className="coach-nudge-text">
+                    {coachMode === 'ease' ? (
+                      <>
+                        <strong>Smart Coach:</strong> Missed a couple of days? Easing to{' '}
+                        <strong>{Math.max(1, dailyPageGoal - 1)} page/day</strong> protects your long-term habit.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Smart Coach:</strong> You&apos;re on a roll! Ready to step up to{' '}
+                        <strong>{Math.min(10, dailyPageGoal + 1)} pages/day</strong>?
+                      </>
+                    )}
+                  </p>
+                  <div className="coach-nudge-actions">
+                    <button
+                      type="button"
+                      className="coach-btn-primary"
+                      onClick={() => {
+                        const next =
+                          coachMode === 'ease'
+                            ? Math.max(1, dailyPageGoal - 1)
+                            : Math.min(10, dailyPageGoal + 1)
+                        onChangeDailyPageGoal(next)
+                        setCoachDismissed(true)
+                      }}
+                    >
+                      {coachMode === 'ease' ? 'Ease goal' : 'Increase goal'}
+                    </button>
+                    <button
+                      type="button"
+                      className="coach-btn-ghost"
+                      onClick={() => setCoachDismissed(true)}
+                    >
+                      {coachMode === 'ease' ? 'Keep trying' : 'Not yet'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
           </div>
 
@@ -411,196 +449,255 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   “The most beloved deed to Allah is that which is regular and constant, even if it is small.” — Sahih al-Bukhari
                 </p>
               </div>
-
-              {/* Secondary Tabbed Panel: Circle & Leaderboard | Reading Stats */}
-              <div className="home-secondary-tabs" role="tablist" aria-label="Community and stats">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={secondaryTab === 'circle'}
-                  className={`home-secondary-tab ${secondaryTab === 'circle' ? 'active' : ''}`}
-                  onClick={() => setSecondaryTab('circle')}
-                >
-                  Circle &amp; Leaderboard
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={secondaryTab === 'stats'}
-                  className={`home-secondary-tab ${secondaryTab === 'stats' ? 'active' : ''}`}
-                  onClick={() => setSecondaryTab('stats')}
-                >
-                  Reading Stats
-                </button>
-                <button
-                  type="button"
-                  className="home-invite-link"
-                  onClick={onCopyInvite}
-                  title="Copy invite link"
-                >
-                  <Share2 size={13} />
-                  <span>Invite</span>
-                </button>
-              </div>
-
-              {secondaryTab === 'stats' ? (
-                <div style={{ marginTop: 12 }}>
-                  <QuranStatsPanel
-                    goalSubtitle="2 Al-Baqarah | 153/286"
-                    ctaLabel="Continue Reading"
-                    onCtaClick={onOpenQuran}
-                    hasanatToday={hasanat}
-                    versesToday={versesReadToday}
-                    pagesToday={pagesReadToday}
-                  />
-                </div>
-              ) : (
-                <section className="circle-card" style={{ marginTop: 12 }} aria-label="Leaderboard and accountability circle">
-                <div className="section-row" style={{ marginBottom: 4 }}>
-                  <h2 className="section-title" style={{ fontSize: 16.5 }}>
-                    Leaderboard &amp; Circle
-                  </h2>
-                  <div className="lb-scope-group" role="group" aria-label="Leaderboard scope">
-                    <button
-                      type="button"
-                      className={`lb-scope-btn ${lbScope === 'friends' ? 'active' : ''}`}
-                      onClick={() => setLbScope('friends')}
-                    >
-                      Friends
-                    </button>
-                    <button
-                      type="button"
-                      className={`lb-scope-btn ${lbScope === 'community' ? 'active' : ''}`}
-                      onClick={() => setLbScope('community')}
-                    >
-                      Community
-                    </button>
-                  </div>
-                </div>
-
-                <div className="lb-controls">
-                  <div className="lb-tabs" role="tablist" aria-label="Leaderboard metric">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={lbMetric === 'hasanat'}
-                      className={`lb-tab ${lbMetric === 'hasanat' ? 'active' : ''}`}
-                      onClick={() => setLbMetric('hasanat')}
-                    >
-                      Hasanat
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={lbMetric === 'productivity'}
-                      className={`lb-tab ${lbMetric === 'productivity' ? 'active' : ''}`}
-                      onClick={() => setLbMetric('productivity')}
-                    >
-                      Productivity
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={lbMetric === 'streaks'}
-                      className={`lb-tab ${lbMetric === 'streaks' ? 'active' : ''}`}
-                      onClick={() => setLbMetric('streaks')}
-                    >
-                      Streaks
-                    </button>
-                  </div>
-                </div>
-
-                {yourRankIdx >= 0 && (
-                  <div className="lb-rank-banner">
-                    <span>
-                      You&apos;re <strong>#{yourRankIdx + 1}</strong> in{' '}
-                      {lbScope === 'friends' ? 'Friends Circle' : 'Community'}
-                    </span>
-                    <span>
-                      {nextAbove
-                        ? `Right behind ${nextAbove.name}`
-                        : 'Leading the board!'}
-                    </span>
-                  </div>
-                )}
-
-                {podiumOrder.length === 3 && (
-                  <div className="podium-grid">
-                    {podiumOrder.map((person, i) => {
-                      const rankLabel = i === 1 ? '1st' : i === 0 ? '2nd' : '3rd'
-                      return (
-                        <div
-                          key={person.id}
-                          className={`podium-slot ${i === 1 ? 'first' : ''}`}
-                        >
-                          <span className="podium-rank">{rankLabel}</span>
-                          <div className="podium-avatar">{person.initials}</div>
-                          <span className="podium-name">
-                            {person.isYou ? 'You' : person.name}
-                          </span>
-                          <span className="podium-hasanat">
-                            {formatMetricShort(person, lbMetric)}
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-
-                <div className="circle-list">
-                  {rankedCircle.map((person, index) => (
-                    <div
-                      key={person.id}
-                      className={`circle-row ${person.isYou ? 'is-you' : ''}`}
-                    >
-                      <span className="circle-rank-num">{index + 1}</span>
-                      <div className="circle-row-info">
-                        <div className="circle-row-name">
-                          {person.isYou ? `${userName || 'You'} (You)` : person.name}
-                        </div>
-                        <div className="circle-row-sub">
-                          {formatMetricScore(person, lbMetric)}
-                        </div>
-                      </div>
-                      <span className="circle-row-score">
-                        {formatMetricShort(person, lbMetric)}
-                      </span>
-                      {!person.isYou && (
-                        <button
-                          type="button"
-                          className="circle-nudge-btn"
-                          onClick={() => onSendSalam(person.name)}
-                        >
-                          Salam
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <form className="quick-add-row" onSubmit={handleAddFriendSubmit}>
-                  <input
-                    type="text"
-                    className="quick-add-input"
-                    placeholder="Invite a friend or family member…"
-                    value={newFriend}
-                    onChange={(e) => setNewFriend(e.target.value)}
-                    aria-label="Add friend to accountability circle"
-                  />
-                  <button
-                    type="submit"
-                    className="quick-add-btn"
-                    disabled={!newFriend.trim()}
-                  >
-                    <UserPlus size={14} strokeWidth={2.3} />
-                    <span>Invite</span>
-                  </button>
-                </form>
-              </section>
-              )}
             </section>
           </div>
         </div>
+        ) : (
+        <div className="row g-4 align-items-start">
+          <div className="col-12 col-lg-5">
+            {/* Quranly Page-1 Goal Banner + Today/Week/All + 2x2 Stat Grid */}
+            <QuranStatsPanel
+              goalSubtitle="2 Al-Baqarah | 153/286"
+              ctaLabel="Read More"
+              onCtaClick={onOpenQuran}
+              hasanatToday={hasanat}
+              versesToday={versesReadToday}
+              pagesToday={pagesReadToday}
+            />
+
+            {/* 28-Day Consistency Heatmap */}
+            <section className="streak-strip-card" aria-label="28-day consistency heatmap">
+              <div className="heatmap-header">
+                <span className="heatmap-title">Last 28 days consistency</span>
+                <div className="lb-scope-group" role="group" aria-label="Heatmap type">
+                  <button
+                    type="button"
+                    className={`lb-scope-btn ${heatmapMode === 'spiritual' ? 'active' : ''}`}
+                    onClick={() => setHeatmapMode('spiritual')}
+                  >
+                    Spiritual
+                  </button>
+                  <button
+                    type="button"
+                    className={`lb-scope-btn ${heatmapMode === 'productivity' ? 'active' : ''}`}
+                    onClick={() => setHeatmapMode('productivity')}
+                  >
+                    Productivity
+                  </button>
+                </div>
+              </div>
+              <div className="heatmap-grid">
+                {heatmapData.map((lvl, i) => {
+                  const cls =
+                    lvl === 0
+                      ? ''
+                      : heatmapMode === 'spiritual'
+                        ? `lvl-${lvl}`
+                        : `prod-${lvl}`
+                  return <span key={i} className={`heatmap-cell ${cls}`} />
+                })}
+              </div>
+            </section>
+
+            {/* Action Banners: Quranic Gems · Referral Invite · Bonus Hasanat */}
+            <div className="promo-banner-stack">
+              <button type="button" className="promo-banner gems" onClick={onOpenQuran}>
+                <div>
+                  <div className="promo-banner-title">Quranic Gems</div>
+                  <div className="promo-banner-sub">Daily reflections &amp; tadabbur — start now</div>
+                </div>
+                <GemFacetIcon size={28} />
+              </button>
+
+              <button
+                type="button"
+                className="promo-banner invite"
+                onClick={() => {
+                  setReferralInvites((c) => c + 1)
+                  onCopyInvite()
+                }}
+              >
+                <div>
+                  <div className="promo-banner-title">Invite your friends</div>
+                  <div className="promo-banner-sub">
+                    {referralInvites} friends invited · +{(referralInvites * 400).toLocaleString()} referral hasanat
+                  </div>
+                </div>
+                <Share2 size={20} strokeWidth={2} style={{ color: '#F6A264', flexShrink: 0 }} />
+              </button>
+
+              <div className="promo-banner bonus">
+                <div>
+                  <div className="promo-banner-sub">Community Bonus Hasanat</div>
+                  <div className="promo-banner-title" style={{ fontSize: 19, color: 'var(--accent-lime)' }}>
+                    6.3M
+                  </div>
+                </div>
+                <Star size={22} strokeWidth={2} style={{ color: '#F6A264', flexShrink: 0 }} />
+              </div>
+            </div>
+
+            <div className="stat-tiles-grid" style={{ marginBottom: 0 }}>
+              <div className="stat-tile-card mint">
+                <PagesDocIcon size={26} />
+                <span className="stat-tile-lbl">Read in a day</span>
+                <span className="stat-tile-val" style={{ fontSize: 16 }}>127 Verses</span>
+              </div>
+              <div className="stat-tile-card sky">
+                <VersesStackIcon size={26} />
+                <span className="stat-tile-lbl">Reading Right now</span>
+                <span className="stat-tile-val" style={{ fontSize: 16 }}>1,248 People</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-12 col-lg-7">
+            {/* Multi-Tab Leaderboard & Accountability Circle */}
+            <section className="circle-card" style={{ marginTop: 0 }} aria-label="Leaderboard and accountability circle">
+              <div className="section-row" style={{ marginBottom: 4 }}>
+                <h2 className="section-title" style={{ fontSize: 16.5 }}>
+                  Leaderboard &amp; Circle
+                </h2>
+                <div className="lb-scope-group" role="group" aria-label="Leaderboard scope">
+                  <button
+                    type="button"
+                    className={`lb-scope-btn ${lbScope === 'friends' ? 'active' : ''}`}
+                    onClick={() => setLbScope('friends')}
+                  >
+                    Friends
+                  </button>
+                  <button
+                    type="button"
+                    className={`lb-scope-btn ${lbScope === 'community' ? 'active' : ''}`}
+                    onClick={() => setLbScope('community')}
+                  >
+                    Community
+                  </button>
+                </div>
+              </div>
+
+              <div className="lb-controls">
+                <div className="lb-tabs" role="tablist" aria-label="Leaderboard metric">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lbMetric === 'hasanat'}
+                    className={`lb-tab ${lbMetric === 'hasanat' ? 'active' : ''}`}
+                    onClick={() => setLbMetric('hasanat')}
+                  >
+                    Hasanat
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lbMetric === 'productivity'}
+                    className={`lb-tab ${lbMetric === 'productivity' ? 'active' : ''}`}
+                    onClick={() => setLbMetric('productivity')}
+                  >
+                    Productivity
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lbMetric === 'streaks'}
+                    className={`lb-tab ${lbMetric === 'streaks' ? 'active' : ''}`}
+                    onClick={() => setLbMetric('streaks')}
+                  >
+                    Streaks
+                  </button>
+                </div>
+              </div>
+
+              {yourRankIdx >= 0 && (
+                <div className="lb-rank-banner">
+                  <span>
+                    You&apos;re <strong>#{yourRankIdx + 1}</strong> in{' '}
+                    {lbScope === 'friends' ? 'Friends Circle' : 'Community'}
+                  </span>
+                  <span>
+                    {nextAbove
+                      ? `Right behind ${nextAbove.name}`
+                      : 'Leading the board!'}
+                  </span>
+                </div>
+              )}
+
+              {podiumOrder.length === 3 && (
+                <div className="podium-grid">
+                  {podiumOrder.map((person, i) => {
+                    const rankLabel = i === 1 ? '1st' : i === 0 ? '2nd' : '3rd'
+                    return (
+                      <div
+                        key={person.id}
+                        className={`podium-slot ${i === 1 ? 'first' : ''}`}
+                      >
+                        <span className="podium-rank">{rankLabel}</span>
+                        <div className="podium-avatar">{person.initials}</div>
+                        <span className="podium-name">
+                          {person.isYou ? 'You' : person.name}
+                        </span>
+                        <span className="podium-hasanat">
+                          {formatMetricShort(person, lbMetric)}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              <div className="circle-list">
+                {rankedCircle.map((person, index) => (
+                  <div
+                    key={person.id}
+                    className={`circle-row ${person.isYou ? 'is-you' : ''}`}
+                  >
+                    <span className="circle-rank-num">{index + 1}</span>
+                    <div className="circle-row-info">
+                      <div className="circle-row-name">
+                        {person.isYou ? `${userName || 'You'} (You)` : person.name}
+                      </div>
+                      <div className="circle-row-sub">
+                        {formatMetricScore(person, lbMetric)}
+                      </div>
+                    </div>
+                    <span className="circle-row-score">
+                      {formatMetricShort(person, lbMetric)}
+                    </span>
+                    {!person.isYou && (
+                      <button
+                        type="button"
+                        className="circle-nudge-btn"
+                        onClick={() => onSendSalam(person.name)}
+                      >
+                        Salam
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <form className="quick-add-row" onSubmit={handleAddFriendSubmit}>
+                <input
+                  type="text"
+                  className="quick-add-input"
+                  placeholder="Invite a friend or family member…"
+                  value={newFriend}
+                  onChange={(e) => setNewFriend(e.target.value)}
+                  aria-label="Add friend to accountability circle"
+                />
+                <button
+                  type="submit"
+                  className="quick-add-btn"
+                  disabled={!newFriend.trim()}
+                >
+                  <UserPlus size={14} strokeWidth={2.3} />
+                  <span>Invite</span>
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+        )}
       </div>
     </div>
   )
