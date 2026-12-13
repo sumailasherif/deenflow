@@ -98,6 +98,18 @@ function formatPages(pages: QafPageRef[]): string | null {
   return formatted.length ? formatted.join(', ') : null
 }
 
+function trimSnippet(text: string, maxChars = 220): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (clean.length <= maxChars) return clean
+  const slice = clean.slice(0, maxChars)
+  const lastSentence = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '))
+  if (lastSentence >= Math.floor(maxChars * 0.55)) {
+    return slice.slice(0, lastSentence + 1).trim()
+  }
+  const lastSpace = slice.lastIndexOf(' ')
+  return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[,;:\-–—]+$/, '').trim()}…`
+}
+
 export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   reflections,
   activeTopic,
@@ -111,12 +123,14 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   onEarnHasanat,
 }) => {
   const [liveVerses, setLiveVerses] = useState<Partial<Record<ReflectionTopic, LiveQuranVerse>>>({})
+  const [verseTafsirExpanded, setVerseTafsirExpanded] = useState(false)
   const [qafQuery, setQafQuery] = useState('')
   const [lastSearchedQuery, setLastSearchedQuery] = useState('')
   const [qafResults, setQafResults] = useState<QafPassage[]>([])
   const [qafLoading, setQafLoading] = useState(false)
   const [qafHasSearched, setQafHasSearched] = useState(false)
   const [qafError, setQafError] = useState<{ code: QafErrorCode; message: string } | null>(null)
+  const [expandedPassages, setExpandedPassages] = useState<Record<string, boolean>>({})
   const [contextMap, setContextMap] = useState<Record<string, PassageContextState>>({})
   const [arabicScale, setArabicScale] = useState<number>(25)
   const [bookmarked, setBookmarked] = useState<ReflectionTopic[]>(['Patience'])
@@ -184,6 +198,10 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const topicPrompt = TOPIC_QAF_QUERIES[current.topic]
 
   useEffect(() => {
+    setVerseTafsirExpanded(false)
+  }, [current.topic])
+
+  useEffect(() => {
     if (liveVerses[current.topic]) return
     const verseKey = TOPIC_VERSE_KEYS[current.topic]
     if (!verseKey) return
@@ -208,7 +226,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     setQafError(null)
     setLastSearchedQuery(trimmed)
 
-    const outcome = await searchQafPassages(trimmed, 5)
+    const outcome = await searchQafPassages(trimmed, 4)
     setQafHasSearched(true)
     setQafLoading(false)
 
@@ -219,6 +237,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     }
 
     setQafResults(outcome.results)
+    setExpandedPassages({})
     setContextMap({})
   }
 
@@ -229,8 +248,15 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
   const handleQuickTopicSearch = () => {
     if (!topicPrompt) return
-    setQafQuery(topicPrompt.query)
+    setQafQuery(topicPrompt.label)
     runQafSearch(topicPrompt.query)
+  }
+
+  const handleTogglePassage = (passageId: string) => {
+    setExpandedPassages((prev) => ({
+      ...prev,
+      [passageId]: !prev[passageId],
+    }))
   }
 
   const handleToggleContext = async (passageId: string) => {
@@ -317,6 +343,10 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     setNoteDraft('')
     onEarnHasanat(150, 0, 'Reflection saved · +150 hasanat')
   }
+
+  const verseTafsir = liveVerse?.tafsir
+  const verseTafsirHasMore =
+    Boolean(verseTafsir && verseTafsir.fullText.length > verseTafsir.snippet.length + 12)
 
   return (
     <div className="screen-scroll">
@@ -481,9 +511,48 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                 “{liveVerse?.translation || current.meaning}”
               </blockquote>
               <p className="verse-note">
-                {liveVerse?.attribution || current.disclaimer}
+                {liveVerse?.translatorName || 'Saheeh International'}
               </p>
             </div>
+
+            {verseTafsir && (
+              <section className="tafsir-card" aria-label="Verse tafsir">
+                <div className="tafsir-header">
+                  <span className="tafsir-kicker">Tafsir</span>
+                  <span className="tafsir-source">{verseTafsir.sourceName}</span>
+                </div>
+                {verseTafsir.heading && (
+                  <h2 className="tafsir-heading">{verseTafsir.heading}</h2>
+                )}
+                <div className="tafsir-body">
+                  {(verseTafsirExpanded ? verseTafsir.fullText : verseTafsir.snippet)
+                    .split('\n\n')
+                    .map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                </div>
+                {verseTafsirHasMore && (
+                  <button
+                    type="button"
+                    className="tafsir-toggle-btn"
+                    onClick={() => setVerseTafsirExpanded((prev) => !prev)}
+                    aria-expanded={verseTafsirExpanded}
+                  >
+                    {verseTafsirExpanded ? (
+                      <>
+                        Show less
+                        <ChevronUp size={14} />
+                      </>
+                    ) : (
+                      <>
+                        Show more
+                        <ChevronDown size={14} />
+                      </>
+                    )}
+                  </button>
+                )}
+              </section>
+            )}
           </div>
 
           <div className="col-12 col-lg-6">
@@ -591,19 +660,19 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           </div>
         </div>
 
-        {/* Classical Islamic Library Search (Qaf API) */}
-        <section className="qaf-section" aria-labelledby="qaf-library-heading">
+        {/* Classical Tafsir Search — Translated English Snippets */}
+        <section className="qaf-section" aria-labelledby="tafsir-library-heading">
           <div className="qaf-section-header">
             <div className="qaf-heading-group">
               <span className="qaf-icon-badge" aria-hidden="true">
                 <QuranIcon size={17} strokeWidth={1.9} />
               </span>
               <div>
-                <h2 id="qaf-library-heading" className="qaf-title">
-                  Classical library
+                <h2 id="tafsir-library-heading" className="qaf-title">
+                  Explore more tafsir
                 </h2>
                 <p className="qaf-subtitle">
-                  Search 8,000+ Arabic tafsir, hadith, and fiqh works via Qaf
+                  Concise classical commentary translated into English
                 </p>
               </div>
             </div>
@@ -615,11 +684,11 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
               <input
                 type="text"
                 className="qaf-search-input"
-                placeholder="Search Arabic verse, tafsir, or keyword…"
+                placeholder="Search a verse, theme, or tafsir topic…"
                 value={qafQuery}
                 onChange={(e) => setQafQuery(e.target.value)}
                 disabled={qafLoading}
-                aria-label="Search classical library"
+                aria-label="Search tafsir commentary"
               />
               {qafQuery && !qafLoading && (
                 <button
@@ -666,9 +735,9 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             <div className="qaf-status-card" role="status" aria-live="polite">
               <Loader2 size={18} className="qaf-spin qaf-status-icon" />
               <div>
-                <p className="qaf-status-title">Searching Qaf library…</p>
+                <p className="qaf-status-title">Finding tafsir commentary…</p>
                 <p className="qaf-status-copy">
-                  Looking up classical tafsir and scholarly passages.
+                  Preparing concise English translations for your topic.
                 </p>
               </div>
             </div>
@@ -686,35 +755,23 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
               <div className="qaf-status-body">
                 <p className="qaf-status-title">
                   {qafError.code === 'unconfigured'
-                    ? 'Qaf library key not configured yet'
+                    ? 'Tafsir search unavailable here'
                     : qafError.code === 'rate_limited'
-                      ? 'Qaf rate limit reached'
-                      : 'Unable to load Qaf results'}
+                      ? 'Please pause a moment'
+                      : 'Could not load commentary'}
                 </p>
                 <p className="qaf-status-copy">{qafError.message}</p>
-                <div className="qaf-status-actions">
-                  {qafError.code === 'unconfigured' ? (
-                    <a
-                      href="https://qaf.ai"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="qaf-ext-link"
+                {qafError.code !== 'unconfigured' && lastSearchedQuery && (
+                  <div className="qaf-status-actions">
+                    <button
+                      type="button"
+                      className="qaf-retry-btn"
+                      onClick={() => runQafSearch(lastSearchedQuery)}
                     >
-                      Get a free Qaf API key
-                      <ExternalLink size={12} />
-                    </a>
-                  ) : (
-                    lastSearchedQuery && (
-                      <button
-                        type="button"
-                        className="qaf-retry-btn"
-                        onClick={() => runQafSearch(lastSearchedQuery)}
-                      >
-                        Try again
-                      </button>
-                    )
-                  )}
-                </div>
+                      Try again
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -723,9 +780,9 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             <div className="qaf-status-card" role="status" aria-live="polite">
               <QuranIcon size={18} strokeWidth={1.9} className="qaf-status-icon" />
               <div>
-                <p className="qaf-status-title">No matching passages found</p>
+                <p className="qaf-status-title">No matching commentary found</p>
                 <p className="qaf-status-copy">
-                  Try a shorter Arabic phrase or tap the topic suggestion above.
+                  Try another phrase or tap the topic suggestion above.
                 </p>
               </div>
             </div>
@@ -735,19 +792,19 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             <div className="qaf-results-list" aria-live="polite">
               {qafResults.map((passage) => {
                 const bookTitle =
-                  passage.book?.titleArabic ||
                   passage.book?.title ||
+                  passage.book?.titleArabic ||
                   passage.title ||
-                  'Classical work'
-                const bookSecondary =
-                  passage.book?.titleArabic &&
-                  passage.book?.title &&
-                  passage.book.title !== passage.book.titleArabic
-                    ? passage.book.title
-                    : null
-                const authorName = passage.author?.nameArabic || passage.author?.name || null
+                  'Classical Tafsir'
+                const authorName = passage.author?.name || passage.author?.nameArabic || null
                 const pageRef = formatPages(passage.pages)
+                const isExpanded = Boolean(expandedPassages[passage.id])
                 const ctx = contextMap[passage.id]
+
+                const fullBody = passage.englishText || passage.text
+                const isEnglish = Boolean(passage.englishText)
+                const snippetBody = passage.englishSnippet || trimSnippet(fullBody, 220)
+                const hasMoreText = fullBody.length > snippetBody.length + 12
 
                 return (
                   <article key={passage.id} className="qaf-result-card">
@@ -756,9 +813,6 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                         <h3 className="qaf-book-title" dir="auto">
                           {bookTitle}
                         </h3>
-                        {bookSecondary && (
-                          <p className="qaf-book-secondary">{bookSecondary}</p>
-                        )}
                         {authorName && (
                           <p className="qaf-author-name" dir="auto">
                             {authorName}
@@ -770,25 +824,36 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
                     {ctx?.expanded && ctx.before.length > 0 && (
                       <div className="qaf-context-block">
-                        <span className="qaf-context-label">Preceding passage</span>
+                        <span className="qaf-context-label">Preceding note</span>
                         {ctx.before.map((item) => (
-                          <p key={item.id} className="qaf-arabic-text qaf-arabic-context" lang="ar" dir="rtl">
-                            {item.text}
+                          <p
+                            key={item.id}
+                            className={item.englishText ? 'qaf-english-text qaf-english-context' : 'qaf-arabic-text qaf-arabic-context'}
+                            dir={item.englishText ? 'ltr' : 'rtl'}
+                          >
+                            {item.englishText || item.text}
                           </p>
                         ))}
                       </div>
                     )}
 
-                    <p className="qaf-arabic-text" lang="ar" dir="rtl">
-                      {passage.text}
+                    <p
+                      className={isEnglish ? 'qaf-english-text' : 'qaf-arabic-text'}
+                      dir={isEnglish ? 'ltr' : 'rtl'}
+                    >
+                      {isExpanded ? fullBody : snippetBody}
                     </p>
 
                     {ctx?.expanded && ctx.after.length > 0 && (
                       <div className="qaf-context-block">
-                        <span className="qaf-context-label">Following passage</span>
+                        <span className="qaf-context-label">Continuing note</span>
                         {ctx.after.map((item) => (
-                          <p key={item.id} className="qaf-arabic-text qaf-arabic-context" lang="ar" dir="rtl">
-                            {item.text}
+                          <p
+                            key={item.id}
+                            className={item.englishText ? 'qaf-english-text qaf-english-context' : 'qaf-arabic-text qaf-arabic-context'}
+                            dir={item.englishText ? 'ltr' : 'rtl'}
+                          >
+                            {item.englishText || item.text}
                           </p>
                         ))}
                       </div>
@@ -800,66 +865,62 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                       </p>
                     )}
 
-                    {ctx?.expanded &&
-                      !ctx.loading &&
-                      !ctx.error &&
-                      ctx.before.length === 0 &&
-                      ctx.after.length === 0 && (
-                        <p className="qaf-context-empty">
-                          No additional surrounding passages returned for this excerpt.
-                        </p>
-                      )}
-
                     <footer className="qaf-result-footer">
-                      <button
-                        type="button"
-                        className="qaf-context-btn"
-                        onClick={() => handleToggleContext(passage.id)}
-                        disabled={Boolean(ctx?.loading)}
-                        aria-expanded={Boolean(ctx?.expanded)}
-                      >
-                        {ctx?.loading ? (
-                          <>
-                            <Loader2 size={13} className="qaf-spin" />
-                            Loading context…
-                          </>
-                        ) : ctx?.expanded ? (
-                          <>
-                            <ChevronUp size={14} />
-                            Hide context
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown size={14} />
-                            Read surrounding context
-                          </>
-                        )}
-                      </button>
-
                       <div className="qaf-links-group">
-                        {passage.url && (
-                          <a
-                            href={passage.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="qaf-ext-link"
+                        {hasMoreText && (
+                          <button
+                            type="button"
+                            className="qaf-context-btn"
+                            onClick={() => handleTogglePassage(passage.id)}
+                            aria-expanded={isExpanded}
                           >
-                            Qaf
-                            <ExternalLink size={12} />
-                          </a>
+                            {isExpanded ? (
+                              <>
+                                Show less
+                                <ChevronUp size={14} />
+                              </>
+                            ) : (
+                              <>
+                                Show more
+                                <ChevronDown size={14} />
+                              </>
+                            )}
+                          </button>
                         )}
-                        {passage.turathUrl && (
-                          <a
-                            href={passage.turathUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="qaf-ext-link"
+
+                        {isExpanded && (
+                          <button
+                            type="button"
+                            className="qaf-context-btn"
+                            onClick={() => handleToggleContext(passage.id)}
+                            disabled={Boolean(ctx?.loading)}
+                            aria-expanded={Boolean(ctx?.expanded)}
                           >
-                            Turath
-                            <ExternalLink size={12} />
-                          </a>
+                            {ctx?.loading ? (
+                              <>
+                                <Loader2 size={13} className="qaf-spin" />
+                                Loading…
+                              </>
+                            ) : ctx?.expanded ? (
+                              'Hide context'
+                            ) : (
+                              'More context'
+                            )}
+                          </button>
                         )}
                       </div>
+
+                      {passage.url && (
+                        <a
+                          href={passage.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="qaf-ext-link"
+                        >
+                          Source
+                          <ExternalLink size={12} />
+                        </a>
+                      )}
                     </footer>
                   </article>
                 )

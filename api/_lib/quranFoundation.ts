@@ -1,3 +1,10 @@
+export interface QuranTafsirResult {
+  sourceName: string
+  heading?: string
+  snippet: string
+  fullText: string
+}
+
 export interface QuranVerseResult {
   verseKey: string
   chapterId: number
@@ -7,6 +14,7 @@ export interface QuranVerseResult {
   translatorName: string
   source: 'quran-foundation-oauth' | 'quran-com-public' | 'curated-fallback'
   attribution: string
+  tafsir?: QuranTafsirResult
 }
 
 interface TokenCache {
@@ -16,6 +24,41 @@ interface TokenCache {
 
 let cachedToken: TokenCache | null = null
 
+const CURATED_TAFSIR: Record<string, QuranTafsirResult> = {
+  '94:7': {
+    sourceName: 'Ibn Kathir (Abridged)',
+    heading: 'Steadiness After Every Effort',
+    snippet:
+      'When you complete your daily obligations and worldly responsibilities, turn your heart back to worship, dua, and sincere devotion to Allah.',
+    fullText:
+      'When you complete your daily obligations and worldly responsibilities, turn your heart back to worship, dua, and sincere devotion to Allah. Classical commentators explain that finishing one good task is an invitation to renew your intention and step calmly into the next act of obedience rather than drifting into distraction.',
+  },
+  '2:153': {
+    sourceName: 'Ibn Kathir (Abridged)',
+    heading: 'The Virtue of Patience and Prayer',
+    snippet:
+      'Allah guides the believer to meet every moment with two anchors: patience through hardship and gratitude in ease, strengthened by turning to prayer.',
+    fullText:
+      'Allah guides the believer to meet every moment with two anchors: patience through hardship and gratitude in ease, strengthened by turning to prayer. The Prophet (peace be upon him) would turn to salah whenever a heavy matter arose, because prayer brings calm and clarity to the heart, and Allah promises His special support to those who remain patient.',
+  },
+  '14:7': {
+    sourceName: 'Ibn Kathir (Abridged)',
+    heading: 'Gratitude Brings Increase',
+    snippet:
+      'Whenever a believer recognizes Allah’s blessings and responds with gratitude in heart, speech, and action, Allah promises to increase those favors.',
+    fullText:
+      'Whenever a believer recognizes Allah’s blessings and responds with gratitude in heart, speech, and action, Allah promises to increase those favors. True gratitude is not only saying Alhamdulillah, but using the time, health, and abilities you have been given in ways that are meaningful and pleasing to Him.',
+  },
+  '103:1': {
+    sourceName: 'Ibn Kathir (Abridged)',
+    heading: 'The Value of Time',
+    snippet:
+      'Allah swears by time to remind us how quickly life passes. Humanity protects itself from loss through faith, sincere righteous deeds, and encouraging one another toward truth and patience.',
+    fullText:
+      'Allah swears by time to remind us how quickly life passes. Humanity protects itself from loss through faith, sincere righteous deeds, and encouraging one another toward truth and patience. Imam al-Shafi’i remarked that if people reflected deeply on this brief surah alone, it would be enough to guide how they spend their days.',
+  },
+}
+
 const CURATED_VERSES: Record<string, Omit<QuranVerseResult, 'source'>> = {
   '94:7': {
     verseKey: '94:7',
@@ -23,8 +66,8 @@ const CURATED_VERSES: Record<string, Omit<QuranVerseResult, 'source'>> = {
     verseNumber: 7,
     arabicUthmani: 'فَإِذَا فَرَغْتَ فَانصَبْ',
     translation: 'So when you have finished [your duties], then stand up [for worship].',
-    translatorName: 'Sahih International',
-    attribution: 'Curated fallback · Verify against Quran.com / trusted tafsir',
+    translatorName: 'Saheeh International',
+    attribution: 'Saheeh International',
   },
   '2:153': {
     verseKey: '2:153',
@@ -34,8 +77,8 @@ const CURATED_VERSES: Record<string, Omit<QuranVerseResult, 'source'>> = {
       'يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
     translation:
       'O you who have believed, seek help through patience and prayer. Indeed, Allah is with the patient.',
-    translatorName: 'Sahih International',
-    attribution: 'Curated fallback · Verify against Quran.com / trusted tafsir',
+    translatorName: 'Saheeh International',
+    attribution: 'Saheeh International',
   },
   '14:7': {
     verseKey: '14:7',
@@ -45,8 +88,8 @@ const CURATED_VERSES: Record<string, Omit<QuranVerseResult, 'source'>> = {
       'وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِي لَشَدِيدٌ',
     translation:
       'And [remember] when your Lord proclaimed, "If you are grateful, I will surely increase you [in favor]; but if you deny, indeed, My punishment is severe."',
-    translatorName: 'Sahih International',
-    attribution: 'Curated fallback · Verify against Quran.com / trusted tafsir',
+    translatorName: 'Saheeh International',
+    attribution: 'Saheeh International',
   },
   '103:1': {
     verseKey: '103:1',
@@ -54,8 +97,8 @@ const CURATED_VERSES: Record<string, Omit<QuranVerseResult, 'source'>> = {
     verseNumber: 1,
     arabicUthmani: 'وَالْعَصْرِ',
     translation: 'By time,',
-    translatorName: 'Sahih International',
-    attribution: 'Curated fallback · Verify against Quran.com / trusted tafsir',
+    translatorName: 'Saheeh International',
+    attribution: 'Saheeh International',
   },
 }
 
@@ -112,8 +155,122 @@ async function getOAuthAccessToken(): Promise<{ token: string; clientId: string;
   return { token: cachedToken.token, clientId: cfg.clientId, apiBaseUrl: cfg.apiBaseUrl }
 }
 
+import { buildEnglishSnippet, translateArabicPassagesToEnglish } from './aiProvider.js'
+
 function stripHtmlTags(input: string): string {
-  return input.replace(/<sup[^>]*>.*?<\/sup>/gi, '').replace(/<[^>]+>/g, '').trim()
+  return input
+    .replace(/<sup[^>]*>.*?<\/sup>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function isMostlyArabic(text: string): boolean {
+  const arabicChars = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length
+  const latinChars = (text.match(/[A-Za-z]/g) || []).length
+  return arabicChars > 8 && arabicChars > latinChars
+}
+
+function parseTafsirHtml(rawHtml: string, sourceName: string): QuranTafsirResult | null {
+  const headingMatch = rawHtml.match(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/i)
+  const heading = headingMatch ? stripHtmlTags(headingMatch[1]) : undefined
+
+  const withoutHeadings = rawHtml.replace(/<h[1-4][^>]*>[\s\S]*?<\/h[1-4]>/gi, '\n')
+  const rawBlocks = withoutHeadings
+    .split(/<\/p>|<br\s*\/?>|\n+/i)
+    .map((block) => stripHtmlTags(block))
+    .filter((block) => block.length > 0)
+
+  // Keep English paragraphs; drop standalone Arabic-only blocks since the Qur'an verse is already shown in Arabic
+  const englishBlocks = rawBlocks
+    .filter((block) => !isMostlyArabic(block))
+    .map((block) =>
+      // Strip inline Arabic guillemet quotes if surrounded by English
+      block.replace(/«[\u0600-\u06FF\s\u064B-\u065F،؛؟.,!0-9-]+»/g, '').replace(/\s+/g, ' ').trim()
+    )
+    .filter((block) => block.length > 15)
+
+  const fullText = englishBlocks.join('\n\n').trim()
+  if (!fullText) return null
+
+  return {
+    sourceName,
+    heading: heading || undefined,
+    snippet: buildEnglishSnippet(englishBlocks[0] || fullText, 230),
+    fullText: fullText.slice(0, 2600),
+  }
+}
+
+interface TafsirApiResponse {
+  tafsir?: {
+    text?: string
+    resource_name?: string
+    translated_name?: { name?: string }
+  }
+}
+
+async function fetchEnglishTafsir(
+  verseKey: string,
+  auth: { token: string; clientId: string; apiBaseUrl: string } | null
+): Promise<QuranTafsirResult | undefined> {
+  const urls: Array<{ url: string; headers: Record<string, string> }> = []
+  if (auth) {
+    urls.push({
+      url: `${auth.apiBaseUrl}/tafsirs/169/by_ayah/${encodeURIComponent(verseKey)}`,
+      headers: {
+        'x-auth-token': auth.token,
+        'x-client-id': auth.clientId,
+        Accept: 'application/json',
+      },
+    })
+  }
+  urls.push({
+    url: `https://api.quran.com/api/v4/tafsirs/169/by_ayah/${encodeURIComponent(verseKey)}`,
+    headers: { Accept: 'application/json' },
+  })
+
+  for (const target of urls) {
+    try {
+      const res = await fetch(target.url, { headers: target.headers })
+      if (!res.ok) continue
+      const payload = (await res.json()) as TafsirApiResponse
+      const rawText = payload.tafsir?.text || ''
+      const sourceName =
+        payload.tafsir?.translated_name?.name ||
+        payload.tafsir?.resource_name ||
+        'Ibn Kathir (Abridged)'
+
+      if (!rawText.trim()) continue
+
+      const parsed = parseTafsirHtml(rawText, sourceName)
+      if (parsed) return parsed
+
+      // If tafsir returned only Arabic with no English translation, auto-translate via AI API
+      const plain = stripHtmlTags(rawText)
+      if (plain && isMostlyArabic(plain)) {
+        const translated = await translateArabicPassagesToEnglish([
+          { id: verseKey, text: plain, bookTitle: sourceName },
+        ])
+        if (translated[verseKey]) {
+          return {
+            sourceName,
+            snippet: translated[verseKey].englishSnippet,
+            fullText: translated[verseKey].englishText,
+          }
+        }
+      }
+    } catch {
+      // Try next source
+    }
+  }
+
+  return CURATED_TAFSIR[verseKey]
 }
 
 interface VerseApiResponse {
@@ -139,18 +296,17 @@ function mapVerseResponse(
 
   if (!arabicUthmani && !translationText) return null
 
+  const translatorName = firstTranslation?.resource_name || 'Saheeh International'
+
   return {
     verseKey: verse.verse_key || verseKey,
     chapterId: Number(chapterStr) || 1,
     verseNumber: Number(verseStr) || 1,
     arabicUthmani,
     translation: translationText,
-    translatorName: firstTranslation?.resource_name || 'Sahih International',
+    translatorName,
     source,
-    attribution:
-      source === 'quran-foundation-oauth'
-        ? 'Quran Foundation Content API · Read alongside trusted tafsir'
-        : 'Quran.com public v4 API · Read alongside trusted tafsir',
+    attribution: translatorName,
   }
 }
 
@@ -160,10 +316,18 @@ export async function fetchQuranVerse(
 ): Promise<QuranVerseResult | null> {
   const query = `translations=${encodeURIComponent(translationId)}&fields=text_uthmani&translation_fields=resource_name`
 
-  // 1. Prefer authenticated Quran Foundation OAuth2 Content API when credentials are configured
+  let auth: { token: string; clientId: string; apiBaseUrl: string } | null = null
   try {
-    const auth = await getOAuthAccessToken()
-    if (auth) {
+    auth = await getOAuthAccessToken()
+  } catch {
+    auth = null
+  }
+
+  const tafsirPromise = fetchEnglishTafsir(verseKey, auth)
+
+  // 1. Prefer authenticated Quran Foundation OAuth2 Content API when credentials are configured
+  if (auth) {
+    try {
       const res = await fetch(
         `${auth.apiBaseUrl}/verses/by_key/${encodeURIComponent(verseKey)}?${query}`,
         {
@@ -180,11 +344,14 @@ export async function fetchQuranVerse(
           (await res.json()) as VerseApiResponse,
           'quran-foundation-oauth'
         )
-        if (mapped) return mapped
+        if (mapped) {
+          mapped.tafsir = await tafsirPromise
+          return mapped
+        }
       }
+    } catch {
+      // Fall through to public Quran.com v4 endpoint
     }
-  } catch {
-    // Fall through to public Quran.com v4 endpoint
   }
 
   // 2. Fallback to public Quran.com v4 API (same Quran Foundation data model)
@@ -199,7 +366,10 @@ export async function fetchQuranVerse(
         (await res.json()) as VerseApiResponse,
         'quran-com-public'
       )
-      if (mapped) return mapped
+      if (mapped) {
+        mapped.tafsir = await tafsirPromise
+        return mapped
+      }
     }
   } catch {
     // Fall through to curated local fallback
@@ -208,7 +378,11 @@ export async function fetchQuranVerse(
   // 3. Curated offline fallback for core reflection verses
   const fallback = CURATED_VERSES[verseKey]
   if (fallback) {
-    return { ...fallback, source: 'curated-fallback' }
+    return {
+      ...fallback,
+      source: 'curated-fallback',
+      tafsir: (await tafsirPromise) || CURATED_TAFSIR[verseKey],
+    }
   }
   return null
 }

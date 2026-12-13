@@ -233,6 +233,111 @@ export function buildFallbackPlan(
   }
 }
 
+export function buildEnglishSnippet(text: string, maxChars = 230): string {
+  const normalized = text.replace(/\s+/g, ' ').trim()
+  if (normalized.length <= maxChars) return normalized
+
+  const slice = normalized.slice(0, maxChars)
+  const lastSentence = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '))
+  if (lastSentence >= Math.floor(maxChars * 0.55)) {
+    return slice.slice(0, lastSentence + 1).trim()
+  }
+
+  const lastSpace = slice.lastIndexOf(' ')
+  const cut = lastSpace > 40 ? slice.slice(0, lastSpace) : slice
+  return `${cut.replace(/[,;:\-–—]+$/, '').trim()}…`
+}
+
+export interface TranslatedPassageResult {
+  englishText: string
+  englishSnippet: string
+}
+
+export async function translateArabicPassagesToEnglish(
+  passages: Array<{ id: string; text: string; bookTitle?: string; authorName?: string }>
+): Promise<Record<string, TranslatedPassageResult>> {
+  const { baseUrl, apiKey, model, configured } = getAiConfig()
+  if (!configured || passages.length === 0) return {}
+
+  const items = passages.slice(0, 6).map((p) => ({
+    id: p.id,
+    book: p.bookTitle || '',
+    author: p.authorName || '',
+    arabic: p.text.slice(0, 1400),
+  }))
+
+  const systemPrompt = [
+    'You are a careful Islamic studies translator.',
+    'Translate each classical Arabic tafsir passage into clear, natural, faithful English.',
+    'Keep each translation concise, calm, and easy for everyday readers to understand — do not add commentary that is not in the Arabic text.',
+    'Also provide a short 2-sentence English snippet (under 220 characters) summarizing the core point of the passage.',
+    'Respond with STRICT valid JSON only (no markdown code fences) matching:',
+    '{"translations":[{"id":"<exact id>","englishText":"<full English translation>","englishSnippet":"<concise 1-2 sentence English snippet>"}]}',
+  ].join(' ')
+
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 18000)
+
+    const response = await fetch(buildCompletionsUrl(baseUrl), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+        'x-opencode-session': `deenflow-tafsir-${globalThis.crypto.randomUUID()}`,
+        'User-Agent': 'deenflow/0.1',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 1800,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify({ passages: items }) },
+        ],
+      }),
+      signal: controller.signal,
+    })
+
+    clearTimeout(timer)
+    if (!response.ok) return {}
+
+    const json = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>
+    }
+    const rawContent = json.choices?.[0]?.message?.content?.trim() || ''
+    const cleaned = rawContent
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim()
+
+    const parsed = JSON.parse(cleaned) as {
+      translations?: Array<{ id?: unknown; englishText?: unknown; englishSnippet?: unknown }>
+    }
+    if (!Array.isArray(parsed.translations)) return {}
+
+    const out: Record<string, TranslatedPassageResult> = {}
+    for (const entry of parsed.translations) {
+      if (!entry || typeof entry !== 'object') continue
+      const id = typeof entry.id === 'string' ? entry.id.trim() : ''
+      const englishText = typeof entry.englishText === 'string' ? entry.englishText.trim() : ''
+      if (!id || !englishText) continue
+      const rawSnippet =
+        typeof entry.englishSnippet === 'string' && entry.englishSnippet.trim()
+          ? entry.englishSnippet.trim()
+          : buildEnglishSnippet(englishText, 220)
+      out[id] = {
+        englishText,
+        englishSnippet: buildEnglishSnippet(rawSnippet, 240),
+      }
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
 export async function generateAiPlan(
   prompt: string,
   mode: 'plan' | 'lighter',

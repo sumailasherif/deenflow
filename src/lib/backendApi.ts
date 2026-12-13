@@ -10,6 +10,13 @@ export interface AiPlanApiResponse {
   persisted?: boolean
 }
 
+export interface LiveQuranTafsir {
+  sourceName: string
+  heading?: string
+  snippet: string
+  fullText: string
+}
+
 export interface LiveQuranVerse {
   verseKey: string
   chapterId: number
@@ -19,6 +26,7 @@ export interface LiveQuranVerse {
   translatorName: string
   source: 'quran-foundation-oauth' | 'quran-com-public' | 'curated-fallback'
   attribution: string
+  tafsir?: LiveQuranTafsir
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -120,6 +128,8 @@ export interface QafPassage {
   id: string
   title?: string
   text: string
+  englishText?: string
+  englishSnippet?: string
   url?: string
   turathUrl?: string
   pages: QafPageRef[]
@@ -224,6 +234,14 @@ function normalizeQafPassage(raw: unknown, fallbackIndex = 0): QafPassage | null
     id,
     title: typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : undefined,
     text,
+    englishText:
+      typeof obj.englishText === 'string' && obj.englishText.trim()
+        ? obj.englishText.trim()
+        : undefined,
+    englishSnippet:
+      typeof obj.englishSnippet === 'string' && obj.englishSnippet.trim()
+        ? obj.englishSnippet.trim()
+        : undefined,
     url: safeHttpsUrl(obj.url),
     turathUrl: safeHttpsUrl(obj.turathUrl),
     pages,
@@ -241,34 +259,30 @@ function classifyQafError(
   if (status === 503 || configured === false) {
     return {
       code: 'unconfigured',
-      error:
-        fallbackMessage ||
-        'Qaf classical library search is not configured yet. Add QAF_API_KEY in your server environment to enable it.',
+      error: 'Additional tafsir search is not available in this preview yet.',
     }
   }
   if (status === 429) {
     return {
       code: 'rate_limited',
-      error:
-        fallbackMessage ||
-        'Too many Qaf library requests right now. Please wait a moment and try again.',
+      error: 'Too many requests right now. Please wait a moment and try again.',
     }
   }
   if (status === 400) {
     return {
       code: 'bad_request',
-      error: fallbackMessage || 'Please enter a valid search query.',
+      error: fallbackMessage || 'Please enter a topic or verse to search.',
     }
   }
   if (status === 404) {
     return {
       code: 'not_found',
-      error: fallbackMessage || 'That passage could not be found in the Qaf library.',
+      error: 'That commentary passage could not be found.',
     }
   }
   return {
     code: 'error',
-    error: fallbackMessage || 'Could not reach the Qaf library right now. Please try again.',
+    error: 'Unable to load commentary right now. Please try again shortly.',
   }
 }
 
