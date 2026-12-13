@@ -1,5 +1,6 @@
 import {
   ChatMessage,
+  CircleFriend,
   DailyGoal,
   DayOption,
   QuranReflection,
@@ -298,5 +299,41 @@ export const INITIAL_RAMADAN_HABITS: RamadanHabit[] = [
     title: 'Dua before iftar',
     timeLabel: '18:30',
     done: false,
+  },
+]
+
+export const INITIAL_CIRCLE_FRIENDS: CircleFriend[] = [
+  {
+    id: 'fr-1',
+    name: 'Maryam K.',
+    initials: 'MK',
+    streakDays: 24,
+    versesToday: 18,
+    hasanat: 14200,
+  },
+  {
+    id: 'fr-you',
+    name: 'You',
+    initials: 'YO',
+    streakDays: 12,
+    versesToday: 10,
+    hasanat: 8400,
+    isYou: true,
+  },
+  {
+    id: 'fr-2',
+    name: 'Yusuf A.',
+    initials: 'YA',
+    streakDays: 15,
+    versesToday: 12,
+    hasanat: 9800,
+  },
+  {
+    id: 'fr-3',
+    name: 'Bilal H.',
+    initials: 'BH',
+    streakDays: 8,
+    versesToday: 6,
+    hasanat: 5100,
   },
 ]

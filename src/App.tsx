@@ -5,6 +5,7 @@ import { ResponsiveNav } from './components/ResponsiveNav'
 import {
   DEFAULT_DAY_KEY,
   INITIAL_AI_MESSAGES,
+  INITIAL_CIRCLE_FRIENDS,
   INITIAL_GOALS,
   INITIAL_RAMADAN_HABITS,
   INITIAL_SCHEDULE,
@@ -31,6 +32,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen'
 import {
   AiPlanItem,
   ChatMessage,
+  CircleFriend,
   DailyGoal,
   NavTab,
   QuranReflection,
@@ -41,6 +43,24 @@ import {
 
 function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
   const lower = prompt.toLowerCase()
+
+  if (
+    /\b(sad|down|depressed|anxious|anxiety|stressed|overwhelmed|tired|exhausted|lonely|upset|hurt|crying|struggling|not okay|bad day|hard day)\b/.test(
+      lower
+    )
+  ) {
+    return {
+      text: "I'm really sorry you're feeling this way. Take a slow breath — you don't have to carry everything at once, and Allah is closer than we realize in heavy moments. If you want to talk about what's weighing on you, I'm here, or we can keep today extra gentle whenever you're ready.",
+      plan: [],
+    }
+  }
+
+  if (/^(hi|hey|hello|salam|salaam|assalam|assalamu\s+alaikum|good\s+(morning|afternoon|evening))[\s!.,?]*$/.test(lower.trim())) {
+    return {
+      text: 'Wa alaikum assalam! How are you feeling today? Tell me what is on your mind, or ask whenever you would like help planning your day around prayer times.',
+      plan: [],
+    }
+  }
 
   if (lower.includes('work') || lower.includes('project') || lower.includes('deadline')) {
     return {
@@ -151,6 +171,10 @@ export const App: React.FC = () => {
   const [addedTopics, setAddedTopics] = useState<ReflectionTopic[]>([])
   const [ramadanHabits, setRamadanHabits] = useState<RamadanHabit[]>(INITIAL_RAMADAN_HABITS)
   const [pagesReadToday, setPagesReadToday] = useState<number>(8)
+  const [dailyPageGoal, setDailyPageGoal] = useState<number>(2)
+  const [versesReadToday, setVersesReadToday] = useState<number>(10)
+  const [hasanat, setHasanat] = useState<number>(8400)
+  const [circleFriends, setCircleFriends] = useState<CircleFriend[]>(INITIAL_CIRCLE_FRIENDS)
   const [aiLoading, setAiLoading] = useState<boolean>(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -304,6 +328,7 @@ export const App: React.FC = () => {
         role: 'assistant',
         text: reply.text,
         plan: reply.plan,
+        notice: reply.notice,
       }
       setMessages((prev) => [...prev, aiMsg])
     } catch {
@@ -313,6 +338,7 @@ export const App: React.FC = () => {
         role: 'assistant',
         text: fallback.text,
         plan: fallback.plan,
+        notice: 'Offline fallback — could not reach the DeenFlow AI API.',
       }
       setMessages((prev) => [...prev, aiMsg])
     } finally {
@@ -374,6 +400,7 @@ export const App: React.FC = () => {
         text: reply.text,
         isLighterVersion: true,
         plan: reply.plan,
+        notice: reply.notice,
       }
 
       setMessages((prev) => [
@@ -493,6 +520,52 @@ export const App: React.FC = () => {
     showToast('Added block to schedule')
   }
 
+  const handleEarnHasanat = (amount: number, versesDelta = 1, label?: string) => {
+    setHasanat((prev) => {
+      const nextHasanat = prev + amount
+      setCircleFriends((friends) =>
+        friends.map((f) =>
+          f.isYou
+            ? {
+                ...f,
+                hasanat: nextHasanat,
+                versesToday: f.versesToday + versesDelta,
+              }
+            : f
+        )
+      )
+      return nextHasanat
+    })
+    if (versesDelta > 0) {
+      setVersesReadToday((prev) => prev + versesDelta)
+    }
+    showToast(label ?? `+${amount.toLocaleString()} hasanat logged`)
+  }
+
+  const handleAddCircleFriend = (friendName: string) => {
+    const trimmed = friendName.trim()
+    if (!trimmed) return
+    const initials = trimmed
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('')
+    const next: CircleFriend = {
+      id: `fr-${Date.now()}`,
+      name: trimmed,
+      initials: initials || 'FR',
+      streakDays: 1,
+      versesToday: 0,
+      hasanat: 0,
+    }
+    setCircleFriends((prev) => [...prev, next])
+    showToast(`Added ${trimmed} to your circle`)
+  }
+
+  const handleSendSalam = (friendName: string) => {
+    showToast(`Sent salam & dua nudge to ${friendName}`)
+  }
+
   const handleResetDemo = () => {
     setGoals(INITIAL_GOALS)
     setSelectedDayKey(DEFAULT_DAY_KEY)
@@ -502,6 +575,10 @@ export const App: React.FC = () => {
     setAddedTopics([])
     setRamadanHabits(INITIAL_RAMADAN_HABITS)
     setPagesReadToday(8)
+    setDailyPageGoal(2)
+    setVersesReadToday(10)
+    setHasanat(8400)
+    setCircleFriends(INITIAL_CIRCLE_FRIENDS)
     setAiOpen(false)
     showToast('Demo state reset')
   }
@@ -536,6 +613,11 @@ export const App: React.FC = () => {
           <HomeScreen
             userName={userProfile?.name}
             goals={goals}
+            dailyPageGoal={dailyPageGoal}
+            onChangeDailyPageGoal={setDailyPageGoal}
+            circleFriends={circleFriends}
+            onAddFriend={handleAddCircleFriend}
+            onSendSalam={handleSendSalam}
             onToggleGoal={handleToggleGoal}
             onAddGoal={handleAddQuickGoal}
             onOpenWelcome={() => navigate('welcome')}
@@ -560,7 +642,10 @@ export const App: React.FC = () => {
             onSelectTopic={setActiveTopic}
             addedTopics={addedTopics}
             onAddGoalToDay={handleAddReflectionGoal}
-            pagesReadToday={pagesReadToday}
+            dailyPageGoal={dailyPageGoal}
+            versesReadToday={versesReadToday}
+            hasanat={hasanat}
+            onEarnHasanat={handleEarnHasanat}
           />
         )}
 

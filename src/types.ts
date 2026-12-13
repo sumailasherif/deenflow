@@ -42,6 +42,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
   plan?: AiPlanItem[]
+  notice?: string
   addedToSchedule?: boolean
   isLighterVersion?: boolean
 }
@@ -63,4 +64,14 @@ export interface RamadanHabit {
   title: string
   timeLabel: string
   done: boolean
+}
+
+export interface CircleFriend {
+  id: string
+  name: string
+  initials: string
+  streakDays: number
+  versesToday: number
+  hasanat: number
+  isYou?: boolean
 }

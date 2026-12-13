@@ -1,11 +1,16 @@
 import React, { useState } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus, UserPlus } from 'lucide-react'
 import { DeenflowMark } from '../components/DeenflowLogo'
-import { DailyGoal } from '../types'
+import { CircleFriend, DailyGoal } from '../types'
 
 interface HomeScreenProps {
   userName?: string
   goals: DailyGoal[]
+  dailyPageGoal: number
+  onChangeDailyPageGoal: (pages: number) => void
+  circleFriends: CircleFriend[]
+  onAddFriend: (name: string) => void
+  onSendSalam: (name: string) => void
   onToggleGoal: (id: string) => void
   onAddGoal: (title: string) => void
   onOpenWelcome: () => void
@@ -33,22 +38,39 @@ const FIVE_PRAYERS = [
 
 const PAGE_COMMITMENTS = [1, 2, 4, 10]
 
+function formatHasanat(val: number): string {
+  if (val >= 1000) {
+    return `${(val / 1000).toFixed(1)}k`
+  }
+  return String(val)
+}
+
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   userName,
   goals,
+  dailyPageGoal,
+  onChangeDailyPageGoal,
+  circleFriends,
+  onAddFriend,
+  onSendSalam,
   onToggleGoal,
   onAddGoal,
   onOpenWelcome,
 }) => {
   const [streakDays, setStreakDays] = useState(INITIAL_WEEK_STREAK)
   const [streakPaused, setStreakPaused] = useState(false)
-  const [dailyPages, setDailyPages] = useState(2)
   const [newGoal, setNewGoal] = useState('')
+  const [newFriend, setNewFriend] = useState('')
 
   const doneCount = goals.filter((g) => g.done).length
   const totalCount = goals.length
   const progressPct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
   const activeStreak = 11 + streakDays.filter((d) => d.status === 'done').length - 3
+
+  const rankedCircle = [...circleFriends].sort((a, b) => b.hasanat - a.hasanat)
+  const podiumOrder = [rankedCircle[1], rankedCircle[0], rankedCircle[2]].filter(
+    (item): item is CircleFriend => Boolean(item)
+  )
 
   const cycleDay = (index: number) => {
     setStreakDays((prev) =>
@@ -68,6 +90,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setNewGoal('')
   }
 
+  const handleAddFriendSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = newFriend.trim()
+    if (!trimmed) return
+    onAddFriend(trimmed)
+    setNewFriend('')
+  }
+
   return (
     <div className="screen-scroll">
       <div className="container-xl px-0">
@@ -77,6 +107,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {userName ? `Assalamu alaikum, ${userName}` : 'Assalamu alaikum'}
             </p>
             <h1 className="screen-title">Your day, in flow</h1>
+            <div className="community-pulse">
+              <span className="community-pulse-dot" aria-hidden="true" />
+              <span>1,248 Muslims reading &amp; reflecting now</span>
+            </div>
           </div>
 
           <div className="home-header-actions">
@@ -157,16 +191,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <h2 className="section-title" style={{ fontSize: 15 }}>
                   Daily Qur&apos;an commitment
                 </h2>
-                <span className="section-meta-lime">{dailyPages} {dailyPages === 1 ? 'page' : 'pages'}/day</span>
+                <span className="section-meta-lime">
+                  {dailyPageGoal} {dailyPageGoal === 1 ? 'page' : 'pages'}/day
+                </span>
               </div>
               <div className="commit-grid" role="group" aria-label="Select daily pages">
                 {PAGE_COMMITMENTS.map((num) => (
                   <button
                     key={num}
                     type="button"
-                    className={`commit-tile ${dailyPages === num ? 'selected' : ''}`}
-                    onClick={() => setDailyPages(num)}
-                    aria-pressed={dailyPages === num}
+                    className={`commit-tile ${dailyPageGoal === num ? 'selected' : ''}`}
+                    onClick={() => onChangeDailyPageGoal(num)}
+                    aria-pressed={dailyPageGoal === num}
                   >
                     <strong>{num}</strong>
                     <span>{num === 1 ? 'page' : 'pages'}</span>
@@ -243,6 +279,89 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   “The most beloved deed to Allah is that which is regular and constant, even if it is small.” — Sahih al-Bukhari
                 </p>
               </div>
+
+              {/* Quranly-inspired Friends & Family Accountability Circle */}
+              <section className="circle-card" aria-label="Friends and family circle">
+                <div className="section-row" style={{ marginBottom: 4 }}>
+                  <h2 className="section-title" style={{ fontSize: 16.5 }}>
+                    Friends &amp; Family Circle
+                  </h2>
+                  <span className="section-meta-lime">Weekly Hasanat</span>
+                </div>
+
+                {podiumOrder.length === 3 && (
+                  <div className="podium-grid">
+                    {podiumOrder.map((person, i) => {
+                      const rankLabel = i === 1 ? '1st' : i === 0 ? '2nd' : '3rd'
+                      return (
+                        <div
+                          key={person.id}
+                          className={`podium-slot ${i === 1 ? 'first' : ''}`}
+                        >
+                          <span className="podium-rank">{rankLabel}</span>
+                          <div className="podium-avatar">{person.initials}</div>
+                          <span className="podium-name">
+                            {person.isYou ? 'You' : person.name}
+                          </span>
+                          <span className="podium-hasanat">
+                            {formatHasanat(person.hasanat)} hasanat
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <div className="circle-list">
+                  {rankedCircle.map((person, index) => (
+                    <div
+                      key={person.id}
+                      className={`circle-row ${person.isYou ? 'is-you' : ''}`}
+                    >
+                      <span className="circle-rank-num">{index + 1}</span>
+                      <div className="circle-row-info">
+                        <div className="circle-row-name">
+                          {person.isYou ? `${userName || 'You'} (You)` : person.name}
+                        </div>
+                        <div className="circle-row-sub">
+                          {person.streakDays}d streak · {person.versesToday} verses today
+                        </div>
+                      </div>
+                      <span className="circle-row-score">
+                        {formatHasanat(person.hasanat)}
+                      </span>
+                      {!person.isYou && (
+                        <button
+                          type="button"
+                          className="circle-nudge-btn"
+                          onClick={() => onSendSalam(person.name)}
+                        >
+                          Salam
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <form className="quick-add-row" onSubmit={handleAddFriendSubmit}>
+                  <input
+                    type="text"
+                    className="quick-add-input"
+                    placeholder="Invite a friend or family member…"
+                    value={newFriend}
+                    onChange={(e) => setNewFriend(e.target.value)}
+                    aria-label="Add friend to accountability circle"
+                  />
+                  <button
+                    type="submit"
+                    className="quick-add-btn"
+                    disabled={!newFriend.trim()}
+                  >
+                    <UserPlus size={14} strokeWidth={2.3} />
+                    <span>Invite</span>
+                  </button>
+                </form>
+              </section>
             </section>
           </div>
         </div>
