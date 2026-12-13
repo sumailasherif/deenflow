@@ -26,7 +26,10 @@ function localApiRoutesPlugin(): Plugin {
           return
         }
 
-        const candidateFile = path.resolve(apiRoot, `${routePath}.ts`)
+        const entry = /^google-calendar\/[^/]+$/.test(routePath)
+          ? 'google-calendar/[action]'
+          : routePath
+        const candidateFile = path.resolve(apiRoot, `${entry}.ts`)
         if (!candidateFile.startsWith(apiRoot) || !fs.existsSync(candidateFile)) {
           res.statusCode = 404
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
