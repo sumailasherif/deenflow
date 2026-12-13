@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { BookOpen, Check, ChevronDown, RotateCw } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, Pause, Play, RotateCw } from 'lucide-react'
 
 export interface QuranMushafChapter {
   id: number
@@ -30,10 +30,19 @@ export interface QuranMushafReaderProps {
   focusVerseKey: string
   completedVerseKeys: string[]
   translationVisible: boolean
+  reciters: Array<{ id: string; name: string }>
+  selectedReciterId: string
+  audioState: 'idle' | 'loading' | 'playing' | 'paused'
+  audioVerseKey: string | null
+  audioError: string | null
   onSelectChapter: (chapterId: number) => void
   onMarkVerseRead: (verseKey: string) => void
   onToggleTranslation: () => void
   onRetry: () => void
+  onSelectReciter: (reciterId: string) => void
+  onPlayChapter: () => void
+  onTogglePlayback: () => void
+  onToggleVerseAudio: (verseKey: string) => void
 }
 
 export const QuranMushafReader: React.FC<QuranMushafReaderProps> = ({
@@ -46,10 +55,19 @@ export const QuranMushafReader: React.FC<QuranMushafReaderProps> = ({
   focusVerseKey,
   completedVerseKeys,
   translationVisible,
+  reciters,
+  selectedReciterId,
+  audioState,
+  audioVerseKey,
+  audioError,
   onSelectChapter,
   onMarkVerseRead,
   onToggleTranslation,
   onRetry,
+  onSelectReciter,
+  onPlayChapter,
+  onTogglePlayback,
+  onToggleVerseAudio,
 }) => {
   const selectedChapter = chapters.find((chapter) => chapter.id === selectedChapterId)
   const chapterVerses = verses
@@ -138,6 +156,80 @@ export const QuranMushafReader: React.FC<QuranMushafReaderProps> = ({
               <p>Choose a chapter to begin reading.</p>
             </div>
           )}
+          {selectedChapter && (
+            <div className="mushaf-audio-panel">
+              <div className="mushaf-audio-controls">
+                <div className="mushaf-chapter-picker mushaf-reciter-picker">
+                  <label htmlFor="mushaf-reciter-select">Reciter</label>
+                  <div className="mushaf-select-wrap">
+                    <select
+                      id="mushaf-reciter-select"
+                      value={selectedReciterId}
+                      onChange={(event) => onSelectReciter(event.target.value)}
+                      aria-label="Choose a reciter"
+                      disabled={reciters.length === 0 || audioState === 'loading'}
+                    >
+                      {reciters.length === 0 ? (
+                        <option value="">No reciters available</option>
+                      ) : (
+                        reciters.map((reciter) => (
+                          <option key={reciter.id} value={reciter.id}>
+                            {reciter.name}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="mushaf-play-chapter-btn"
+                  onClick={audioState === 'playing' || audioState === 'paused' ? onTogglePlayback : onPlayChapter}
+                  disabled={audioState === 'loading' || reciters.length === 0 || !selectedChapter}
+                  aria-label={
+                    audioState === 'loading'
+                      ? 'Loading Surah playback'
+                      : audioState === 'playing'
+                        ? 'Pause Surah playback'
+                        : audioState === 'paused'
+                          ? 'Resume Surah playback'
+                          : `Play ${selectedChapter.nameSimple} from beginning`
+                  }
+                  aria-busy={audioState === 'loading'}
+                >
+                  {audioState === 'playing' ? (
+                    <Pause size={17} fill="currentColor" aria-hidden="true" />
+                  ) : (
+                    <Play size={17} fill="currentColor" aria-hidden="true" />
+                  )}
+                  <span>
+                    {audioState === 'loading'
+                      ? 'Starting…'
+                      : audioState === 'playing'
+                        ? 'Pause'
+                        : audioState === 'paused'
+                          ? 'Resume'
+                          : 'Play Surah'}
+                  </span>
+                </button>
+              </div>
+              <p className="mushaf-audio-status" role="status" aria-live="polite">
+                {audioState === 'loading'
+                  ? 'Preparing recitation…'
+                  : audioState === 'playing'
+                    ? `Playing ${selectedChapter.nameSimple}${audioVerseKey ? ` · verse ${audioVerseKey}` : ''}`
+                    : audioState === 'paused'
+                      ? `Paused${audioVerseKey ? ` · verse ${audioVerseKey}` : ''}`
+                      : 'Choose a reciter, then listen at your own pace.'}
+              </p>
+              {audioError && (
+                <p className="mushaf-audio-error" role="alert">
+                  {audioError}
+                </p>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <div className="mushaf-state-card" role="status">
@@ -205,6 +297,33 @@ export const QuranMushafReader: React.FC<QuranMushafReaderProps> = ({
                     </div>
                   )}
                   <div className="mushaf-verse-actions">
+                    <button
+                      type="button"
+                      className={`mushaf-verse-audio-btn ${audioVerseKey === verse.verseKey && audioState === 'playing' ? 'is-playing' : ''}`}
+                      onClick={() => onToggleVerseAudio(verse.verseKey)}
+                      disabled={audioState === 'loading' || reciters.length === 0}
+                      aria-label={
+                        audioVerseKey === verse.verseKey && audioState === 'playing'
+                          ? `Pause recitation of verse ${verse.verseKey}`
+                          : audioVerseKey === verse.verseKey && audioState === 'paused'
+                            ? `Resume recitation of verse ${verse.verseKey}`
+                            : `Play verse ${verse.verseKey}`
+                      }
+                      aria-pressed={audioVerseKey === verse.verseKey && audioState === 'playing'}
+                    >
+                      {audioVerseKey === verse.verseKey && audioState === 'playing' ? (
+                        <Pause size={14} fill="currentColor" aria-hidden="true" />
+                      ) : (
+                        <Play size={14} fill="currentColor" aria-hidden="true" />
+                      )}
+                      <span>
+                        {audioVerseKey === verse.verseKey && audioState === 'playing'
+                          ? 'Pause recitation'
+                          : audioVerseKey === verse.verseKey && audioState === 'paused'
+                            ? 'Resume recitation'
+                            : 'Listen'}
+                      </span>
+                    </button>
                     <button
                       type="button"
                       className="mushaf-read-btn"

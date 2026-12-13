@@ -185,6 +185,72 @@
   background: linear-gradient(110deg, rgba(37, 105, 72, 0.2), rgba(36, 77, 56, 0.09));
 }
 
+.mushaf-audio-panel {
+  margin: 0 0 16px;
+  padding: 13px;
+  border: 1px solid rgba(103, 164, 123, 0.19);
+  border-radius: 15px;
+  background: rgba(23, 76, 52, 0.12);
+}
+
+.mushaf-audio-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.mushaf-reciter-picker {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.mushaf-play-chapter-btn {
+  min-height: 48px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid rgba(154, 201, 116, 0.46);
+  border-radius: 13px;
+  color: #09261a;
+  background: #b5d681;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.mushaf-play-chapter-btn:hover:not(:disabled) {
+  background: #c5e294;
+}
+
+.mushaf-play-chapter-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.mushaf-play-chapter-btn:disabled,
+.mushaf-verse-audio-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.mushaf-audio-status {
+  margin: 9px 2px 0;
+  color: var(--mushaf-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.mushaf-audio-error {
+  margin: 8px 2px 0;
+  color: #f1a39a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .mushaf-chapter-number {
   width: 42px;
   height: 42px;
@@ -315,11 +381,14 @@
 
 .mushaf-verse-actions {
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 12px;
 }
 
 .mushaf-read-btn,
-.mushaf-retry-btn {
+.mushaf-retry-btn,
+.mushaf-verse-audio-btn {
   min-height: 38px;
   display: inline-flex;
   align-items: center;
@@ -335,6 +404,19 @@
   font-weight: 700;
   cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.mushaf-verse-audio-btn {
+  border-color: rgba(114, 180, 134, 0.24);
+  color: #c7dfce;
+  background: rgba(35, 110, 72, 0.1);
+}
+
+.mushaf-verse-audio-btn:hover:not(:disabled),
+.mushaf-verse-audio-btn.is-playing {
+  border-color: rgba(143, 207, 159, 0.54);
+  color: #e0f2e4;
+  background: rgba(43, 132, 84, 0.25);
 }
 
 .mushaf-read-btn:hover:not(:disabled),
@@ -479,6 +561,15 @@
 
   .mushaf-chapter-arabic {
     font-size: 20px;
+  }
+
+  .mushaf-audio-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .mushaf-play-chapter-btn {
+    width: 100%;
   }
 }
 

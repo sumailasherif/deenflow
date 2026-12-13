@@ -223,6 +223,10 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const [audioLoading, setAudioLoading] = useState<boolean>(false)
   const [audioError, setAudioError] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const readerAudioRef = useRef<HTMLAudioElement | null>(null)
+  const [readerAudioState, setReaderAudioState] = useState<'idle' | 'loading' | 'playing' | 'paused'>('idle')
+  const [readerAudioVerseKey, setReaderAudioVerseKey] = useState<string | null>(null)
+  const [readerAudioError, setReaderAudioError] = useState<string | null>(null)
   const [activeLevelId, setActiveLevelId] = useState<string>('lvl1')
   const [timerSeconds, setTimerSeconds] = useState<number>(READING_LEVELS[0].minutes * 60)
   const [timerRunning, setTimerRunning] = useState<boolean>(false)
@@ -473,7 +477,111 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const activeReciter =
     QURAN_RECITERS.find((r) => r.id === reciterId) ?? QURAN_RECITERS[0]
 
+  const stopReaderAudio = () => {
+    const audio = readerAudioRef.current
+    if (audio) {
+      audio.onplaying = null
+      audio.onpause = null
+      audio.onended = null
+      audio.onerror = null
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+      readerAudioRef.current = null
+    }
+    setReaderAudioState('idle')
+    setReaderAudioVerseKey(null)
+    setReaderAudioError(null)
+  }
+
+  const playReaderVerse = (verseKey: string) => {
+    const currentAudio = readerAudioRef.current
+    if (currentAudio) {
+      currentAudio.onplaying = null
+      currentAudio.onpause = null
+      currentAudio.onended = null
+      currentAudio.onerror = null
+      currentAudio.pause()
+    }
+
+    const audio = new Audio(buildEveryAyahUrl(activeReciter.folder, verseKey))
+    readerAudioRef.current = audio
+    setReaderAudioVerseKey(verseKey)
+    setReaderAudioState('loading')
+    setReaderAudioError(null)
+
+    audio.onplaying = () => {
+      if (readerAudioRef.current === audio) setReaderAudioState('playing')
+    }
+    audio.onpause = () => {
+      if (readerAudioRef.current === audio && !audio.ended) setReaderAudioState('paused')
+    }
+    audio.onended = () => {
+      if (readerAudioRef.current !== audio) return
+      const currentIndex = chapterVerses.findIndex((verse) => verse.verseKey === verseKey)
+      const nextVerse = chapterVerses[currentIndex + 1]
+      if (nextVerse) {
+        playReaderVerse(nextVerse.verseKey)
+      } else {
+        readerAudioRef.current = null
+        setReaderAudioState('idle')
+        setReaderAudioVerseKey(null)
+      }
+    }
+    audio.onerror = () => {
+      if (readerAudioRef.current !== audio) return
+      readerAudioRef.current = null
+      setReaderAudioState('idle')
+      setReaderAudioVerseKey(null)
+      setReaderAudioError(`Could not stream ${activeReciter.shortName} right now.`)
+    }
+
+    audio.play().catch(() => {
+      if (readerAudioRef.current !== audio) return
+      readerAudioRef.current = null
+      setReaderAudioState('idle')
+      setReaderAudioVerseKey(null)
+      setReaderAudioError('Audio could not start. Tap play again to retry.')
+    })
+  }
+
+  const toggleReaderPlayback = () => {
+    const audio = readerAudioRef.current
+    if (!audio) return
+    if (readerAudioState === 'playing') {
+      audio.pause()
+      setReaderAudioState('paused')
+      return
+    }
+    if (readerAudioState === 'paused') {
+      audio.play().catch(() => {
+        setReaderAudioError('Audio could not resume. Tap play again to retry.')
+      })
+      return
+    }
+    if (readerAudioState === 'loading') stopReaderAudio()
+  }
+
+  const handleToggleReaderVerseAudio = (verseKey: string) => {
+    if (readerAudioVerseKey === verseKey && readerAudioState !== 'idle') {
+      toggleReaderPlayback()
+      return
+    }
+    playReaderVerse(verseKey)
+  }
+
+  const handlePlayReaderChapter = () => {
+    if (chapterVerses.length > 0) playReaderVerse(chapterVerses[0].verseKey)
+  }
+
+  const handleReaderReciterChange = (nextId: string) => {
+    stopReaderAudio()
+    handleReciterChange(nextId)
+  }
+
   const openMushaf = () => {
+    stopAudio()
+    stopReaderAudio()
     const resumeKey = lastReadVerseKey || '2:1'
     const chapterId = Number(resumeKey.split(':')[0])
     setSelectedChapterId(chapterId >= 1 && chapterId <= 114 ? chapterId : 2)
@@ -482,6 +590,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   }
 
   const handleSelectReaderChapter = (chapterId: number) => {
+    stopReaderAudio()
     setSelectedChapterId(chapterId)
     setReaderFocusVerseKey(`${chapterId}:1`)
   }
@@ -520,8 +629,31 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   }, [current.topic, reciterId])
 
   useEffect(() => {
+    if (activeView === 'mushaf') return
+    const audio = readerAudioRef.current
+    if (audio) {
+      audio.onplaying = null
+      audio.onpause = null
+      audio.onended = null
+      audio.onerror = null
+      audio.pause()
+      readerAudioRef.current = null
+    }
+    setReaderAudioState('idle')
+    setReaderAudioVerseKey(null)
+  }, [activeView])
+
+  useEffect(() => {
     return () => {
       stopAudio()
+      const readerAudio = readerAudioRef.current
+      if (readerAudio) {
+        readerAudio.onplaying = null
+        readerAudio.onpause = null
+        readerAudio.onended = null
+        readerAudio.onerror = null
+        readerAudio.pause()
+      }
     }
   }, [])
 
@@ -709,10 +841,19 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             focusVerseKey={readerFocusVerseKey}
             completedVerseKeys={completedVerseKeys}
             translationVisible={translationVisible}
+            reciters={QURAN_RECITERS.map(({ id, name }) => ({ id, name }))}
+            selectedReciterId={reciterId}
+            audioState={readerAudioState}
+            audioVerseKey={readerAudioVerseKey}
+            audioError={readerAudioError}
             onSelectChapter={handleSelectReaderChapter}
             onMarkVerseRead={handleMarkReaderVerse}
             onToggleTranslation={() => setTranslationVisible((visible) => !visible)}
             onRetry={handleReaderRetry}
+            onSelectReciter={handleReaderReciterChange}
+            onPlayChapter={handlePlayReaderChapter}
+            onTogglePlayback={toggleReaderPlayback}
+            onToggleVerseAudio={handleToggleReaderVerseAudio}
           />
         ) : (
           <>
