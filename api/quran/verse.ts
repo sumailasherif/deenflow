@@ -6,8 +6,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http'
-import { fetchQuranVerse } from '../_lib/quranFoundation'
+} from '../_lib/http.js'
+import { fetchQuranVerse } from '../_lib/quranFoundation.js'
 
 const VERSE_KEY_RE = /^([1-9]|[1-9]\d|10\d|11[0-4]):([1-9]\d{0,2})$/
 const TRANSLATION_ID_RE = /^\d{1,4}$/
