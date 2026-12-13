@@ -23,7 +23,7 @@ import {
   QuranIcon,
   VersesStackIcon,
 } from '../components/DeenflowIcons'
-import { QuranStatsPanel } from '../components/QuranStatsPanel'
+import { QuranProgressPanel } from '../components/QuranProgressPanel'
 import {
   fetchLiveQuranVerse,
   fetchQafPassageContext,
@@ -35,6 +35,7 @@ import {
   TOPIC_QAF_QUERIES,
   TOPIC_VERSE_KEYS,
 } from '../lib/backendApi'
+import { QuranStatsSummary } from '../lib/quranProgress'
 import { QuranReflection, ReflectionTopic } from '../types'
 
 interface ReflectScreenProps {
@@ -49,6 +50,11 @@ interface ReflectScreenProps {
   onLogPage: () => void
   versesReadToday: number
   hasanat: number
+  stats: QuranStatsSummary
+  dailyVerseGoal: number
+  lastReadReference: string
+  onCompleteVerse: (reference: string) => void
+  onRecordReadingTime: (seconds: number) => void
   onEarnHasanat: (amount: number, versesDelta?: number, label?: string) => void
 }
 
@@ -163,6 +169,11 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   onLogPage,
   versesReadToday,
   hasanat,
+  stats,
+  dailyVerseGoal,
+  lastReadReference,
+  onCompleteVerse,
+  onRecordReadingTime,
   onEarnHasanat,
 }) => {
   const [activeView, setActiveView] = useState<'read' | 'stats'>('read')
@@ -214,18 +225,19 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
   const activeLevel =
     READING_LEVELS.find((l) => l.id === activeLevelId) ?? READING_LEVELS[0]
-  const dailyVerseTarget = Math.max(5, dailyPageGoal * 10)
+  const dailyVerseTarget = dailyVerseGoal
   const dailyVersePct = Math.min(100, Math.round((versesReadToday / dailyVerseTarget) * 100))
 
   useEffect(() => {
     if (!timerRunning) return
     const id = window.setInterval(() => {
+      onRecordReadingTime(1)
       setTimerSeconds((prev) => {
         if (prev <= 1) {
           setTimerRunning(false)
           onEarnHasanat(
             activeLevel.reward,
-            3,
+            0,
             `${activeLevel.label} complete · +${activeLevel.reward} hasanat`
           )
           return activeLevel.minutes * 60
@@ -234,7 +246,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
       })
     }, 1000)
     return () => window.clearInterval(id)
-  }, [timerRunning, activeLevel, onEarnHasanat])
+  }, [timerRunning, activeLevel, onEarnHasanat, onRecordReadingTime])
 
   const selectLevel = (levelId: string) => {
     const next = READING_LEVELS.find((l) => l.id === levelId) ?? READING_LEVELS[0]
@@ -523,40 +535,17 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
         {activeView === 'stats' ? (
           <div className="row g-4 align-items-start mb-4">
             <div className="col-12 col-lg-5">
-              <QuranStatsPanel
-                goalSubtitle={current.reference}
-                ctaLabel="Back to Mushaf (+420 hasanat)"
-                onCtaClick={() => {
-                  onEarnHasanat(420, 1, 'Verse read · +420 hasanat')
-                  setActiveView('read')
-                }}
-                hasanatToday={hasanat}
-                versesToday={versesReadToday}
-                pagesToday={pagesReadToday}
+              <QuranProgressPanel
+                goalSubtitle={`Read ${dailyVerseGoal} verses each day`}
+                ctaLabel="Start reading"
+                onCtaClick={() => setActiveView('read')}
+                stats={stats}
+                dailyVerseGoal={dailyVerseGoal}
+                khatmPagesRead={khatmPagesRead}
+                lastReadLabel={lastReadReference || 'Not started yet'}
               />
             </div>
             <div className="col-12 col-lg-7">
-              <div className="reading-hud-pill" aria-label="Reading summary">
-                <div className="reading-hud-cell">
-                  <div className="reading-hud-val" style={{ color: '#FF9C90' }}>
-                    {formatHasanatCount(hasanat)}
-                  </div>
-                  <div className="reading-hud-lbl">Hasanat</div>
-                </div>
-                <div className="reading-hud-cell">
-                  <div className="reading-hud-val" style={{ color: 'var(--accent-lime)' }}>
-                    {versesReadToday} / {dailyVerseTarget}
-                  </div>
-                  <div className="reading-hud-lbl">Verses today</div>
-                </div>
-                <div className="reading-hud-cell">
-                  <div className="reading-hud-val" style={{ color: 'var(--accent-mint)' }}>
-                    {formatTimer(timerSeconds)}
-                  </div>
-                  <div className="reading-hud-lbl">Focus timer</div>
-                </div>
-              </div>
-
               <section className="reading-level-card" aria-label="Reading levels">
                 <div className="reading-level-top">
                   <div className="level-pills" role="group" aria-label="Choose reading level">
@@ -797,7 +786,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                   type="button"
                   className="quranly-done-btn"
                   onClick={() => {
-                    onEarnHasanat(420, 1, 'Ayah completed · +420 hasanat')
+                    onCompleteVerse(current.reference)
                     stepTopic(1)
                   }}
                 >
@@ -906,7 +895,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                   className="btn-lime-full"
                   style={{ height: 46, flex: 1 }}
                   onClick={() => {
-                    onEarnHasanat(420, 1, 'Ayah reflected · +420 hasanat')
+                    onCompleteVerse(current.reference)
                     if (!isAdded) {
                       onAddGoalToDay(current)
                     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthUserProfile } from './components/AuthModal'
 import { FloatingAiAgent } from './components/FloatingAiAgent'
 import { ResponsiveNav } from './components/ResponsiveNav'
@@ -15,6 +15,13 @@ import {
 import { useDeviceNav } from './hooks/useDeviceNav'
 import { useTheme } from './hooks/useTheme'
 import { requestAiPlan } from './lib/backendApi'
+import {
+  addQuranActivity,
+  mergeQuranPages,
+  QuranActivityByDate,
+  readQuranActivity,
+  summarizeQuranActivity,
+} from './lib/quranProgress'
 import {
   completeGoogleCalendarConnection,
   disconnectGoogleCalendar,
@@ -172,8 +179,10 @@ function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
 
 const KHATM_PAGES_STORAGE_KEY = 'deenflow.quran.khatmPages.v1'
 const TODAY_PAGES_STORAGE_KEY = 'deenflow.quran.todayPages.v1'
+const LAST_READ_REFERENCE_STORAGE_KEY = 'deenflow.quran.lastReadReference.v1'
 const RAMADAN_HABITS_STORAGE_KEY = 'deenflow.ramadan.habits.v1'
 const SCHEDULE_STATE_STORAGE_KEY = 'deenflow.schedule.state.v1'
+const DAILY_QURAN_VERSE_GOAL = 5
 
 interface StoredScheduleState {
   id: string
@@ -360,13 +369,20 @@ export const App: React.FC = () => {
   const [activeTopic, setActiveTopic] = useState<ReflectionTopic>('Patience')
   const [addedTopics, setAddedTopics] = useState<ReflectionTopic[]>([])
   const [ramadanHabits, setRamadanHabits] = useState<RamadanHabit[]>(readRamadanHabits)
-  const [pagesReadToday, setPagesReadToday] = useState<number>(readTodayPageCount)
+  const [quranActivityByDate, setQuranActivityByDate] = useState<QuranActivityByDate>(() =>
+    readQuranActivity(getLocalDateKey(), readTodayPageCount())
+  )
+  const [lastReadReference, setLastReadReference] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(LAST_READ_REFERENCE_STORAGE_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [khatmPagesRead, setKhatmPagesRead] = useState<number>(() =>
     readStoredPageCount(KHATM_PAGES_STORAGE_KEY)
   )
   const [dailyPageGoal, setDailyPageGoal] = useState<number>(2)
-  const [versesReadToday, setVersesReadToday] = useState<number>(10)
-  const [hasanat, setHasanat] = useState<number>(8400)
   const [circleFriends, setCircleFriends] = useState<CircleFriend[]>(INITIAL_CIRCLE_FRIENDS)
   const [aiLoading, setAiLoading] = useState<boolean>(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -377,12 +393,21 @@ export const App: React.FC = () => {
   const [googleCalendarSetupMessage, setGoogleCalendarSetupMessage] = useState<string | null>(null)
   const [googleCalendarSyncing, setGoogleCalendarSyncing] = useState(false)
 
-  const showToast = (msg: string) => {
+  const todayKey = getLocalDateKey()
+  const quranStats = useMemo(
+    () => summarizeQuranActivity(quranActivityByDate, todayKey),
+    [quranActivityByDate, todayKey]
+  )
+  const pagesReadToday = quranStats.today.pages
+  const versesReadToday = quranStats.today.verses
+  const hasanat = quranStats.today.hasanat
+
+  const showToast = useCallback((msg: string) => {
     setToast(msg)
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr))
     }, 2400)
-  }
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -521,15 +546,17 @@ export const App: React.FC = () => {
   useEffect(() => {
     try {
       window.localStorage.setItem(KHATM_PAGES_STORAGE_KEY, String(khatmPagesRead))
+      window.localStorage.setItem('deenflow.quran.activity.v1', JSON.stringify(quranActivityByDate))
       window.localStorage.setItem(
         TODAY_PAGES_STORAGE_KEY,
         JSON.stringify({ date: getLocalDateKey(), pages: pagesReadToday })
       )
+      window.localStorage.setItem(LAST_READ_REFERENCE_STORAGE_KEY, lastReadReference)
       window.localStorage.setItem(RAMADAN_HABITS_STORAGE_KEY, JSON.stringify(ramadanHabits))
     } catch {
       // Keep the current session usable if browser storage is unavailable.
     }
-  }, [khatmPagesRead, pagesReadToday, ramadanHabits])
+  }, [khatmPagesRead, lastReadReference, pagesReadToday, quranActivityByDate, ramadanHabits])
 
   useEffect(() => {
     try {
@@ -574,7 +601,9 @@ export const App: React.FC = () => {
       setGoals(ws.goals)
       setActivityDates(ws.activityDates)
       setScheduleBlocks(applyStoredScheduleState(ws.scheduleBlocks))
-      setPagesReadToday(ws.pagesReadToday)
+      setQuranActivityByDate((prev) =>
+        mergeQuranPages(prev, getLocalDateKey(), ws.pagesReadToday)
+      )
       if (ws.ramadanHabits) {
         setRamadanHabits(ws.ramadanHabits)
       }
@@ -631,7 +660,6 @@ export const App: React.FC = () => {
     setGoals(INITIAL_GOALS)
     setScheduleBlocks(INITIAL_SCHEDULE)
     setRamadanHabits(INITIAL_RAMADAN_HABITS)
-    setPagesReadToday(0)
     navigate('welcome')
     showToast('Signed out')
   }
@@ -683,16 +711,16 @@ export const App: React.FC = () => {
   }
 
   const handleLogRamadanPage = () => {
-    setPagesReadToday((prev) => {
-      const next = prev + 1
-      const userId = userProfile?.id
-      if (userId) {
-        void syncRamadanLogInDb(userId, next, ramadanHabits).then(
-          async () => setActivityDates(await fetchUserActivityDates(userId))
-        )
-      }
-      return next
-    })
+    const next = pagesReadToday + 1
+    setQuranActivityByDate((prev) =>
+      addQuranActivity(prev, getLocalDateKey(), { pages: 1 })
+    )
+    const userId = userProfile?.id
+    if (userId) {
+      void syncRamadanLogInDb(userId, next, ramadanHabits).then(
+        async () => setActivityDates(await fetchUserActivityDates(userId))
+      )
+    }
     setKhatmPagesRead((prev) => prev + 1)
     showToast('Page added to Qur’an khatm progress')
   }
@@ -1174,27 +1202,29 @@ export const App: React.FC = () => {
     )
   }
 
-  const handleEarnHasanat = (amount: number, versesDelta = 1, label?: string) => {
-    setHasanat((prev) => {
-      const nextHasanat = prev + amount
-      setCircleFriends((friends) =>
-        friends.map((f) =>
-          f.isYou
-            ? {
-                ...f,
-                hasanat: nextHasanat,
-                versesToday: f.versesToday + versesDelta,
-              }
-            : f
-        )
-      )
-      return nextHasanat
-    })
-    if (versesDelta > 0) {
-      setVersesReadToday((prev) => prev + versesDelta)
-    }
+  const handleEarnHasanat = useCallback((amount: number, versesDelta = 0, label?: string) => {
+    setQuranActivityByDate((prev) =>
+      addQuranActivity(prev, getLocalDateKey(), {
+        hasanat: amount,
+        verses: versesDelta,
+      })
+    )
     showToast(label ?? `+${amount.toLocaleString()} hasanat logged`)
-  }
+  }, [showToast])
+
+  const handleRecordReadingTime = useCallback((seconds: number) => {
+    setQuranActivityByDate((prev) =>
+      addQuranActivity(prev, getLocalDateKey(), { seconds })
+    )
+  }, [])
+
+  const handleCompleteVerse = useCallback((reference: string) => {
+    setQuranActivityByDate((prev) =>
+      addQuranActivity(prev, getLocalDateKey(), { hasanat: 420, verses: 1 })
+    )
+    setLastReadReference(reference)
+    showToast('Verse recorded · +420 hasanat')
+  }, [showToast])
 
   const handleAddCircleFriend = (friendName: string) => {
     const trimmed = friendName.trim()
@@ -1231,10 +1261,10 @@ export const App: React.FC = () => {
     setActiveTopic('Patience')
     setAddedTopics([])
     setRamadanHabits(INITIAL_RAMADAN_HABITS)
-    setPagesReadToday(0)
+    setQuranActivityByDate({})
+    setKhatmPagesRead(0)
+    setLastReadReference('')
     setDailyPageGoal(2)
-    setVersesReadToday(10)
-    setHasanat(8400)
     setCircleFriends(INITIAL_CIRCLE_FRIENDS)
     setAiOpen(false)
     showToast('Demo state reset')
@@ -1329,6 +1359,11 @@ export const App: React.FC = () => {
             khatmPagesRead={khatmPagesRead}
             versesReadToday={versesReadToday}
             hasanat={hasanat}
+            stats={quranStats}
+            dailyVerseGoal={DAILY_QURAN_VERSE_GOAL}
+            lastReadReference={lastReadReference}
+            onCompleteVerse={handleCompleteVerse}
+            onRecordReadingTime={handleRecordReadingTime}
             onEarnHasanat={handleEarnHasanat}
           />
         )}
