@@ -99,6 +99,306 @@ export async function fetchLiveQuranVerse(verseKey: string): Promise<LiveQuranVe
   }
 }
 
+export interface QafPageRef {
+  vol?: string
+  page?: string | number
+}
+
+export interface QafBookInfo {
+  id?: string
+  title?: string
+  titleArabic?: string
+}
+
+export interface QafAuthorInfo {
+  id?: string
+  name?: string
+  nameArabic?: string
+}
+
+export interface QafPassage {
+  id: string
+  title?: string
+  text: string
+  url?: string
+  turathUrl?: string
+  pages: QafPageRef[]
+  book?: QafBookInfo
+  author?: QafAuthorInfo
+  sequenceNumber?: number
+}
+
+export type QafErrorCode = 'unconfigured' | 'rate_limited' | 'bad_request' | 'not_found' | 'error'
+
+export type QafSearchOutcome =
+  | { ok: true; results: QafPassage[] }
+  | { ok: false; status: number; code: QafErrorCode; error: string }
+
+export type QafPassageContextOutcome =
+  | { ok: true; passage: QafPassage; before: QafPassage[]; after: QafPassage[] }
+  | { ok: false; status: number; code: QafErrorCode; error: string }
+
+export const TOPIC_QAF_QUERIES: Record<ReflectionTopic, { label: string; query: string }> = {
+  Discipline: {
+    label: 'Tafsir on Surah Al-Inshirah 94:7–8',
+    query: 'فإذا فرغت فانصب وإلى ربك فارغب',
+  },
+  Patience: {
+    label: 'Tafsir on Surah Al-Baqarah 2:153',
+    query: 'استعينوا بالصبر والصلاة إن الله مع الصابرين',
+  },
+  Gratitude: {
+    label: 'Tafsir on Surah Ibrahim 14:7',
+    query: 'لئن شكرتم لأزيدنكم',
+  },
+  Time: {
+    label: 'Tafsir on Surah Al-Asr 103:1–3',
+    query: 'والعصر إن الإنسان لفي خسر',
+  },
+}
+
+function safeHttpsUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return undefined
+}
+
+function normalizeQafPassage(raw: unknown, fallbackIndex = 0): QafPassage | null {
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+
+  const text = typeof obj.text === 'string' ? obj.text.trim() : ''
+  const id =
+    typeof obj.id === 'string' && obj.id.trim()
+      ? obj.id.trim()
+      : typeof obj.id === 'number'
+        ? String(obj.id)
+        : `qaf-${fallbackIndex}`
+
+  if (!text) return null
+
+  const rawPages = Array.isArray(obj.pages) ? obj.pages : []
+  const pages: QafPageRef[] = rawPages
+    .map((p): QafPageRef | null => {
+      if (!p || typeof p !== 'object') return null
+      const pageObj = p as Record<string, unknown>
+      const volRaw = pageObj.vol ?? pageObj.volume
+      const pageRaw = pageObj.page ?? pageObj.number
+      const vol =
+        typeof volRaw === 'string' && volRaw.trim()
+          ? volRaw.trim()
+          : typeof volRaw === 'number'
+            ? String(volRaw)
+            : undefined
+      const page =
+        typeof pageRaw === 'number' || (typeof pageRaw === 'string' && pageRaw.trim())
+          ? pageRaw
+          : undefined
+      if (vol === undefined && page === undefined) return null
+      return { vol, page }
+    })
+    .filter((p): p is QafPageRef => p !== null)
+
+  let book: QafBookInfo | undefined
+  if (obj.book && typeof obj.book === 'object') {
+    const b = obj.book as Record<string, unknown>
+    book = {
+      id: typeof b.id === 'string' || typeof b.id === 'number' ? String(b.id) : undefined,
+      title: typeof b.title === 'string' ? b.title.trim() : undefined,
+      titleArabic: typeof b.titleArabic === 'string' ? b.titleArabic.trim() : undefined,
+    }
+  }
+
+  let author: QafAuthorInfo | undefined
+  if (obj.author && typeof obj.author === 'object') {
+    const a = obj.author as Record<string, unknown>
+    author = {
+      id: typeof a.id === 'string' || typeof a.id === 'number' ? String(a.id) : undefined,
+      name: typeof a.name === 'string' ? a.name.trim() : undefined,
+      nameArabic: typeof a.nameArabic === 'string' ? a.nameArabic.trim() : undefined,
+    }
+  }
+
+  return {
+    id,
+    title: typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : undefined,
+    text,
+    url: safeHttpsUrl(obj.url),
+    turathUrl: safeHttpsUrl(obj.turathUrl),
+    pages,
+    book,
+    author,
+    sequenceNumber: typeof obj.sequenceNumber === 'number' ? obj.sequenceNumber : undefined,
+  }
+}
+
+function classifyQafError(
+  status: number,
+  configured: boolean | undefined,
+  fallbackMessage?: string
+): { code: QafErrorCode; error: string } {
+  if (status === 503 || configured === false) {
+    return {
+      code: 'unconfigured',
+      error:
+        fallbackMessage ||
+        'Qaf classical library search is not configured yet. Add QAF_API_KEY in your server environment to enable it.',
+    }
+  }
+  if (status === 429) {
+    return {
+      code: 'rate_limited',
+      error:
+        fallbackMessage ||
+        'Too many Qaf library requests right now. Please wait a moment and try again.',
+    }
+  }
+  if (status === 400) {
+    return {
+      code: 'bad_request',
+      error: fallbackMessage || 'Please enter a valid search query.',
+    }
+  }
+  if (status === 404) {
+    return {
+      code: 'not_found',
+      error: fallbackMessage || 'That passage could not be found in the Qaf library.',
+    }
+  }
+  return {
+    code: 'error',
+    error: fallbackMessage || 'Could not reach the Qaf library right now. Please try again.',
+  }
+}
+
+export async function searchQafPassages(query: string, limit = 5): Promise<QafSearchOutcome> {
+  const trimmed = query.trim()
+  if (!trimmed) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'bad_request',
+      error: 'Enter a topic, verse phrase, or Arabic keyword to search Qaf.',
+    }
+  }
+
+  try {
+    const response = await fetch('/api/qaf/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: trimmed, limit }),
+    })
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      ok?: boolean
+      configured?: boolean
+      error?: string
+      data?: { results?: unknown[]; passages?: unknown[] } | unknown[]
+    }
+
+    if (!response.ok || payload.ok === false) {
+      const classified = classifyQafError(response.status, payload.configured, payload.error)
+      return {
+        ok: false,
+        status: response.status,
+        ...classified,
+      }
+    }
+
+    const rawList = Array.isArray(payload.data)
+      ? payload.data
+      : Array.isArray(payload.data?.results)
+        ? payload.data.results
+        : Array.isArray(payload.data?.passages)
+          ? payload.data.passages
+          : []
+
+    const results = rawList
+      .map((item, idx) => normalizeQafPassage(item, idx))
+      .filter((item): item is QafPassage => item !== null)
+
+    return { ok: true, results }
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      code: 'error',
+      error: 'Network error while reaching Qaf library search. Please try again.',
+    }
+  }
+}
+
+export async function fetchQafPassageContext(
+  passageId: string,
+  radius = 1
+): Promise<QafPassageContextOutcome> {
+  const trimmedId = passageId.trim()
+  if (!trimmedId) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'bad_request',
+      error: 'Missing passage identifier.',
+    }
+  }
+
+  try {
+    const response = await fetch(
+      `/api/qaf/search?passageId=${encodeURIComponent(trimmedId)}&radius=${encodeURIComponent(String(radius))}`
+    )
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      ok?: boolean
+      configured?: boolean
+      error?: string
+      data?: Record<string, unknown>
+    }
+
+    if (!response.ok || payload.ok === false) {
+      const classified = classifyQafError(response.status, payload.configured, payload.error)
+      return {
+        ok: false,
+        status: response.status,
+        ...classified,
+      }
+    }
+
+    const dataObj = payload.data && typeof payload.data === 'object' ? payload.data : {}
+    const centerRaw =
+      dataObj.passage && typeof dataObj.passage === 'object' ? dataObj.passage : dataObj
+    const passage = normalizeQafPassage(centerRaw, 0)
+
+    if (!passage) {
+      return {
+        ok: false,
+        status: 502,
+        code: 'error',
+        error: 'Received an unexpected passage format from Qaf.',
+      }
+    }
+
+    const rawBefore = Array.isArray(dataObj.before) ? dataObj.before : []
+    const rawAfter = Array.isArray(dataObj.after) ? dataObj.after : []
+
+    const before = rawBefore
+      .map((item, idx) => normalizeQafPassage(item, idx))
+      .filter((item): item is QafPassage => item !== null)
+    const after = rawAfter
+      .map((item, idx) => normalizeQafPassage(item, idx))
+      .filter((item): item is QafPassage => item !== null)
+
+    return { ok: true, passage, before, after }
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      code: 'error',
+      error: 'Network error while loading surrounding context. Please try again.',
+    }
+  }
+}
+
 export async function sendDeenFlowTransactionalEmail(payload: {
   template: 'welcome' | 'daily_plan_summary' | 'reflection_note'
   userName?: string
