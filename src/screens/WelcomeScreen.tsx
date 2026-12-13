@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Moon, RotateCcw, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { AuthModal, AuthUserProfile } from '../components/AuthModal'
 import type { AppTheme } from '../hooks/useTheme'
 import {
@@ -143,23 +143,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       )}
 
       <div className={`welcome-screen container-md ${welcomeVisible ? 'welcome-revealed' : 'welcome-hidden'}`}>
-        <div className="welcome-top-bar" style={{ gap: 8 }}>
+        <div className="welcome-top-bar">
           <button
             type="button"
-            className="play-intro-btn"
+            className="theme-toggle-btn"
             onClick={onToggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
           >
-            {theme === 'light' ? <Moon size={13} strokeWidth={2.2} /> : <Sun size={13} strokeWidth={2.2} />}
+            {theme === 'light' ? <Moon size={14} strokeWidth={2.2} /> : <Sun size={14} strokeWidth={2.2} />}
             <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
-          </button>
-          <button
-            type="button"
-            className="play-intro-btn"
-            onClick={startIntroSequence}
-          >
-            <RotateCcw size={13} strokeWidth={2.2} />
-            <span>Play intro</span>
           </button>
         </div>
 
