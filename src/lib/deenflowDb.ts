@@ -159,6 +159,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
       title: b.title,
       subtitle: b.subtitle ?? '',
       category: b.category as ScheduleBlock['category'],
+      status: 'planned',
     }))
   } else {
     const { data: seededBlocks } = await supabase
@@ -184,6 +185,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
         title: b.title,
         subtitle: b.subtitle ?? '',
         category: b.category as ScheduleBlock['category'],
+        status: 'planned',
       })) ?? INITIAL_SCHEDULE
   }
 
@@ -293,7 +295,22 @@ export async function insertScheduleBlocksInDb(
     title: b.title,
     subtitle: b.subtitle ?? '',
     category: b.category as ScheduleBlock['category'],
+    status: 'planned',
   }))
+}
+
+export async function updateScheduleBlockTimeInDb(
+  blockId: string,
+  time: string
+): Promise<boolean> {
+  if (!supabase) return false
+  const numericId = Number(blockId)
+  if (!Number.isInteger(numericId) || numericId <= 0) return false
+  const { error } = await supabase
+    .from('schedule_blocks')
+    .update({ start_time: time })
+    .eq('id', numericId)
+  return !error
 }
 
 export async function syncRamadanLogInDb(

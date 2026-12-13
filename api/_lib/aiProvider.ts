@@ -11,7 +11,7 @@ export interface AiPlanContext {
   userName?: string
   focusAreas?: string[]
   goals?: Array<{ title: string; timeLabel?: string; done?: boolean }>
-  schedule?: Array<{ time: string; title: string; category?: string }>
+  schedule?: Array<{ time: string; title: string; category?: string; status?: string }>
   previousPlan?: AiPlanItemPayload[]
 }
 
@@ -378,6 +378,7 @@ export async function generateAiPlan(
     'Match your response to what the user actually wrote:',
     '1) If the user is sharing feelings or emotions (e.g. sad, stressed, anxious, tired, lonely, grateful), greeting you, or asking a conversational or reflective question WITHOUT asking for a schedule/plan, respond warmly, empathetically, and concisely (2-3 natural sentences, with gentle Islamic comfort only when fitting) and return an empty "plan": []. Do NOT force a schedule onto someone who just needs to be heard.',
     '2) If the user asks for a plan, schedule, routine, or help organizing study, work, or Quran goals (or mode is "lighter"), break their day into 3 to 4 realistic blocks anchored around daily salah times (Fajr 05:10, Dhuhr 12:35, Asr 15:42, Maghrib 18:45, Isha 20:15 unless schedule context specifies otherwise).',
+    '3) If the prompt starts with "REBALANCE ONLY THESE UNFINISHED TASKS:", return exactly one plan item for each task in previousPlan, in the same order and with the same task name. Use only the remaining open time, do not add, move, or rename prayer anchors, and never include completed or skipped tasks.',
     'Always respond with STRICT valid JSON only (no markdown code fences) matching this exact schema:',
     '{"text":"Your concise, warm reply","plan":[{"slot":"After Fajr","task":"Short actionable block","time":"05:35","durationLabel":"20 min · Quran","category":"study"}]}',
     'When no schedule is needed, return {"text":"...","plan":[]}.',

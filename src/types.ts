@@ -11,6 +11,7 @@ export interface DailyGoal {
 }
 
 export type ScheduleCategory = 'prayer' | 'study' | 'work'
+export type ScheduleBlockStatus = 'planned' | 'completed' | 'skipped'
 
 export interface ScheduleBlock {
   id: string
@@ -19,6 +20,7 @@ export interface ScheduleBlock {
   title: string
   subtitle: string
   category: ScheduleCategory
+  status?: ScheduleBlockStatus
 }
 
 export interface DayOption {
@@ -45,6 +47,7 @@ export interface ChatMessage {
   notice?: string
   addedToSchedule?: boolean
   isLighterVersion?: boolean
+  rebalancesBlockIds?: string[]
 }
 
 export type ReflectionTopic = 'Discipline' | 'Patience' | 'Gratitude' | 'Time'

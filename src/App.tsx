@@ -22,6 +22,7 @@ import {
   loadUserWorkspace,
   syncRamadanLogInDb,
   updateGoalDoneInDb,
+  updateScheduleBlockTimeInDb,
   upsertUserProfile,
 } from './lib/deenflowDb'
 import { supabase } from './lib/supabase'
@@ -40,6 +41,7 @@ import {
   RamadanHabit,
   ReflectionTopic,
   ScheduleBlock,
+  ScheduleBlockStatus,
 } from './types'
 
 function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
@@ -161,6 +163,131 @@ function buildSmartReply(prompt: string): { text: string; plan: AiPlanItem[] } {
 const KHATM_PAGES_STORAGE_KEY = 'deenflow.quran.khatmPages.v1'
 const TODAY_PAGES_STORAGE_KEY = 'deenflow.quran.todayPages.v1'
 const RAMADAN_HABITS_STORAGE_KEY = 'deenflow.ramadan.habits.v1'
+const SCHEDULE_STATE_STORAGE_KEY = 'deenflow.schedule.state.v1'
+
+interface StoredScheduleState {
+  id: string
+  time: string
+  status: ScheduleBlockStatus
+}
+
+function readScheduleState(): Record<string, StoredScheduleState> {
+  try {
+    const stored = window.localStorage.getItem(SCHEDULE_STATE_STORAGE_KEY)
+    if (!stored) return {}
+    const parsed = JSON.parse(stored) as StoredScheduleState[]
+    return Object.fromEntries(
+      parsed
+        .filter(
+          (entry) =>
+            entry &&
+            typeof entry.id === 'string' &&
+            /^\d{2}:\d{2}$/.test(entry.time) &&
+            ['planned', 'completed', 'skipped'].includes(entry.status)
+        )
+        .map((entry) => [entry.id, entry])
+    )
+  } catch {
+    return {}
+  }
+}
+
+function applyStoredScheduleState(blocks: ScheduleBlock[]): ScheduleBlock[] {
+  const stored = readScheduleState()
+  return blocks.map((block) => ({
+    ...block,
+    ...(stored[block.id] ? { time: stored[block.id].time, status: stored[block.id].status } : {}),
+  }))
+}
+
+function timeToMinutes(time: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time)
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null
+}
+
+function minutesToTime(totalMinutes: number): string {
+  const safeMinutes = Math.max(0, Math.min(23 * 60 + 59, totalMinutes))
+  return `${String(Math.floor(safeMinutes / 60)).padStart(2, '0')}:${String(
+    safeMinutes % 60
+  ).padStart(2, '0')}`
+}
+
+function getScheduleBlockDuration(block: ScheduleBlock): number {
+  const hours = block.subtitle.match(/(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)/i)
+  const minutes = block.subtitle.match(/(\d+)\s*(?:m|min|mins|minutes?)/i)
+  const total =
+    (hours ? Number(hours[1]) * 60 : 0) +
+    (minutes ? Number(minutes[1]) : 0)
+  return total > 0 ? Math.round(total) : 60
+}
+
+function scheduleBlocksConflict(
+  block: ScheduleBlock,
+  time: string,
+  otherBlocks: ScheduleBlock[]
+): boolean {
+  const start = timeToMinutes(time)
+  if (start === null) return true
+  const end = start + getScheduleBlockDuration(block)
+  return otherBlocks.some((other) => {
+    if (other.id === block.id || (other.category !== 'prayer' && other.status !== 'planned')) {
+      return false
+    }
+    const otherStart = timeToMinutes(other.time)
+    if (otherStart === null) return true
+    const otherEnd =
+      otherStart + (other.category === 'prayer' ? 30 : getScheduleBlockDuration(other))
+    return start < otherEnd && otherStart < end
+  })
+}
+
+function buildLocalRebalancePlan(
+  tasks: ScheduleBlock[],
+  prayerBlocks: ScheduleBlock[]
+): AiPlanItem[] {
+  let cursor = 14 * 60 + 28
+  const occupied: ScheduleBlock[] = [...prayerBlocks]
+  const plan: AiPlanItem[] = []
+
+  for (const task of tasks) {
+    const duration = getScheduleBlockDuration(task)
+    let candidate = cursor
+    let attempts = 0
+    while (candidate + duration <= 22 * 60 && attempts < 40) {
+      const time = minutesToTime(candidate)
+      if (!scheduleBlocksConflict(task, time, occupied)) {
+        plan.push({
+          id: `rebalance-${task.id}`,
+          slot: time,
+          task: task.title,
+          time,
+          durationLabel: task.subtitle || `${duration} min · Focus`,
+          category: task.category,
+        })
+        occupied.push({ ...task, time, status: 'planned' })
+        cursor = candidate + duration + 10
+        break
+      }
+      const conflicts = occupied.filter((other) => {
+        const otherStart = timeToMinutes(other.time)
+        if (otherStart === null) return false
+        const otherEnd =
+          otherStart +
+          (other.category === 'prayer' ? 30 : getScheduleBlockDuration(other))
+        return candidate < otherEnd && otherStart < candidate + duration
+      })
+      const nextOpen = conflicts.reduce((next, other) => {
+        const start = timeToMinutes(other.time) ?? next
+        const end = start + (other.category === 'prayer' ? 30 : getScheduleBlockDuration(other))
+        return Math.max(next, end + 10)
+      }, candidate + 10)
+      candidate = nextOpen
+      attempts += 1
+    }
+  }
+
+  return plan.length === tasks.length ? plan : []
+}
 
 function getLocalDateKey(): string {
   const now = new Date()
@@ -215,7 +342,9 @@ export const App: React.FC = () => {
   const [reflections, setReflections] = useState<QuranReflection[]>(QURAN_REFLECTIONS)
   const [goals, setGoals] = useState<DailyGoal[]>(INITIAL_GOALS)
   const [selectedDayKey, setSelectedDayKey] = useState<string>(DEFAULT_DAY_KEY)
-  const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(INITIAL_SCHEDULE)
+  const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(() =>
+    applyStoredScheduleState(INITIAL_SCHEDULE)
+  )
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_AI_MESSAGES)
   const [activeTopic, setActiveTopic] = useState<ReflectionTopic>('Patience')
   const [addedTopics, setAddedTopics] = useState<ReflectionTopic[]>([])
@@ -251,6 +380,23 @@ export const App: React.FC = () => {
     }
   }, [khatmPagesRead, pagesReadToday, ramadanHabits])
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SCHEDULE_STATE_STORAGE_KEY,
+        JSON.stringify(
+          scheduleBlocks.map((block) => ({
+            id: block.id,
+            time: block.time,
+            status: block.status ?? 'planned',
+          }))
+        )
+      )
+    } catch {
+      // Schedule edits stay available for the current session without browser storage.
+    }
+  }, [scheduleBlocks])
+
   // Load curated reflections from Supabase on mount
   useEffect(() => {
     fetchQuranReflections().then(setReflections)
@@ -274,7 +420,7 @@ export const App: React.FC = () => {
         focusAreas: ws.profile?.focus_areas ?? [],
       })
       setGoals(ws.goals)
-      setScheduleBlocks(ws.scheduleBlocks)
+      setScheduleBlocks(applyStoredScheduleState(ws.scheduleBlocks))
       setPagesReadToday(ws.pagesReadToday)
       if (ws.ramadanHabits) {
         setRamadanHabits(ws.ramadanHabits)
@@ -386,8 +532,44 @@ export const App: React.FC = () => {
     showToast('Page added to Qur’an khatm progress')
   }
 
-  const handleSendMessage = async (text: string) => {
+  const handleSetScheduleBlockStatus = (blockId: string, status: ScheduleBlockStatus) => {
+    const block = scheduleBlocks.find((item) => item.id === blockId)
+    if (!block || block.category === 'prayer') return
+    setScheduleBlocks((prev) =>
+      prev.map((item) => (item.id === blockId ? { ...item, status } : item))
+    )
+  }
+
+  const handleRescheduleBlock = async (blockId: string, time: string) => {
+    const block = scheduleBlocks.find((item) => item.id === blockId)
+    if (!block || block.category === 'prayer') return
+    const sameDayBlocks = scheduleBlocks.filter((item) => item.dayKey === block.dayKey)
+    if (scheduleBlocksConflict(block, time, sameDayBlocks)) {
+      showToast('That time overlaps another block or a prayer anchor')
+      return
+    }
+
+    setScheduleBlocks((prev) =>
+      prev.map((item) => (item.id === blockId ? { ...item, time, status: 'planned' } : item))
+    )
+
+    if (userProfile?.id && /^\d+$/.test(blockId)) {
+      const saved = await updateScheduleBlockTimeInDb(blockId, time)
+      showToast(saved ? 'Block rescheduled' : 'Moved here, but account sync failed')
+      return
+    }
+    showToast('Block rescheduled')
+  }
+
+  const handleSendMessage = async (text: string, rebalancesBlockIds?: string[]) => {
     if (aiLoading) return
+    const rebalanceIds = rebalancesBlockIds?.slice() ?? undefined
+    const rebalanceBlocks = rebalanceIds
+      ?.map((id) => scheduleBlocks.find((block) => block.id === id))
+      .filter(
+        (block): block is ScheduleBlock =>
+          Boolean(block && block.category !== 'prayer' && (block.status ?? 'planned') === 'planned')
+      )
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -403,24 +585,70 @@ export const App: React.FC = () => {
         userName: userProfile?.name,
         focusAreas: userProfile?.focusAreas,
         goals,
-        schedule: scheduleBlocks.filter((b) => b.dayKey === selectedDayKey),
+        schedule: scheduleBlocks.filter(
+          (block) =>
+            block.dayKey === selectedDayKey &&
+            (block.category === 'prayer' || (block.status ?? 'planned') === 'planned')
+        ),
+        previousPlan: rebalanceBlocks?.map((block) => ({
+          id: block.id,
+          slot: block.time,
+          task: block.title,
+          time: block.time,
+          durationLabel: block.subtitle || '30 min · Focus',
+          category: block.category,
+        })),
       })
+      const aiRebalancePlan = reply.plan.filter((item) => item.category !== 'prayer')
+      const aiPlanMatchesTasks =
+        Boolean(rebalanceIds?.length) &&
+        reply.source === 'live' &&
+        aiRebalancePlan.length === rebalanceBlocks?.length &&
+        aiRebalancePlan.every(
+          (item, index) =>
+            item.task.trim().toLowerCase() === rebalanceBlocks?.[index]?.title.trim().toLowerCase() &&
+            timeToMinutes(item.time) !== null
+        )
+      const replyPlan = rebalanceIds
+        ? aiPlanMatchesTasks
+          ? aiRebalancePlan
+          : buildLocalRebalancePlan(
+              rebalanceBlocks ?? [],
+              scheduleBlocks.filter(
+                (block) => block.dayKey === selectedDayKey && block.category === 'prayer'
+              )
+            )
+        : reply.plan
       const aiMsg: ChatMessage = {
         id: `a-${Date.now() + 1}`,
         role: 'assistant',
         text: reply.text,
-        plan: reply.plan,
-        notice: reply.notice,
+        plan: replyPlan,
+        notice: rebalanceIds && !aiPlanMatchesTasks
+          ? 'These times were arranged locally because the AI could not return the same unfinished tasks.'
+          : reply.notice,
+        rebalancesBlockIds: rebalanceIds,
       }
       setMessages((prev) => [...prev, aiMsg])
     } catch {
-      const fallback = buildSmartReply(text)
+      const fallback = rebalanceIds
+        ? {
+            text: 'Here is a local suggestion for the unfinished focus blocks. Prayer anchors stay fixed.',
+            plan: buildLocalRebalancePlan(
+              rebalanceBlocks ?? [],
+              scheduleBlocks.filter(
+                (block) => block.dayKey === selectedDayKey && block.category === 'prayer'
+              )
+            ),
+          }
+        : buildSmartReply(text)
       const aiMsg: ChatMessage = {
         id: `a-${Date.now() + 1}`,
         role: 'assistant',
         text: fallback.text,
         plan: fallback.plan,
         notice: 'Offline fallback — could not reach the DeenFlow AI API.',
+        rebalancesBlockIds: rebalanceIds,
       }
       setMessages((prev) => [...prev, aiMsg])
     } finally {
@@ -428,13 +656,134 @@ export const App: React.FC = () => {
     }
   }
 
+  const handleRebalanceSchedule = () => {
+    const daySchedule = scheduleBlocks.filter((block) => block.dayKey === selectedDayKey)
+    const remainingBlocks = daySchedule.filter(
+      (block) => block.category !== 'prayer' && (block.status ?? 'planned') === 'planned'
+    )
+    if (remainingBlocks.length === 0) {
+      showToast('No unfinished focus blocks to rebalance')
+      return
+    }
+
+    const prayerAnchors = daySchedule
+      .filter((block) => block.category === 'prayer')
+      .map((block) => `${block.title} at ${block.time}`)
+      .join(', ')
+    const taskSummary = remainingBlocks
+      .map((block) => `${block.title} (${block.subtitle || 'focus block'})`)
+      .join('; ')
+    const prompt = `REBALANCE ONLY THESE UNFINISHED TASKS: ${taskSummary}. Keep these prayer anchors fixed: ${prayerAnchors || 'none listed'}. Start after the current schedule marker at 14:18. Return the same tasks in the same order with realistic durations and times.`
+
+    setAiOpen(true)
+    void handleSendMessage(prompt, remainingBlocks.map((block) => block.id))
+  }
+
   const handleAddPlanToSchedule = async (messageId: string, plan: AiPlanItem[]) => {
+    const targetMessage = messages.find((message) => message.id === messageId)
+    const rebalanceIds = targetMessage?.rebalancesBlockIds
+    if (rebalanceIds?.length) {
+      const sourceBlocks = rebalanceIds
+        .map((id) => scheduleBlocks.find((block) => block.id === id))
+        .filter(
+          (block): block is ScheduleBlock =>
+            Boolean(
+              block &&
+                block.category !== 'prayer' &&
+                block.dayKey === selectedDayKey &&
+                (block.status ?? 'planned') === 'planned'
+            )
+        )
+      if (sourceBlocks.length !== rebalanceIds.length) {
+        showToast('Some tasks changed. Rebalance the remaining blocks again.')
+        return
+      }
+
+      const prayerBlocks = scheduleBlocks.filter(
+        (block) => block.dayKey === selectedDayKey && block.category === 'prayer'
+      )
+      let suggestions = plan.filter((item) => item.category !== 'prayer').slice(0, sourceBlocks.length)
+      const keepsTaskOrder =
+        suggestions.length === sourceBlocks.length &&
+        suggestions.every(
+          (item, index) =>
+            item.task.trim().toLowerCase() === sourceBlocks[index].title.trim().toLowerCase()
+        )
+      if (!keepsTaskOrder) {
+        suggestions = buildLocalRebalancePlan(sourceBlocks, prayerBlocks)
+      }
+      if (suggestions.length !== sourceBlocks.length) {
+        showToast('Could not find safe times for every unfinished block')
+        return
+      }
+
+      let updates = sourceBlocks.map((block, index) => ({
+        block,
+        time: suggestions[index].time,
+      }))
+      const isSafe = (candidateUpdates: typeof updates) => {
+        const candidateSchedule = scheduleBlocks.map((block) => {
+          const update = candidateUpdates.find((item) => item.block.id === block.id)
+          return update ? { ...block, time: update.time } : block
+        })
+        return candidateUpdates.every(({ block, time }) => {
+          const minutes = timeToMinutes(time)
+          return (
+            minutes !== null &&
+            minutes >= 14 * 60 + 18 &&
+            !scheduleBlocksConflict(
+              { ...block, time },
+              time,
+              candidateSchedule.filter((item) => item.dayKey === block.dayKey)
+            )
+          )
+        })
+      }
+      if (!isSafe(updates)) {
+        suggestions = buildLocalRebalancePlan(sourceBlocks, prayerBlocks)
+        updates = sourceBlocks.map((block, index) => ({
+          block,
+          time: suggestions[index]?.time ?? block.time,
+        }))
+      }
+      if (suggestions.length !== sourceBlocks.length || !isSafe(updates)) {
+        showToast('These suggestions overlap a prayer or another block')
+        return
+      }
+
+      setScheduleBlocks((prev) =>
+        prev.map((block) => {
+          const update = updates.find((item) => item.block.id === block.id)
+          return update ? { ...block, time: update.time, status: 'planned' } : block
+        })
+      )
+      const syncResults = userProfile?.id
+        ? await Promise.all(
+            updates
+              .filter(({ block }) => /^\d+$/.test(block.id))
+              .map(({ block, time }) => updateScheduleBlockTimeInDb(block.id, time))
+          )
+        : []
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.id === messageId ? { ...message, addedToSchedule: true } : message
+        )
+      )
+      showToast(
+        syncResults.some((saved) => !saved)
+          ? 'Rebalanced here, but account sync failed'
+          : `Rebalanced ${updates.length} focus blocks; prayer anchors stayed fixed`
+      )
+      return
+    }
+
     const draftBlocks: Omit<ScheduleBlock, 'id'>[] = plan.map((item) => ({
       dayKey: selectedDayKey,
       time: item.time,
       title: item.task,
       subtitle: item.durationLabel,
       category: item.category,
+      status: 'planned',
     }))
 
     setMessages((prev) =>
@@ -589,6 +938,7 @@ export const App: React.FC = () => {
       title,
       subtitle: 'Focus block',
       category: 'study',
+      status: 'planned',
     }
     if (userProfile?.id) {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, [draft], 'manual')
@@ -729,7 +1079,9 @@ export const App: React.FC = () => {
             onSelectDay={setSelectedDayKey}
             blocks={scheduleBlocks}
             onAddBlock={handleAddQuickBlock}
-            onOpenAi={() => setAiOpen(true)}
+            onSetBlockStatus={handleSetScheduleBlockStatus}
+            onRescheduleBlock={handleRescheduleBlock}
+            onRebalance={handleRebalanceSchedule}
           />
         )}
 

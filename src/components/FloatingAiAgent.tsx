@@ -553,7 +553,9 @@ export const FloatingAiAgent: React.FC<FloatingAiAgentProps> = ({
                                     {lang.addedToSchedule}
                                   </>
                                 ) : (
-                                  lang.addToSchedule
+                                  msg.rebalancesBlockIds?.length
+                                    ? 'Apply rebalanced times'
+                                    : lang.addToSchedule
                                 )}
                               </button>
 

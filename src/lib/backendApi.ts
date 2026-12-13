@@ -74,6 +74,7 @@ export async function requestAiPlan(params: {
           time: b.time,
           title: b.title,
           category: b.category,
+          status: b.status ?? 'planned',
         })),
         previousPlan: params.previousPlan,
       },

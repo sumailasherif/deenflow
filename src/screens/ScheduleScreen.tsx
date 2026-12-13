@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { CompanionChatIcon } from '../components/DeenflowIcons'
-import { DayOption, ScheduleBlock } from '../types'
+import { DayOption, ScheduleBlock, ScheduleBlockStatus } from '../types'
 
 function formatHijriDate(dayKey: string, style: 'short' | 'long' = 'long'): string {
   const [year, month, day] = dayKey.split('-').map(Number)
@@ -19,7 +19,29 @@ interface ScheduleScreenProps {
   onSelectDay: (dayKey: string) => void
   blocks: ScheduleBlock[]
   onAddBlock: (time: string, title: string) => void
-  onOpenAi: () => void
+  onSetBlockStatus: (id: string, status: ScheduleBlockStatus) => void
+  onRescheduleBlock: (id: string, time: string) => void
+  onRebalance: () => void
+}
+
+function getBlockStatus(block: ScheduleBlock): ScheduleBlockStatus {
+  return block.status ?? 'planned'
+}
+
+function getBlockDurationMinutes(block: ScheduleBlock): number {
+  const hours = block.subtitle.match(/(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)/i)
+  const minutes = block.subtitle.match(/(\d+)\s*(?:m|min|mins|minutes?)/i)
+  const total =
+    (hours ? Number(hours[1]) * 60 : 0) +
+    (minutes ? Number(minutes[1]) : 0)
+  return total > 0 ? Math.round(total) : 60
+}
+
+function formatDuration(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  if (!hours) return `${minutes} min`
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`
 }
 
 export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
@@ -28,11 +50,15 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   onSelectDay,
   blocks,
   onAddBlock,
-  onOpenAi,
+  onSetBlockStatus,
+  onRescheduleBlock,
+  onRebalance,
 }) => {
   const [adding, setAdding] = useState(false)
   const [time, setTime] = useState('17:00')
   const [title, setTitle] = useState('')
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null)
+  const [editingTime, setEditingTime] = useState('')
 
   const activeDay = days.find((d) => d.key === selectedDayKey) ?? days[5]
   const dayBlocks = blocks
@@ -41,9 +67,20 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
 
   const nowThreshold = '14:18'
   const nowInsertIndex = dayBlocks.findIndex((b) => b.time > nowThreshold)
-  const prayerCount = dayBlocks.filter((b) => b.category === 'prayer').length
-  const focusCount = dayBlocks.length - prayerCount
-  const nextBlock = nowInsertIndex >= 0 ? dayBlocks[nowInsertIndex] : null
+  const focusBlocks = dayBlocks.filter((block) => block.category !== 'prayer')
+  const plannedFocusBlocks = focusBlocks.filter((block) => getBlockStatus(block) === 'planned')
+  const completedFocusBlocks = focusBlocks.filter(
+    (block) => getBlockStatus(block) === 'completed'
+  )
+  const plannedMinutes = plannedFocusBlocks.reduce(
+    (total, block) => total + getBlockDurationMinutes(block),
+    0
+  )
+  const completedMinutes = completedFocusBlocks.reduce(
+    (total, block) => total + getBlockDurationMinutes(block),
+    0
+  )
+  const topPriorities = plannedFocusBlocks.slice(0, 3)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -52,6 +89,13 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
     onAddBlock(time, trimmed)
     setTitle('')
     setAdding(false)
+  }
+
+  const handleSaveReschedule = (e: React.FormEvent, blockId: string) => {
+    e.preventDefault()
+    if (!editingTime) return
+    onRescheduleBlock(blockId, editingTime)
+    setEditingBlockId(null)
   }
 
   return (
@@ -77,7 +121,13 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
             <button
               type="button"
               className="schedule-chip-btn"
-              onClick={onOpenAi}
+              onClick={onRebalance}
+              disabled={plannedFocusBlocks.length === 0}
+              title={
+                plannedFocusBlocks.length === 0
+                  ? 'No unfinished focus blocks to rebalance'
+                  : 'Ask AI to rebalance unfinished focus blocks'
+              }
             >
               <CompanionChatIcon size={15} strokeWidth={1.9} />
               <span>Rebalance</span>
@@ -143,24 +193,38 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
           </form>
         )}
 
-        {dayBlocks.length > 0 && (
-          <div className="schedule-summary-strip" aria-label="Schedule summary">
-            <div className="schedule-summary-counts">
-              <span>
-                <strong>{prayerCount}</strong> {prayerCount === 1 ? 'prayer' : 'prayers'}
-              </span>
-              <span className="compact-metric-dot" aria-hidden="true">·</span>
-              <span>
-                <strong>{focusCount}</strong> focus {focusCount === 1 ? 'block' : 'blocks'}
-              </span>
+        <section className="schedule-productivity-summary" aria-label="Daily productivity summary">
+          <div className="schedule-productivity-metrics">
+            <div className="schedule-productivity-metric">
+              <span>Focus planned</span>
+              <strong>{formatDuration(plannedMinutes)}</strong>
             </div>
-            {nextBlock && (
-              <span className="schedule-summary-next">
-                Next: {nextBlock.title} · {nextBlock.time}
-              </span>
+            <div className="schedule-productivity-metric">
+              <span>Focus completed</span>
+              <strong>{formatDuration(completedMinutes)}</strong>
+            </div>
+            <div className="schedule-productivity-metric">
+              <span>Blocks complete</span>
+              <strong>
+                {completedFocusBlocks.length}/{focusBlocks.length}
+              </strong>
+            </div>
+          </div>
+          <div className="schedule-priority-list">
+            <span className="schedule-priority-label">Top priorities</span>
+            {topPriorities.length ? (
+              <div className="schedule-priority-items">
+                {topPriorities.map((block) => (
+                  <span key={block.id} className="schedule-priority-item">
+                    {block.title}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="schedule-priority-empty">All focus blocks are cleared.</span>
             )}
           </div>
-        )}
+        </section>
 
         <div className="timeline-list">
           {dayBlocks.length === 0 ? (
@@ -174,9 +238,18 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
             </div>
           ) : (
             dayBlocks.map((block, idx) => {
-              const isPast = nowInsertIndex === -1 ? false : idx < nowInsertIndex
               const isNext = idx === nowInsertIndex
-              const statusLabel = isNext ? 'Up next' : isPast ? 'Done' : null
+              const status = getBlockStatus(block)
+              const statusLabel =
+                block.category === 'prayer'
+                  ? isNext
+                    ? 'Up next'
+                    : 'Prayer anchor'
+                  : status === 'completed'
+                    ? 'Completed'
+                    : status === 'skipped'
+                      ? 'Skipped'
+                      : 'Planned'
 
               return (
                 <React.Fragment key={block.id}>
@@ -192,16 +265,85 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
                     >
                       {block.time}
                     </span>
-                    <div className={`timeline-card ${block.category === 'prayer' ? 'prayer-anchor' : ''} ${isPast ? 'is-past' : ''}`}>
+                    <div
+                      className={`timeline-card ${block.category === 'prayer' ? 'prayer-anchor' : ''} ${status !== 'planned' ? `schedule-${status}` : ''}`}
+                    >
                       <span className={`timeline-bar ${block.category}`} />
                       <div className="timeline-card-body">
                         <div className="timeline-title">{block.title}</div>
                         <div className="timeline-sub">{block.subtitle}</div>
                       </div>
-                      {statusLabel && (
-                        <span className={`timeline-status-pill ${isNext ? 'next' : 'done'}`}>
+                      {block.category === 'prayer' ? (
+                        <span className={`timeline-status-pill ${isNext ? 'next' : 'fixed'}`}>
                           {statusLabel}
                         </span>
+                      ) : (
+                        <div className="schedule-block-actions">
+                          <span className={`timeline-status-pill ${status}`}>
+                            {statusLabel}
+                          </span>
+                          {status === 'planned' ? (
+                            <>
+                              <button
+                                type="button"
+                                className="schedule-action-btn complete"
+                                onClick={() => onSetBlockStatus(block.id, 'completed')}
+                              >
+                                Done
+                              </button>
+                              <button
+                                type="button"
+                                className="schedule-action-btn"
+                                onClick={() => onSetBlockStatus(block.id, 'skipped')}
+                              >
+                                Skip
+                              </button>
+                              <button
+                                type="button"
+                                className="schedule-action-btn"
+                                onClick={() => {
+                                  setEditingBlockId(block.id)
+                                  setEditingTime(block.time)
+                                }}
+                              >
+                                Move
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="schedule-action-btn"
+                              onClick={() => onSetBlockStatus(block.id, 'planned')}
+                            >
+                              Restore
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {editingBlockId === block.id && block.category !== 'prayer' && (
+                        <form
+                          className="schedule-reschedule-form"
+                          onSubmit={(e) => handleSaveReschedule(e, block.id)}
+                        >
+                          <label htmlFor={`reschedule-${block.id}`}>New time</label>
+                          <input
+                            id={`reschedule-${block.id}`}
+                            type="time"
+                            value={editingTime}
+                            onChange={(e) => setEditingTime(e.target.value)}
+                            required
+                          />
+                          <button type="submit" className="schedule-action-btn complete">
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            className="schedule-action-btn"
+                            onClick={() => setEditingBlockId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </form>
                       )}
                     </div>
                   </div>
