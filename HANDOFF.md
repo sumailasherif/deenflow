@@ -9,7 +9,8 @@
 
 ## Current Project State (`main`)
 
-- **Stack**: React 19 + TypeScript + Vite 6 + `lucide-react`
+- **Stack**: React 19 + TypeScript + Vite 6 + `lucide-react` + Bootstrap 5 grid
+- **Production URL**: `https://deeenflow.vercel.app` (health check: `https://deeenflow.vercel.app/api/health`)
 - **Dev server**: `npm run dev` (default `http://localhost:5173`)
 - **Production check**: `npm run build` (`tsc -b && vite build`) — currently passing with 0 errors.
 
