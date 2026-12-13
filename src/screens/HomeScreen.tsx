@@ -61,21 +61,25 @@ function formatHasanat(val: number): string {
 }
 
 function getMetricValue(person: CircleFriend, metric: LeaderboardMetric): number {
-  if (metric === 'hasanat') return person.hasanat
-  if (metric === 'productivity') return person.focusHoursWeek * 10 + person.goalsCompletedWeek
-  return person.streakDays + person.productivityStreak
+  if (metric === 'hasanat') return person.hasanat ?? 0
+  if (metric === 'productivity') {
+    return (person.focusHoursWeek ?? 0) * 10 + (person.goalsCompletedWeek ?? 0)
+  }
+  return (person.streakDays ?? 0) + (person.productivityStreak ?? 0)
 }
 
 function formatMetricScore(person: CircleFriend, metric: LeaderboardMetric): string {
-  if (metric === 'hasanat') return `${formatHasanat(person.hasanat)} hasanat`
-  if (metric === 'productivity') return `${person.focusHoursWeek.toFixed(1)}h · ${person.goalsCompletedWeek} goals`
-  return `${person.streakDays}d faith · ${person.productivityStreak}d focus`
+  if (metric === 'hasanat') return `${formatHasanat(person.hasanat ?? 0)} hasanat`
+  if (metric === 'productivity') {
+    return `${(person.focusHoursWeek ?? 0).toFixed(1)}h · ${person.goalsCompletedWeek ?? 0} goals`
+  }
+  return `${person.streakDays ?? 0}d faith · ${person.productivityStreak ?? 0}d focus`
 }
 
 function formatMetricShort(person: CircleFriend, metric: LeaderboardMetric): string {
-  if (metric === 'hasanat') return formatHasanat(person.hasanat)
-  if (metric === 'productivity') return `${person.focusHoursWeek.toFixed(1)}h`
-  return `${person.streakDays + person.productivityStreak}d`
+  if (metric === 'hasanat') return formatHasanat(person.hasanat ?? 0)
+  if (metric === 'productivity') return `${(person.focusHoursWeek ?? 0).toFixed(1)}h`
+  return `${(person.streakDays ?? 0) + (person.productivityStreak ?? 0)}d`
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -191,7 +195,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="streak-stat-kicker">Productivity streak</span>
                 <span className="streak-stat-val">{productivityStreak} days</span>
                 <span className="streak-stat-sub">
-                  {youRecord?.focusHoursWeek.toFixed(1) ?? '14.0'}h focus · {doneCount}/{totalCount} today
+                  {(youRecord?.focusHoursWeek ?? 14).toFixed(1)}h focus · {doneCount}/{totalCount} today
                 </span>
               </div>
             </div>
