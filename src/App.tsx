@@ -585,6 +585,15 @@ export const App: React.FC = () => {
     showToast(`Sent salam & dua nudge to ${friendName}`)
   }
 
+  const handleImportGoogleBlocks = (incoming: Omit<ScheduleBlock, 'id'>[]) => {
+    const newBlocks: ScheduleBlock[] = incoming.map((b, idx) => ({
+      ...b,
+      id: `gcal-${idx}-${Date.now()}`,
+    }))
+    setScheduleBlocks((prev) => [...prev, ...newBlocks])
+    showToast(`Imported ${newBlocks.length} Google Calendar events`)
+  }
+
   const handleResetDemo = () => {
     setGoals(INITIAL_GOALS)
     setSelectedDayKey(DEFAULT_DAY_KEY)
@@ -664,6 +673,8 @@ export const App: React.FC = () => {
             onSelectDay={setSelectedDayKey}
             blocks={scheduleBlocks}
             onAddBlock={handleAddQuickBlock}
+            onImportBlocks={handleImportGoogleBlocks}
+            onNotify={showToast}
             onOpenAi={() => setAiOpen(true)}
           />
         )}
