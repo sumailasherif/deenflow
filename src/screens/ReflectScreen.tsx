@@ -8,13 +8,21 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  Heart,
   Loader2,
   Pause,
   Play,
   Search,
+  Volume2,
   X,
 } from 'lucide-react'
-import { GuideCompassIcon, QuranIcon } from '../components/DeenflowIcons'
+import {
+  FocusClockIcon,
+  GuideCompassIcon,
+  HasanatHeartIcon,
+  QuranIcon,
+  VersesStackIcon,
+} from '../components/DeenflowIcons'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import {
   fetchLiveQuranVerse,
@@ -133,8 +141,10 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const [qafError, setQafError] = useState<{ code: QafErrorCode; message: string } | null>(null)
   const [expandedPassages, setExpandedPassages] = useState<Record<string, boolean>>({})
   const [contextMap, setContextMap] = useState<Record<string, PassageContextState>>({})
-  const [arabicScale, setArabicScale] = useState<number>(25)
+  const [arabicScale, setArabicScale] = useState<number>(26)
   const [bookmarked, setBookmarked] = useState<ReflectionTopic[]>(['Patience'])
+  const [hearted, setHearted] = useState<ReflectionTopic[]>([])
+  const [audioPlaying, setAudioPlaying] = useState<boolean>(false)
   const [activeLevelId, setActiveLevelId] = useState<string>('lvl1')
   const [timerSeconds, setTimerSeconds] = useState<number>(READING_LEVELS[0].minutes * 60)
   const [timerRunning, setTimerRunning] = useState<boolean>(false)
@@ -321,6 +331,36 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     )
   }
 
+  const isHearted = hearted.includes(current.topic)
+  const heartCount = 573 + (isHearted ? 1 : 0)
+
+  const toggleHeart = () => {
+    setHearted((prev) =>
+      prev.includes(current.topic)
+        ? prev.filter((t) => t !== current.topic)
+        : [...prev, current.topic]
+    )
+  }
+
+  const toggleAudio = () => {
+    if (audioPlaying) {
+      window.speechSynthesis?.cancel()
+      setAudioPlaying(false)
+      return
+    }
+    setAudioPlaying(true)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+      const utter = new SpeechSynthesisUtterance(liveVerse?.translation || current.meaning)
+      utter.rate = 0.92
+      utter.onend = () => setAudioPlaying(false)
+      utter.onerror = () => setAudioPlaying(false)
+      window.speechSynthesis.speak(utter)
+    } else {
+      globalThis.setTimeout(() => setAudioPlaying(false), 3000)
+    }
+  }
+
   const handleSaveReflectionNote = (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = noteDraft.trim()
@@ -463,30 +503,6 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           </div>
         ) : (
           <>
-            {/* Compact single-row reading bar so the Mushaf sits immediately above the fold */}
-            <div className="compact-reading-bar" aria-label="Reading session status">
-              <div className="compact-reading-metrics">
-                <span className="compact-metric">
-                  <strong>{versesReadToday}/{dailyVerseTarget}</strong> verses today
-                </span>
-                <span className="compact-metric-dot" aria-hidden="true">·</span>
-                <span className="compact-metric">
-                  <strong>{formatHasanatCount(hasanat)}</strong> hasanat
-                </span>
-              </div>
-              <div className="compact-reading-actions">
-                <span className="level-timer-readout">{formatTimer(timerSeconds)}</span>
-                <button
-                  type="button"
-                  className={`level-timer-btn ${timerRunning ? 'running' : ''}`}
-                  onClick={() => setTimerRunning((r) => !r)}
-                >
-                  {timerRunning ? <Pause size={13} /> : <Play size={13} />}
-                  <span>{timerRunning ? 'Pause' : 'Focus'}</span>
-                </button>
-              </div>
-            </div>
-
             <div className="topic-pills" role="tablist" aria-label="Reflection topics">
               {reflections.map((item) => {
                 const isActive = item.topic === activeTopic
@@ -507,57 +523,174 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
             <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-6">
-            {/* Quranly + Tarteel inspired Warm Ivory Arabic Verse Card */}
-            <article className="ivory-verse-card">
-              <div className="ivory-verse-top">
-                <span className="ivory-verse-ref">{current.reference}</span>
-                <div className="ivory-verse-controls">
-                  <button
-                    type="button"
-                    className="ivory-ctrl-btn"
-                    onClick={() => setArabicScale((s) => Math.max(20, s - 2))}
-                    aria-label="Decrease Arabic font size"
-                  >
-                    A-
-                  </button>
-                  <button
-                    type="button"
-                    className="ivory-ctrl-btn"
-                    onClick={() => setArabicScale((s) => Math.min(34, s + 2))}
-                    aria-label="Increase Arabic font size"
-                  >
-                    A+
-                  </button>
-                  <button
-                    type="button"
-                    className={`ivory-ctrl-btn ${isBookmarked ? 'saved' : ''}`}
-                    onClick={toggleBookmark}
-                    aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark verse'}
-                  >
-                    <Bookmark size={14} strokeWidth={2.2} fill={isBookmarked ? 'currentColor' : 'none'} />
-                  </button>
+            {/* Quranly Premium Luminous Reading Stage (Frosted HUD + Elevated Mushaf + Calm Translation + Thumb Bar) */}
+            <section className="quranly-stage" aria-label="Qur'an reading stage">
+              <svg
+                className="quranly-stage-orbits"
+                viewBox="0 0 600 420"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M-40 320C120 120 340 40 640 150"
+                  stroke="#60DEB8"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.45"
+                />
+                <path
+                  d="M40 440C220 220 420 150 660 280"
+                  stroke="#DAF037"
+                  strokeWidth="1"
+                  strokeOpacity="0.3"
+                />
+              </svg>
+
+              {/* Floating Dark Frosted Glass HUD Pill */}
+              <div className="quranly-glass-hud">
+                <div className="quranly-hud-pills">
+                  <span className="quranly-hud-item">
+                    <HasanatHeartIcon size={18} />
+                    <span>{formatHasanatCount(hasanat)}</span>
+                  </span>
+                  <span className="quranly-hud-item">
+                    <VersesStackIcon size={18} />
+                    <span>{versesReadToday}/{dailyVerseTarget}</span>
+                  </span>
+                  <span className="quranly-hud-item">
+                    <FocusClockIcon size={18} />
+                    <span>{formatTimer(timerSeconds)}</span>
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  className={`level-timer-btn ${timerRunning ? 'running' : ''}`}
+                  style={{ padding: '4px 10px', borderRadius: 99 }}
+                  onClick={() => setTimerRunning((r) => !r)}
+                >
+                  {timerRunning ? <Pause size={12} /> : <Play size={12} />}
+                  <span>{timerRunning ? 'Pause' : 'Focus'}</span>
+                </button>
               </div>
 
-              <p
-                lang="ar"
-                dir="rtl"
-                className="ivory-arabic"
-                style={{ fontSize: `${arabicScale}px` }}
-              >
-                {liveVerse?.arabicUthmani || FALLBACK_ARABIC[current.topic]}
-              </p>
-            </article>
+              {/* Juz & Daily Verse Progress Strip */}
+              <div className="quranly-juz-bar">
+                <span>{activeLevel.label} · {dailyVersePct}% today</span>
+                <span>{Math.max(0, dailyVerseTarget - versesReadToday)} verses left</span>
+              </div>
+              <div className="quranly-stage-progress">
+                <div
+                  className="quranly-stage-progress-fill"
+                  style={{ width: `${dailyVersePct}%` }}
+                />
+              </div>
 
-            {/* Calm Separated Translation */}
-            <div className="calm-translation-card">
-              <blockquote className="verse-quote" style={{ fontSize: 18, marginBottom: 10 }}>
-                “{liveVerse?.translation || current.meaning}”
-              </blockquote>
-              <p className="verse-note">
-                {liveVerse?.translatorName || 'Saheeh International'}
-              </p>
-            </div>
+              {/* Elevated Crisp Ivory Mushaf Card */}
+              <article className="quranly-mushaf-card">
+                <div className="quranly-mushaf-header">
+                  <div className="ivory-verse-controls">
+                    <button
+                      type="button"
+                      className={`ivory-ctrl-btn ${audioPlaying ? 'playing' : ''}`}
+                      onClick={toggleAudio}
+                      aria-label={audioPlaying ? 'Stop audio' : 'Listen to ayah'}
+                      title="Listen"
+                    >
+                      <Volume2 size={14} strokeWidth={2.2} />
+                    </button>
+                    <button
+                      type="button"
+                      className="ivory-ctrl-btn"
+                      onClick={() => setArabicScale((s) => Math.max(20, s - 2))}
+                      aria-label="Decrease Arabic font size"
+                    >
+                      A-
+                    </button>
+                    <button
+                      type="button"
+                      className="ivory-ctrl-btn"
+                      onClick={() => setArabicScale((s) => Math.min(34, s + 2))}
+                      aria-label="Increase Arabic font size"
+                    >
+                      A+
+                    </button>
+                  </div>
+
+                  <span className="quranly-mushaf-ref">{current.reference}</span>
+
+                  <div className="ivory-verse-controls">
+                    <button
+                      type="button"
+                      className={`ivory-ctrl-btn ${isHearted ? 'hearted' : ''}`}
+                      onClick={toggleHeart}
+                      aria-label="Favorite ayah"
+                      style={{ gap: 4 }}
+                    >
+                      <Heart size={13} strokeWidth={2.2} fill={isHearted ? 'currentColor' : 'none'} />
+                      <span>{heartCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`ivory-ctrl-btn ${isBookmarked ? 'saved' : ''}`}
+                      onClick={toggleBookmark}
+                      aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark verse'}
+                    >
+                      <Bookmark size={14} strokeWidth={2.2} fill={isBookmarked ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+                </div>
+
+                <p
+                  lang="ar"
+                  dir="rtl"
+                  className="ivory-arabic"
+                  style={{ fontSize: `${arabicScale}px` }}
+                >
+                  {liveVerse?.arabicUthmani || FALLBACK_ARABIC[current.topic]}
+                </p>
+              </article>
+
+              {/* Calm Translation Directly on the Emerald Stage */}
+              <div className="quranly-stage-translation">
+                <blockquote className="quranly-stage-quote">
+                  “{liveVerse?.translation || current.meaning}”
+                </blockquote>
+                <p className="quranly-stage-attr">
+                  {liveVerse?.translatorName || 'Saheeh International'}
+                </p>
+              </div>
+
+              {/* Thumb-Friendly Quranly Bottom Bar */}
+              <div className="quranly-thumb-bar">
+                <button
+                  type="button"
+                  className="quranly-thumb-arrow"
+                  onClick={() => stepTopic(-1)}
+                  aria-label="Previous ayah"
+                >
+                  <ArrowLeft size={17} strokeWidth={2.3} />
+                </button>
+                <button
+                  type="button"
+                  className="quranly-done-btn"
+                  onClick={() => {
+                    onEarnHasanat(420, 1, 'Ayah completed · +420 hasanat')
+                    stepTopic(1)
+                  }}
+                >
+                  <span>I&apos;m Done</span>
+                  <span className="quranly-done-reward">+420 hasanat</span>
+                </button>
+                <button
+                  type="button"
+                  className="quranly-thumb-arrow"
+                  onClick={() => stepTopic(1)}
+                  aria-label="Next ayah"
+                >
+                  <ArrowRight size={17} strokeWidth={2.3} />
+                </button>
+              </div>
+            </section>
 
             {verseTafsir && (
               <section className="tafsir-card" aria-label="Verse tafsir">

@@ -60,9 +60,29 @@ export const QuranStatsPanel: React.FC<QuranStatsPanelProps> = ({
 
   return (
     <div>
-      {/* Mint Goal Card (from reference Page 1) */}
+      {/* Mint Goal Card with Quranly Orbital Accent */}
       <section className="quran-goal-banner" aria-label="Reading goal">
-        <div className="quran-goal-banner-top">
+        <svg
+          className="quranly-stage-orbits"
+          viewBox="0 0 360 140"
+          fill="none"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M-20 120C70 40 210 20 380 88"
+            stroke="#04231B"
+            strokeWidth="1.2"
+            strokeOpacity="0.22"
+          />
+          <path
+            d="M40 150C140 70 250 55 390 120"
+            stroke="#04231B"
+            strokeWidth="1"
+            strokeOpacity="0.16"
+          />
+        </svg>
+        <div className="quran-goal-banner-top" style={{ position: 'relative', zIndex: 1 }}>
           <div>
             <div className="quran-goal-banner-title">Goal</div>
             <div className="quran-goal-banner-sub">{goalSubtitle}</div>
@@ -71,7 +91,12 @@ export const QuranStatsPanel: React.FC<QuranStatsPanelProps> = ({
             <Check size={18} strokeWidth={3} />
           </span>
         </div>
-        <button type="button" className="quran-goal-read-btn" onClick={onCtaClick}>
+        <button
+          type="button"
+          className="quran-goal-read-btn"
+          style={{ position: 'relative', zIndex: 1 }}
+          onClick={onCtaClick}
+        >
           {ctaLabel}
         </button>
       </section>
@@ -95,22 +120,30 @@ export const QuranStatsPanel: React.FC<QuranStatsPanelProps> = ({
       {/* 2x2 Stat Card Grid: Hasanat · Verses · Time · Pages */}
       <div className="stat-tiles-grid" aria-label="Reading statistics">
         <div className="stat-tile-card rose">
-          <HasanatHeartIcon size={30} />
+          <span className="stat-icon-medallion">
+            <HasanatHeartIcon size={30} />
+          </span>
           <span className="stat-tile-lbl">Hasanat</span>
           <span className="stat-tile-val">{stats.hasanat}</span>
         </div>
         <div className="stat-tile-card sky">
-          <VersesStackIcon size={30} />
+          <span className="stat-icon-medallion">
+            <VersesStackIcon size={30} />
+          </span>
           <span className="stat-tile-lbl">Verses</span>
           <span className="stat-tile-val">{stats.verses}</span>
         </div>
         <div className="stat-tile-card amber">
-          <FocusClockIcon size={30} />
+          <span className="stat-icon-medallion">
+            <FocusClockIcon size={30} />
+          </span>
           <span className="stat-tile-lbl">Time</span>
           <span className="stat-tile-val">{stats.time}</span>
         </div>
         <div className="stat-tile-card mint">
-          <PagesDocIcon size={30} />
+          <span className="stat-icon-medallion">
+            <PagesDocIcon size={30} />
+          </span>
           <span className="stat-tile-lbl">Pages</span>
           <span className="stat-tile-val">{stats.pages}</span>
         </div>

@@ -5,7 +5,11 @@
   height: 100vh;
   height: 100dvh;
   width: 100%;
-  background: var(--bg-canvas);
+  background:
+    radial-gradient(900px 520px at 8% -6%, rgba(16, 185, 129, 0.14) 0%, transparent 62%),
+    radial-gradient(820px 540px at 94% 6%, rgba(139, 108, 247, 0.15) 0%, transparent 60%),
+    radial-gradient(640px 440px at 60% 102%, rgba(251, 191, 36, 0.07) 0%, transparent 60%),
+    var(--bg-canvas);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -264,36 +268,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 20px 36px;
+  padding: 28px 20px 36px;
   margin: 0 auto;
   width: 100%;
-}
-
-.welcome-top-bar {
-  width: 100%;
-  max-width: 480px;
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-
-.play-intro-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-card);
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  transition: all 0.15s ease;
-}
-
-.play-intro-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-surface-hover);
 }
 
 .welcome-center {
@@ -303,21 +280,309 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
 }
 
-.welcome-center.intro-anim {
-  animation: introPulse 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+.welcome-wisdom-card {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: 18px 20px 14px;
+  background: linear-gradient(
+    145deg,
+    rgba(22, 31, 51, 0.88) 0%,
+    rgba(11, 22, 34, 0.94) 100%
+  );
+  border: 1px solid rgba(218, 240, 55, 0.16);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  touch-action: pan-y;
+  transition: border-color 0.45s ease, box-shadow 0.45s ease;
 }
 
-@keyframes introPulse {
-  0% {
+.welcome-wisdom-card.wisdom-kind-quran {
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.welcome-wisdom-card.wisdom-kind-hadith {
+  border-color: rgba(218, 240, 55, 0.26);
+}
+
+.welcome-wisdom-card.wisdom-kind-salaf {
+  border-color: rgba(251, 191, 36, 0.26);
+}
+
+.welcome-wisdom-card.wisdom-kind-reflection {
+  border-color: rgba(139, 108, 247, 0.28);
+}
+
+.welcome-wisdom-glow {
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(218, 240, 55, 0.14) 0%,
+    rgba(16, 185, 129, 0.06) 45%,
+    transparent 72%
+  );
+  pointer-events: none;
+  transition: background 0.5s ease;
+}
+
+.welcome-wisdom-card.wisdom-kind-quran .welcome-wisdom-glow {
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.18) 0%,
+    rgba(94, 234, 212, 0.06) 45%,
+    transparent 72%
+  );
+}
+
+.welcome-wisdom-card.wisdom-kind-salaf .welcome-wisdom-glow {
+  background: radial-gradient(
+    circle,
+    rgba(251, 191, 36, 0.16) 0%,
+    rgba(218, 240, 55, 0.05) 45%,
+    transparent 72%
+  );
+}
+
+.welcome-wisdom-card.wisdom-kind-reflection .welcome-wisdom-glow {
+  background: radial-gradient(
+    circle,
+    rgba(139, 108, 247, 0.18) 0%,
+    rgba(56, 189, 248, 0.06) 45%,
+    transparent 72%
+  );
+}
+
+.welcome-wisdom-slide {
+  position: relative;
+  z-index: 1;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  will-change: transform, opacity, filter;
+}
+
+.welcome-wisdom-slide.is-entering-next {
+  animation: wisdomSwipeInNext 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.welcome-wisdom-slide.is-exiting-next {
+  animation: wisdomSwipeOutNext 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.welcome-wisdom-slide.is-entering-prev {
+  animation: wisdomSwipeInPrev 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.welcome-wisdom-slide.is-exiting-prev {
+  animation: wisdomSwipeOutPrev 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes wisdomSwipeInNext {
+  from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translateX(28px);
+    filter: blur(4px);
   }
-  100% {
+  to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes wisdomSwipeOutNext {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+    filter: blur(4px);
+  }
+}
+
+@keyframes wisdomSwipeInPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes wisdomSwipeOutPrev {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(28px);
+    filter: blur(4px);
+  }
+}
+
+.welcome-wisdom-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wisdom-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.wisdom-pill-quran {
+  color: var(--accent-mint);
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.wisdom-pill-hadith {
+  color: var(--accent-lime);
+  background: rgba(218, 240, 55, 0.12);
+  border-color: rgba(218, 240, 55, 0.28);
+}
+
+.wisdom-pill-salaf {
+  color: var(--accent-amber);
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+.wisdom-pill-reflection {
+  color: #c4b5fd;
+  background: rgba(139, 108, 247, 0.14);
+  border-color: rgba(139, 108, 247, 0.3);
+}
+
+.welcome-wisdom-counter {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.welcome-wisdom-quote {
+  font-family: 'Amiri', Georgia, serif;
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.48;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+.welcome-wisdom-source {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.welcome-wisdom-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.welcome-wisdom-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wisdom-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.3);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease;
+}
+
+.wisdom-dot:hover {
+  background: rgba(248, 250, 252, 0.6);
+}
+
+.wisdom-dot.active {
+  width: 20px;
+  background: var(--accent-lime);
+}
+
+.welcome-wisdom-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.welcome-wisdom-progress-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--brand-emerald), var(--accent-lime));
+  animation-name: wisdomProgressFill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.welcome-wisdom-progress-bar.paused {
+  animation-play-state: paused;
+}
+
+@keyframes wisdomProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-wisdom-slide.is-entering-next,
+  .welcome-wisdom-slide.is-entering-prev {
+    animation: fadeIn 0.3s ease forwards;
+  }
+  .welcome-wisdom-slide.is-exiting-next,
+  .welcome-wisdom-slide.is-exiting-prev {
+    animation: none;
+    opacity: 0;
   }
 }
 
@@ -364,7 +629,7 @@
 .auth-modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(2, 18, 13, 0.78);
+  background: rgba(6, 9, 18, 0.78);
   backdrop-filter: blur(8px);
   animation: fadeIn 0.18s ease-out;
 }
@@ -373,8 +638,8 @@
   position: relative;
   width: 100%;
   max-width: 410px;
-  background: #082E24;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: var(--bg-canvas-elevated);
+  border: 1px solid var(--border-card);
   border-radius: 24px;
   padding: 22px 24px 26px;
   box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58);
@@ -451,8 +716,8 @@
   width: 100%;
   height: 46px;
   border-radius: 12px;
-  background: #06251D;
-  border: 1px solid rgba(132, 163, 151, 0.28);
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-pill);
   padding: 0 14px;
   font-size: 14.5px;
   color: var(--text-primary);
@@ -478,8 +743,8 @@
 .auth-chip {
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: #06251D;
-  border: 1px solid rgba(132, 163, 151, 0.28);
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-pill);
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
@@ -526,8 +791,8 @@
   width: 100%;
   height: 46px;
   border-radius: 12px;
-  background: #06251D;
-  border: 1px solid rgba(132, 163, 151, 0.28);
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-pill);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
@@ -539,7 +804,7 @@
 }
 
 .auth-google-btn:hover {
-  background: #0C362B;
+  background: var(--bg-surface-hover);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
@@ -646,11 +911,12 @@
 
 /* Hero Lime Card (Home & Ramadan) */
 .hero-lime-card {
-  background: var(--accent-lime);
+  background: linear-gradient(135deg, #DAF037 0%, #C6F352 55%, #A7F3A0 100%);
   color: var(--text-on-lime);
   border-radius: var(--radius-xl);
   padding: 22px 20px;
   margin-bottom: 24px;
+  box-shadow: 0 18px 36px rgba(218, 240, 55, 0.14);
 }
 
 .hero-kicker {
@@ -718,7 +984,7 @@
   width: 100%;
   height: 7px;
   border-radius: var(--radius-pill);
-  background: #133E32;
+  background: rgba(148, 163, 184, 0.18);
   overflow: hidden;
   margin-bottom: 18px;
 }
@@ -726,7 +992,7 @@
 .progress-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--accent-lime);
+  background: linear-gradient(90deg, var(--accent-violet) 0%, var(--accent-sky) 50%, var(--accent-lime) 100%);
   transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -936,8 +1202,8 @@
 .bubble-user {
   align-self: flex-end;
   max-width: 82%;
-  background: #134435;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(106, 70, 216, 0.38) 0%, rgba(56, 189, 248, 0.22) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.28);
   border-radius: 18px 18px 6px 18px;
   padding: 13px 16px;
   font-size: 14.5px;
@@ -2526,7 +2792,7 @@
   bottom: 84px;
   left: 50%;
   transform: translateX(-50%);
-  background: #104535;
+  background: var(--bg-surface);
   border: 1px solid var(--accent-lime-border);
   color: var(--text-primary);
   padding: 10px 16px;
@@ -2534,7 +2800,7 @@
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   z-index: 20;
   animation: toastIn 0.2s ease-out;
 }
@@ -3258,10 +3524,20 @@
 }
 
 .podium-slot.first {
-  background: rgba(218, 240, 55, 0.1);
-  border-color: rgba(218, 240, 55, 0.36);
+  background: linear-gradient(160deg, rgba(251, 191, 36, 0.18) 0%, rgba(218, 240, 55, 0.12) 100%);
+  border-color: rgba(251, 191, 36, 0.45);
   padding-top: 16px;
   padding-bottom: 16px;
+}
+
+.podium-slot:nth-child(1) {
+  background: linear-gradient(160deg, rgba(56, 189, 248, 0.12) 0%, rgba(139, 108, 247, 0.08) 100%);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.podium-slot:nth-child(3) {
+  background: linear-gradient(160deg, rgba(251, 113, 133, 0.12) 0%, rgba(251, 191, 36, 0.08) 100%);
+  border-color: rgba(251, 113, 133, 0.25);
 }
 
 .podium-rank {
@@ -3633,7 +3909,7 @@
   width: 100%;
   height: 44px;
   border-radius: 13px;
-  background: #04231B;
+  background: #0E1422;
   color: #FFFFFF;
   font-size: 14px;
   font-weight: 700;
@@ -3645,7 +3921,7 @@
 }
 
 .quran-goal-read-btn:hover {
-  background: #073327;
+  background: #1B253A;
 }
 
 .quran-goal-read-btn:active {
@@ -5011,12 +5287,12 @@
    ========================================================================== */
 
 .mutaqi-streak-card {
-  background: linear-gradient(180deg, #0D382C 0%, #07261E 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(145deg, #1A243D 0%, #12192C 55%, #1A1734 100%);
+  border: 1px solid rgba(167, 139, 250, 0.2);
   border-radius: 24px;
   padding: 18px 18px 16px;
   margin-bottom: 16px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
 }
 
 .mutaqi-top-row {
@@ -5318,8 +5594,8 @@
   width: 94%;
   max-width: 416px;
   height: 100%;
-  background: #041E17;
-  border-left: 1px solid rgba(255, 255, 255, 0.09);
+  background: var(--bg-canvas-elevated);
+  border-left: 1px solid var(--border-card);
   border-radius: 26px 0 0 26px;
   box-shadow: -24px 0 56px rgba(0, 0, 0, 0.62);
   display: flex;
@@ -5334,8 +5610,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 16px 18px 14px;
-  background: #05231B;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--bg-nav);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -5343,14 +5619,14 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(218, 240, 55, 0.34) 0%, rgba(96, 222, 184, 0.18) 52%, rgba(6, 34, 26, 0.95) 100%);
-  border: 1px solid rgba(218, 240, 55, 0.32);
+  background: radial-gradient(circle at 35% 30%, rgba(218, 240, 55, 0.36) 0%, rgba(139, 108, 247, 0.32) 55%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.42);
   color: var(--accent-lime);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 0 16px rgba(218, 240, 55, 0.14);
+  box-shadow: 0 0 18px rgba(139, 108, 247, 0.24);
 }
 
 .editorial-title {
@@ -5401,7 +5677,7 @@
 }
 
 .lang-select-pill select option {
-  background: #06251D;
+  background: var(--bg-canvas-elevated);
   color: #FFFFFF;
 }
 
@@ -5439,12 +5715,12 @@
   gap: 18px;
 }
 
-/* Understated User Bubble (like Image 3, in DeenFlow Emerald) */
+/* Understated User Bubble */
 .editorial-user-bubble {
   align-self: flex-end;
   max-width: 82%;
-  background: #0D3A2D;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(135deg, rgba(106, 70, 216, 0.38) 0%, rgba(56, 189, 248, 0.2) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.3);
   border-radius: 16px 16px 4px 16px;
   padding: 11px 14px;
   font-size: 14px;
@@ -5554,8 +5830,8 @@
 /* Sleek Bottom Composer with Mic + Send (Image 3 style) */
 .editorial-footer {
   padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-  background: #041E17;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--bg-nav);
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -5572,8 +5848,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #082B21;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius-pill);
   padding: 5px 6px 5px 16px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -5628,4 +5904,270 @@
 
 .editorial-send-btn.ready:hover {
   background: var(--accent-lime-hover);
+}
+
+/* ==========================================================================
+   Premium Quranly Reading Stage & Elevated Stat Cards (DeenFlow Emerald)
+   ========================================================================== */
+
+.quranly-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 20px 20px 22px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(96, 222, 184, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(218, 240, 55, 0.14) 0%, transparent 46%),
+    linear-gradient(160deg, #0D3D30 0%, #072920 55%, #051D17 100%);
+  border: 1px solid rgba(96, 222, 184, 0.22);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.38);
+  margin-bottom: 18px;
+}
+
+.quranly-stage-orbits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+}
+
+.quranly-stage > *:not(.quranly-stage-orbits) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Floating Frosted Glass HUD Pill (Quranly reading header) */
+.quranly-glass-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 99px;
+  background: rgba(3, 20, 15, 0.58);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 12px;
+}
+
+.quranly-hud-pills {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.quranly-hud-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.quranly-hud-item small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.quranly-juz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 7px;
+}
+
+.quranly-stage-progress {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.quranly-stage-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #60DEB8 0%, #DAF037 100%);
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Elevated Ivory Mushaf Card inside the Stage */
+.quranly-mushaf-card {
+  background: #FAF9F5;
+  color: #08231B;
+  border-radius: 22px;
+  padding: 20px 22px 24px;
+  box-shadow:
+    0 18px 38px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  margin-bottom: 18px;
+}
+
+.quranly-mushaf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 13px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(8, 35, 27, 0.08);
+}
+
+.quranly-mushaf-ref {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3D6255;
+  text-align: center;
+}
+
+/* Calm Translation resting directly on the Emerald Stage */
+.quranly-stage-translation {
+  padding: 0 4px;
+  margin-bottom: 18px;
+}
+
+.quranly-stage-quote {
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #FFFFFF;
+  margin-bottom: 6px;
+}
+
+.quranly-stage-attr {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(207, 224, 217, 0.72);
+}
+
+/* Thumb-friendly Bottom Bar inside Stage */
+.quranly-thumb-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.quranly-thumb-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.quranly-thumb-arrow:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--accent-lime);
+}
+
+.quranly-done-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 14px;
+  background: #041E17;
+  border: 1px solid rgba(218, 240, 55, 0.36);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.quranly-done-btn:hover {
+  background: var(--accent-lime);
+  border-color: var(--accent-lime);
+  color: #04231B;
+}
+
+.quranly-done-reward {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(218, 240, 55, 0.18);
+  color: var(--accent-lime);
+}
+
+.quranly-done-btn:hover .quranly-done-reward {
+  background: rgba(4, 35, 27, 0.14);
+  color: #04231B;
+}
+
+/* Restrained Topic Pills (calm mint active state so primary CTA shines) */
+.topic-pill.active {
+  background: rgba(96, 222, 184, 0.16);
+  color: var(--accent-mint);
+  border-color: rgba(96, 222, 184, 0.45);
+}
+
+/* Premium Elevated Stat Tiles (Quranly tactile gradient surfaces) */
+.quran-goal-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(218, 240, 55, 0.32) 0%, transparent 45%),
+    linear-gradient(135deg, #6CE3BF 0%, #3DC49B 100%);
+}
+
+.stat-tile-card {
+  border-radius: 22px;
+  padding: 18px 14px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+.stat-tile-card.rose {
+  background: radial-gradient(circle at 50% 0%, rgba(255, 107, 139, 0.16) 0%, var(--bg-surface) 70%);
+  border-color: rgba(255, 107, 139, 0.3);
+}
+
+.stat-tile-card.sky {
+  background: radial-gradient(circle at 50% 0%, rgba(92, 168, 255, 0.16) 0%, var(--bg-surface) 70%);
+  border-color: rgba(92, 168, 255, 0.3);
+}
+
+.stat-tile-card.amber {
+  background: radial-gradient(circle at 50% 0%, rgba(246, 162, 100, 0.16) 0%, var(--bg-surface) 70%);
+  border-color: rgba(246, 162, 100, 0.32);
+}
+
+.stat-tile-card.mint {
+  background: radial-gradient(circle at 50% 0%, rgba(96, 222, 184, 0.16) 0%, var(--bg-surface) 70%);
+  border-color: rgba(96, 222, 184, 0.32);
+}
+
+.stat-tile-val {
+  font-size: 22px;
+}
+
+.stat-icon-medallion {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
 }
