@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Check, Moon, Plus, Share2, Star, Sun, UserPlus } from 'lucide-react'
 import type { AppTheme } from '../hooks/useTheme'
 import {
@@ -9,9 +9,20 @@ import {
 import { DeenflowMark } from '../components/DeenflowLogo'
 import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import { StreakOverviewCard } from '../components/StreakOverviewCard'
-import { COMMUNITY_PEERS, DAILY_PRAYER_TIMES } from '../data/initialData'
+import { COMMUNITY_PEERS } from '../data/initialData'
 import { CircleFriend, DailyGoal } from '../types'
 import { getCurrentStreak, getLocalDateKey, getRecentLocalDateKeys } from '../lib/streak'
+import {
+  addPrayerDateDays,
+  DAILY_PRAYERS,
+  fetchMauritiusPrayerTimes,
+  findNextPrayer,
+  formatPrayerTime,
+  getMauritiusClockSeconds,
+  getMauritiusPrayerDate,
+  parsePrayerTimeSeconds,
+  PrayerTimesForDate,
+} from '../lib/prayerTimes'
 
 interface HomeScreenProps {
   userName?: string
@@ -34,9 +45,15 @@ interface HomeScreenProps {
   onOpenWelcome: () => void
 }
 
-const FIVE_PRAYERS = DAILY_PRAYER_TIMES
-
 const PAGE_COMMITMENTS = [1, 2, 4, 10]
+
+function formatPrayerCountdown(secondsUntil: number): string {
+  const minutes = Math.max(0, Math.ceil(secondsUntil / 60))
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  if (hours === 0) return `${minutes}m`
+  return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`
+}
 
 type LeaderboardMetric = 'hasanat' | 'productivity' | 'streaks'
 type LeaderboardScope = 'friends' | 'community'
@@ -97,6 +114,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [lbScope, setLbScope] = useState<LeaderboardScope>('friends')
   const [newGoal, setNewGoal] = useState('')
   const [newFriend, setNewFriend] = useState('')
+  const [prayerClockNow, setPrayerClockNow] = useState(() => new Date())
+  const [prayerTimes, setPrayerTimes] = useState<{
+    today: PrayerTimesForDate
+    tomorrow: PrayerTimesForDate
+  } | null>(null)
+  const [prayerLoading, setPrayerLoading] = useState(true)
+  const [prayerError, setPrayerError] = useState<string | null>(null)
+  const prayerTodayDate = getMauritiusPrayerDate(prayerClockNow)
+  const prayerTomorrowDate = addPrayerDateDays(prayerTodayDate, 1)
 
   const doneCount = goals.filter((g) => g.done).length
   const totalCount = goals.length
@@ -121,6 +147,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   )
   const yourRankIdx = rankedCircle.findIndex((p) => p.isYou)
   const nextAbove = yourRankIdx > 0 ? rankedCircle[yourRankIdx - 1] : null
+  const nextPrayer = findNextPrayer(
+    prayerTimes?.today ?? null,
+    prayerTimes?.tomorrow ?? null,
+    prayerClockNow
+  )
+  const currentMauritiusSeconds = getMauritiusClockSeconds(prayerClockNow)
+  const prayerSchedule = DAILY_PRAYERS.map(({ name, key }) => {
+    const time = prayerTimes?.today.timings[key] ?? ''
+    const prayerSeconds = parsePrayerTimeSeconds(time)
+    const state =
+      prayerSeconds === null
+        ? 'upcoming'
+        : nextPrayer && !nextPrayer.isTomorrow && nextPrayer.name === key
+          ? 'next'
+          : prayerSeconds < currentMauritiusSeconds
+            ? 'done'
+            : 'upcoming'
+    return { name, time, state }
+  })
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setPrayerClockNow(new Date()), 30_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    setPrayerLoading(true)
+    setPrayerError(null)
+    setPrayerTimes(null)
+
+    Promise.all([
+      fetchMauritiusPrayerTimes(prayerTodayDate),
+      fetchMauritiusPrayerTimes(prayerTomorrowDate),
+    ])
+      .then(([today, tomorrow]) => {
+        if (!cancelled) setPrayerTimes({ today, tomorrow })
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setPrayerError(
+            error instanceof Error ? error.message : 'Prayer times are unavailable right now.'
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPrayerLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [prayerTodayDate, prayerTomorrowDate])
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault()
@@ -205,23 +284,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             />
 
             {/* Pillars-inspired Hero Card with 5-Prayer Rhythm Rail */}
-            <section className="hero-lime-card mb-3" aria-label="Next prayer">
-              <p className="hero-kicker">Next prayer · in 1h 24m</p>
+            <section className="hero-lime-card mb-3" aria-label="Next prayer in Port Louis">
+              <p className="hero-kicker" aria-live="polite">
+                {prayerLoading
+                  ? 'Loading prayer times…'
+                  : prayerError
+                    ? 'Prayer times unavailable'
+                    : `Next prayer${nextPrayer?.isTomorrow ? ' · tomorrow' : ''} · in ${
+                        nextPrayer ? formatPrayerCountdown(nextPrayer.secondsUntil) : '--'
+                      }`}
+              </p>
               <div className="next-prayer-row">
                 <div>
-                  <div className="next-prayer-name">Asr</div>
+                  <div className="next-prayer-name">
+                    {prayerLoading ? 'Loading…' : prayerError ? 'Unavailable' : nextPrayer?.name ?? '--'}
+                  </div>
                 </div>
-                <div className="prayer-time-pill">3:42 PM</div>
+                <div className="prayer-time-pill">
+                  {nextPrayer ? formatPrayerTime(nextPrayer.time) : '--'}
+                </div>
               </div>
 
               <div className="five-prayer-rail" aria-label="Daily prayers">
-                {FIVE_PRAYERS.map((p) => (
+                {prayerSchedule.map((p) => (
                   <div key={p.name} className={`five-prayer-item ${p.state}`}>
                     <span>{p.name}</span>
-                    <small>{p.time}</small>
+                    <small>{p.time ? formatPrayerTime(p.time) : '--'}</small>
                   </div>
                 ))}
               </div>
+              <p className="prayer-location-note">
+                {prayerError
+                  ? prayerError
+                  : `${prayerTimes?.today.location ?? 'Port Louis, Mauritius'} · MWL`}
+              </p>
             </section>
 
             {/* Mint Goal Banner (Quick Jump to Qur'an) */}

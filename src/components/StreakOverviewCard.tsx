@@ -19,8 +19,8 @@ const SegmentedDayRing: React.FC<{
   isToday: boolean
   label: string
 }> = ({ filledSegments, isToday, label }) => {
-  const size = 38
-  const r = 15.5
+  const size = 32
+  const r = 13
   const cx = size / 2
   const cy = size / 2
   const total = 5
@@ -43,7 +43,7 @@ const SegmentedDayRing: React.FC<{
               r={r}
               fill="none"
               stroke={isFilled ? activeColor : 'rgba(255, 255, 255, 0.11)'}
-              strokeWidth={isToday ? 2.6 : 2.1}
+              strokeWidth={isToday ? 2.3 : 1.8}
               strokeLinecap="round"
               strokeDasharray={`${segLen} ${circumference - segLen}`}
               transform={`rotate(${rotation} ${cx} ${cy})`}
