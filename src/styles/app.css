@@ -332,10 +332,10 @@
 
 .mushaf-verse-reference {
   padding: 5px 8px;
-  border: 1px solid rgba(120, 178, 134, 0.2);
+  border: 1px solid #42c58a;
   border-radius: 8px;
-  color: #c3dfca;
-  background: rgba(53, 112, 75, 0.14);
+  color: #ffffff;
+  background: #064e3b;
   font-size: 11px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -360,14 +360,15 @@
 
 .mushaf-verse-translation {
   padding: 12px 13px;
-  border-left: 2px solid rgba(95, 163, 118, 0.55);
+  border: 1px solid #42c58a;
+  border-left-width: 3px;
   border-radius: 0 10px 10px 0;
-  background: rgba(6, 19, 13, 0.25);
+  background: #073d2d;
 }
 
 .mushaf-verse-translation p {
   margin: 0;
-  color: #d4ddd5;
+  color: #ffffff;
   font-size: 13px;
   line-height: 1.65;
 }
@@ -375,7 +376,7 @@
 .mushaf-verse-translation span {
   display: block;
   margin-top: 7px;
-  color: var(--mushaf-muted);
+  color: #c8ead5;
   font-size: 10px;
 }
 
@@ -406,6 +407,12 @@
   transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
 }
 
+.mushaf-read-btn {
+  border-color: #42c58a;
+  color: #ffffff;
+  background: #064e3b;
+}
+
 .mushaf-verse-audio-btn {
   border-color: rgba(114, 180, 134, 0.24);
   color: #c7dfce;
@@ -425,15 +432,21 @@
   background: rgba(43, 132, 84, 0.32);
 }
 
+.mushaf-read-btn:hover:not(:disabled) {
+  border-color: #76e0ad;
+  color: #ffffff;
+  background: #0b5a42;
+}
+
 .mushaf-read-btn:active:not(:disabled),
 .mushaf-retry-btn:active {
   transform: translateY(1px);
 }
 
 .mushaf-read-btn:disabled {
-  color: #a8cbb0;
-  border-color: rgba(99, 156, 112, 0.2);
-  background: rgba(42, 98, 64, 0.15);
+  color: #064e3b;
+  border-color: #62b981;
+  background: #e5f3e9;
   cursor: default;
 }
 
