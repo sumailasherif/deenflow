@@ -1,3 +1,4 @@
+import { ImmersiveReader } from './ImmersiveReader'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
@@ -8,23 +9,23 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  Globe,
   Heart,
   Loader2,
   Pause,
   Play,
   Search,
-  Settings,
   Volume2,
   X,
 } from 'lucide-react'
 import {
   FocusClockIcon,
+  GuideCompassIcon,
   HasanatHeartIcon,
-  LevelUpTractionIcon,
+  QuranIcon,
   VersesStackIcon,
 } from '../components/DeenflowIcons'
-import { QuranStatsPanel } from '../components/QuranStatsPanel'
+import { QuranProgressPanel } from '../components/QuranProgressPanel'
+import { QuranMushafReader } from '../components/QuranMushafReader'
 import {
   fetchLiveQuranVerse,
   fetchQafPassageContext,
@@ -36,6 +37,13 @@ import {
   TOPIC_QAF_QUERIES,
   TOPIC_VERSE_KEYS,
 } from '../lib/backendApi'
+import { QuranStatsSummary } from '../lib/quranProgress'
+import {
+  fetchQuranChapter,
+  fetchQuranChapters,
+  QuranChapter,
+  QuranReaderVerse,
+} from '../lib/quranReaderApi'
 import { QuranReflection, ReflectionTopic } from '../types'
 
 interface ReflectScreenProps {
@@ -48,19 +56,27 @@ interface ReflectScreenProps {
   pagesReadToday: number
   versesReadToday: number
   hasanat: number
-  stats?: unknown
-  dailyVerseGoal?: number
-  lastReadReference?: string
-  lastReadVerseKey?: string
-  completedVerseKeys?: string[]
-  khatmVerseCount?: number
-  onCompleteVerse?: (verseKey: string, reference: string, reward: number) => void
-  onRecordReadingTime?: (seconds: number) => void
+  stats: QuranStatsSummary
+  dailyVerseGoal: number
+  lastReadReference: string
+  lastReadVerseKey: string
+  completedVerseKeys: string[]
+  khatmVerseCount: number
+  onCompleteVerse: (verseKey: string, reference: string) => void
+  onRecordReadingTime: (seconds: number) => void
   onEarnHasanat: (amount: number, versesDelta?: number, label?: string) => void
 }
 
+interface SavedReflectionNote {
+  id: string
+  topic: ReflectionTopic
+  reference: string
+  text: string
+  savedAt: string
+}
+
+const REFLECTION_NOTES_KEY = 'deenflow.personalReflections.v1'
 const RECITER_STORAGE_KEY = 'deenflow.quranReciter.v1'
-const TRANSLATION_LANG_STORAGE_KEY = 'deenflow.translationLang.v1'
 
 interface QuranReciter {
   id: string
@@ -78,55 +94,12 @@ const QURAN_RECITERS: QuranReciter[] = [
   { id: 'ghamdi', name: 'Saad Al-Ghamdi', shortName: 'Al-Ghamdi', folder: 'Ghamadi_40kbps' },
 ]
 
-interface TranslationLanguageOption {
-  code: string
-  label: string
-  translator: string
-  translationId: string
-  speechLang: string
-  rtl?: boolean
-}
-
-const TRANSLATION_LANGUAGES: TranslationLanguageOption[] = [
-  { code: 'en', label: 'English', translator: 'Saheeh International', translationId: '20', speechLang: 'en-US' },
-  { code: 'fr', label: 'Français', translator: 'Muhammad Hamidullah', translationId: '31', speechLang: 'fr-FR' },
-  { code: 'ur', label: 'اردو (Urdu)', translator: 'Tafheem ul Quran', translationId: '97', speechLang: 'ur-PK', rtl: true },
-  { code: 'id', label: 'Indonesia', translator: 'Kemenag RI', translationId: '33', speechLang: 'id-ID' },
-  { code: 'tr', label: 'Türkçe', translator: 'Diyanet İşleri', translationId: '77', speechLang: 'tr-TR' },
-  { code: 'es', label: 'Español', translator: 'Isa García', translationId: '83', speechLang: 'es-ES' },
-  { code: 'ms', label: 'Melayu', translator: 'Abdullah Basmeih', translationId: '39', speechLang: 'ms-MY' },
-  { code: 'bn', label: 'বাংলা (Bengali)', translator: 'Taisirul Quran', translationId: '161', speechLang: 'bn-BD' },
-]
-
 const TOPIC_AUDIO_KEYS: Record<ReflectionTopic, string[]> = {
   Discipline: ['94:7', '94:8'],
   Patience: ['2:153'],
   Gratitude: ['14:7'],
   Time: ['103:1', '103:2', '103:3'],
 }
-
-const TOPIC_SURAH_META: Record<
-  ReflectionTopic,
-  { number: number; name: string; verseLabel: string; juz: number; likes: string; reward: number }
-> = {
-  Discipline: { number: 94, name: 'Ash-Sharh', verseLabel: '7/8', juz: 30, likes: '1.2K', reward: 420 },
-  Patience: { number: 2, name: 'Al-Baqarah', verseLabel: '153/286', juz: 2, likes: '1.5K', reward: 420 },
-  Gratitude: { number: 14, name: 'Ibrahim', verseLabel: '7/52', juz: 13, likes: '1.8K', reward: 420 },
-  Time: { number: 103, name: 'Al-Asr', verseLabel: '1-3/3', juz: 30, likes: '2.1K', reward: 420 },
-}
-
-const FALLBACK_ARABIC: Record<ReflectionTopic, string> = {
-  Discipline: 'فَإِذَا فَرَغْتَ فَانصَبْ ۝ وَإِلَىٰ رَبِّكَ فَارْغَب',
-  Patience: 'يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
-  Gratitude: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
-  Time: 'وَالْعَصْرِ ۝ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ۝ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ',
-}
-
-const READING_LEVELS = [
-  { id: 'lvl1', badge: 'Lvl 01', title: 'Focus reading', minutes: 2, reward: 300 },
-  { id: 'lvl4', badge: 'Lvl 04', title: 'Steady reflection', minutes: 5, reward: 650 },
-  { id: 'lvl10', badge: 'Lvl 10', title: 'Deep immersion', minutes: 10, reward: 1200 },
-]
 
 function buildEveryAyahUrl(folder: string, verseKey: string): string {
   const [ch, vs] = verseKey.split(':')
@@ -135,6 +108,12 @@ function buildEveryAyahUrl(folder: string, verseKey: string): string {
   return `https://everyayah.com/data/${folder}/${surah}${ayah}.mp3`
 }
 
+const READING_LEVELS = [
+  { id: 'lvl1', label: 'Lvl 01 · First Steps', minutes: 2, reward: 300 },
+  { id: 'lvl4', label: 'Lvl 04 · Steady Flow', minutes: 5, reward: 650 },
+  { id: 'lvl10', label: 'Lvl 10 · Deep Immersion', minutes: 10, reward: 1200 },
+]
+
 function formatTimer(totalSec: number): string {
   const safe = Math.max(0, totalSec)
   const mins = Math.floor(safe / 60)
@@ -142,15 +121,15 @@ function formatTimer(totalSec: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
-function splitTimerDigits(totalSec: number): [string, string, string, string] {
-  const safe = Math.max(0, totalSec)
-  const mins = String(Math.floor(safe / 60)).padStart(2, '0')
-  const secs = String(safe % 60).padStart(2, '0')
-  return [mins[0], mins[1], secs[0], secs[1]]
+function formatHasanatCount(val: number): string {
+  return val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val)
 }
 
-function formatHasanatCount(val: number): string {
-  return val >= 1000 ? `${(val / 1000).toFixed(1)}K` : String(val)
+const FALLBACK_ARABIC: Record<ReflectionTopic, string> = {
+  Discipline: 'فَإِذَا فَرَغْتَ فَانصَبْ ۝ وَإِلَىٰ رَبِّكَ فَارْغَب',
+  Patience: 'يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
+  Gratitude: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
+  Time: 'وَالْعَصْرِ ۝ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ۝ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ',
 }
 
 interface PassageContextState {
@@ -187,7 +166,15 @@ function trimSnippet(text: string, maxChars = 220): string {
   return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[,;:\-–—]+$/, '').trim()}…`
 }
 
-export const ReflectScreen: React.FC<ReflectScreenProps> = ({
+export const ReflectScreen: React.FC<ReflectScreenProps> = (props) => {
+  const [immersive, setImmersive] = useState(false)
+  return immersive
+    ? <ImmersiveReader {...props} onBack={() => setImmersive(false)} />
+    : <ReadingWorkspace {...props} onListen={() => setImmersive(true)} />
+}
+
+const ReadingWorkspace: React.FC<ReflectScreenProps & { onListen: () => void }> = ({
+  onListen,
   reflections,
   activeTopic,
   onSelectTopic,
@@ -197,59 +184,32 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   pagesReadToday,
   versesReadToday,
   hasanat,
+  stats,
+  dailyVerseGoal,
+  lastReadReference,
+  lastReadVerseKey,
+  completedVerseKeys,
+  khatmVerseCount,
+  onCompleteVerse,
+  onRecordReadingTime,
   onEarnHasanat,
 }) => {
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [liveVerses, setLiveVerses] = useState<Record<string, LiveQuranVerse>>({})
-  const [translationLoading, setTranslationLoading] = useState(false)
+  const [activeView, setActiveView] = useState<'read' | 'mushaf' | 'stats'>('read')
+  const [chapters, setChapters] = useState<QuranChapter[]>([])
+  const [chaptersLoading, setChaptersLoading] = useState(false)
+  const [chapterVerses, setChapterVerses] = useState<QuranReaderVerse[]>([])
+  const [selectedChapterId, setSelectedChapterId] = useState(() => {
+    const chapterId = Number(lastReadVerseKey.split(':')[0])
+    return chapterId >= 1 && chapterId <= 114 ? chapterId : 2
+  })
+  const [readerFocusVerseKey, setReaderFocusVerseKey] = useState(lastReadVerseKey || '2:1')
+  const [readerLoading, setReaderLoading] = useState(false)
+  const [readerError, setReaderError] = useState<string | null>(null)
+  const [translationVisible, setTranslationVisible] = useState(true)
+  const [chaptersRetry, setChaptersRetry] = useState(0)
+  const [chapterRetry, setChapterRetry] = useState(0)
+  const [liveVerses, setLiveVerses] = useState<Partial<Record<ReflectionTopic, LiveQuranVerse>>>({})
   const [verseTafsirExpanded, setVerseTafsirExpanded] = useState(false)
-
-  // Translation language state (persisted)
-  const [translationLangCode, setTranslationLangCode] = useState<string>(() => {
-    try {
-      const saved = window.localStorage.getItem(TRANSLATION_LANG_STORAGE_KEY)
-      if (saved && TRANSLATION_LANGUAGES.some((l) => l.code === saved)) return saved
-    } catch {
-      // ignore storage errors
-    }
-    return 'en'
-  })
-  const activeLanguage =
-    TRANSLATION_LANGUAGES.find((l) => l.code === translationLangCode) ?? TRANSLATION_LANGUAGES[0]
-
-  // Translation Speech Audio state
-  const [translationSpeaking, setTranslationSpeaking] = useState(false)
-  const [translationAudioNote, setTranslationAudioNote] = useState<string | null>(null)
-
-  // Arabic Recitation Audio state
-  const [reciterId, setReciterId] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem(RECITER_STORAGE_KEY) || QURAN_RECITERS[0].id
-    } catch {
-      return QURAN_RECITERS[0].id
-    }
-  })
-  const [audioPlaying, setAudioPlaying] = useState(false)
-  const [audioLoading, setAudioLoading] = useState(false)
-  const [audioError, setAudioError] = useState<string | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-
-  // Qur'an Hub vs Reader entry flow + Reading Mode (Mushaf / Verse / Page)
-  const [viewMode, setViewMode] = useState<'hub' | 'reader'>('hub')
-  const [readingMode, setReadingMode] = useState<'mushaf' | 'verse' | 'page'>('verse')
-
-  // Mushaf & Focus Timer state
-  const [arabicScale, setArabicScale] = useState<number>(27)
-  const [bookmarked, setBookmarked] = useState<ReflectionTopic[]>(['Patience'])
-  const [hearted, setHearted] = useState<ReflectionTopic[]>([])
-  const [activeLevelId, setActiveLevelId] = useState<string>('lvl1')
-  const [timerSeconds, setTimerSeconds] = useState<number>(READING_LEVELS[0].minutes * 60)
-  const [timerRunning, setTimerRunning] = useState<boolean>(false)
-  const [sessionElapsedSec, setSessionElapsedSec] = useState<number>(8)
-  const [totalFocusMinutes, setTotalFocusMinutes] = useState<number>(0)
-
-  // Qaf Search state
   const [qafQuery, setQafQuery] = useState('')
   const [lastSearchedQuery, setLastSearchedQuery] = useState('')
   const [qafResults, setQafResults] = useState<QafPassage[]>([])
@@ -258,60 +218,111 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const [qafError, setQafError] = useState<{ code: QafErrorCode; message: string } | null>(null)
   const [expandedPassages, setExpandedPassages] = useState<Record<string, boolean>>({})
   const [contextMap, setContextMap] = useState<Record<string, PassageContextState>>({})
+  const [arabicScale, setArabicScale] = useState<number>(26)
+  const [bookmarked, setBookmarked] = useState<ReflectionTopic[]>(['Patience'])
+  const [hearted, setHearted] = useState<ReflectionTopic[]>([])
+  const [reciterId, setReciterId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(RECITER_STORAGE_KEY) || QURAN_RECITERS[0].id
+    } catch {
+      return QURAN_RECITERS[0].id
+    }
+  })
+  const [audioPlaying, setAudioPlaying] = useState<boolean>(false)
+  const [audioLoading, setAudioLoading] = useState<boolean>(false)
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const readerAudioRef = useRef<HTMLAudioElement | null>(null)
+  const [readerAudioState, setReaderAudioState] = useState<'idle' | 'loading' | 'playing' | 'paused'>('idle')
+  const [readerAudioVerseKey, setReaderAudioVerseKey] = useState<string | null>(null)
+  const [readerAudioError, setReaderAudioError] = useState<string | null>(null)
+  const [activeLevelId, setActiveLevelId] = useState<string>('lvl1')
+  const [timerSeconds, setTimerSeconds] = useState<number>(READING_LEVELS[0].minutes * 60)
+  const [timerRunning, setTimerRunning] = useState<boolean>(false)
+  const [noteDraft, setNoteDraft] = useState<string>('')
+  const [savedNotes, setSavedNotes] = useState<SavedReflectionNote[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(REFLECTION_NOTES_KEY)
+      if (raw) return JSON.parse(raw) as SavedReflectionNote[]
+    } catch {
+      // ignore storage errors
+    }
+    return [
+      {
+        id: 'note-seed-1',
+        topic: 'Patience',
+        reference: 'SURAH AL-BAQARAH · 2:153',
+        text: 'Pausing for two quiet minutes before study helps me reset my intention instead of rushing.',
+        savedAt: 'Today',
+      },
+    ]
+  })
 
   const activeLevel =
     READING_LEVELS.find((l) => l.id === activeLevelId) ?? READING_LEVELS[0]
-  const dailyVerseTarget = Math.max(5, dailyPageGoal * 10)
-  const versesLeft = Math.max(0, dailyVerseTarget - versesReadToday)
+  const dailyVerseTarget = dailyVerseGoal
   const dailyVersePct = Math.min(100, Math.round((versesReadToday / dailyVerseTarget) * 100))
 
-  const currentIdx = Math.max(
-    0,
-    reflections.findIndex((r) => r.topic === activeTopic)
-  )
-  const current = reflections[currentIdx] ?? reflections[0]
-  const surahMeta = TOPIC_SURAH_META[current.topic]
-  const isAdded = addedTopics.includes(current.topic)
-  const isBookmarked = bookmarked.includes(current.topic)
-  const isHearted = hearted.includes(current.topic)
-  const cacheKey = `${current.topic}:${activeLanguage.translationId}`
-  const liveVerse = liveVerses[cacheKey]
-  const topicPrompt = TOPIC_QAF_QUERIES[current.topic]
-
-  const displayedArabic = liveVerse?.arabicUthmani || FALLBACK_ARABIC[current.topic]
-  const displayedTranslation = liveVerse?.translation || current.meaning
-  const displayedTranslator = liveVerse?.translatorName || activeLanguage.translator
-
-  const stopTranslationAudio = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
+  useEffect(() => {
+    if (activeView !== 'mushaf' || chapters.length > 0) return
+    let cancelled = false
+    setChaptersLoading(true)
+    setReaderError(null)
+    fetchQuranChapters()
+      .then((result) => {
+        if (!cancelled) setChapters(result)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setReaderError(
+            error instanceof Error ? error.message : 'Could not load the Qur’an chapter list.'
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setChaptersLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-    setTranslationSpeaking(false)
-  }
+  }, [activeView, chapters.length, chaptersRetry])
 
-  const stopArabicAudio = () => {
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current.src = ''
-      audioRef.current = null
+  useEffect(() => {
+    if (activeView !== 'mushaf' || chapters.length === 0) return
+    let cancelled = false
+    setReaderLoading(true)
+    setReaderError(null)
+    fetchQuranChapter(selectedChapterId)
+      .then((result) => {
+        if (!cancelled) setChapterVerses(result)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setChapterVerses([])
+          setReaderError(
+            error instanceof Error ? error.message : 'Could not load this Qur’an chapter.'
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setReaderLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-    setAudioPlaying(false)
-    setAudioLoading(false)
-  }
+  }, [activeView, chapters.length, selectedChapterId, chapterRetry])
 
-  // Live countdown + session elapsed clock
   useEffect(() => {
     if (!timerRunning) return
     const id = window.setInterval(() => {
-      setSessionElapsedSec((s) => s + 1)
+      onRecordReadingTime(1)
       setTimerSeconds((prev) => {
         if (prev <= 1) {
           setTimerRunning(false)
-          setTotalFocusMinutes((m) => m + activeLevel.minutes)
           onEarnHasanat(
             activeLevel.reward,
-            3,
-            `${activeLevel.badge} complete · +${activeLevel.reward} hasanat`
+            0,
+            `${activeLevel.label} complete · +${activeLevel.reward} hasanat`
           )
           return activeLevel.minutes * 60
         }
@@ -319,65 +330,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
       })
     }, 1000)
     return () => window.clearInterval(id)
-  }, [timerRunning, activeLevel, onEarnHasanat])
-
-  // Stop audio when topic or language changes
-  useEffect(() => {
-    setVerseTafsirExpanded(false)
-    stopArabicAudio()
-    stopTranslationAudio()
-    setAudioError(null)
-    setTranslationAudioNote(null)
-  }, [current.topic, activeLanguage.code])
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      stopArabicAudio()
-      stopTranslationAudio()
-    }
-  }, [])
-
-  // Fetch live Quran verse + translation in chosen language
-  useEffect(() => {
-    if (liveVerses[cacheKey]) return
-    const verseKey = TOPIC_VERSE_KEYS[current.topic]
-    if (!verseKey) return
-    let cancelled = false
-    setTranslationLoading(true)
-
-    fetchLiveQuranVerse(verseKey, activeLanguage.translationId).then((verse) => {
-      if (!cancelled) {
-        if (verse) {
-          setLiveVerses((prev) => ({ ...prev, [cacheKey]: verse }))
-        }
-        setTranslationLoading(false)
-      }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [cacheKey, current.topic, activeLanguage.translationId, liveVerses])
-
-  const handleLanguageChange = (nextCode: string) => {
-    setTranslationLangCode(nextCode)
-    try {
-      window.localStorage.setItem(TRANSLATION_LANG_STORAGE_KEY, nextCode)
-    } catch {
-      // ignore storage errors
-    }
-  }
-
-  const handleSelectReciter = (nextId: string) => {
-    stopArabicAudio()
-    setReciterId(nextId)
-    try {
-      window.localStorage.setItem(RECITER_STORAGE_KEY, nextId)
-    } catch {
-      // ignore storage errors
-    }
-  }
+  }, [timerRunning, activeLevel, onEarnHasanat, onRecordReadingTime])
 
   const selectLevel = (levelId: string) => {
     const next = READING_LEVELS.find((l) => l.id === levelId) ?? READING_LEVELS[0]
@@ -386,102 +339,36 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     setTimerSeconds(next.minutes * 60)
   }
 
-  // Arabic Recitation Audio (EveryAyah real MP3 streaming)
-  const toggleArabicAudio = () => {
-    setAudioError(null)
-    if (audioPlaying || audioLoading) {
-      stopArabicAudio()
-      return
-    }
-    stopTranslationAudio()
+  const currentIdx = Math.max(
+    0,
+    reflections.findIndex((r) => r.topic === activeTopic)
+  )
+  const current = reflections[currentIdx] ?? reflections[0]
+  const isAdded = addedTopics.includes(current.topic)
+  const isBookmarked = bookmarked.includes(current.topic)
+  const liveVerse = liveVerses[current.topic]
+  const topicPrompt = TOPIC_QAF_QUERIES[current.topic]
 
-    const activeReciter =
-      QURAN_RECITERS.find((r) => r.id === reciterId) ?? QURAN_RECITERS[0]
-    const keys = TOPIC_AUDIO_KEYS[current.topic] ?? ['2:153']
-    const urls = keys.map((k) => buildEveryAyahUrl(activeReciter.folder, k))
+  useEffect(() => {
+    setVerseTafsirExpanded(false)
+  }, [current.topic])
 
-    setAudioLoading(true)
+  useEffect(() => {
+    if (liveVerses[current.topic]) return
+    const verseKey = TOPIC_VERSE_KEYS[current.topic]
+    if (!verseKey) return
+    let cancelled = false
 
-    const playIndex = (idx: number) => {
-      if (idx >= urls.length) {
-        stopArabicAudio()
-        return
+    fetchLiveQuranVerse(verseKey).then((verse) => {
+      if (!cancelled && verse) {
+        setLiveVerses((prev) => ({ ...prev, [current.topic]: verse }))
       }
-      const audio = new Audio(urls[idx])
-      audioRef.current = audio
-      audio.oncanplay = () => {
-        setAudioLoading(false)
-        setAudioPlaying(true)
-      }
-      audio.onended = () => playIndex(idx + 1)
-      audio.onerror = () => {
-        stopArabicAudio()
-        setAudioError(`Could not stream ${activeReciter.shortName} right now.`)
-      }
-      audio.play().catch(() => {
-        stopArabicAudio()
-        setAudioError('Tap again to allow audio playback.')
-      })
+    })
+
+    return () => {
+      cancelled = true
     }
-
-    playIndex(0)
-  }
-
-  // Translation Audio (Web Speech API auto-adjusted to activeLanguage.speechLang)
-  const toggleTranslationAudio = () => {
-    setTranslationAudioNote(null)
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setTranslationAudioNote('Voice playback is not supported in this browser.')
-      return
-    }
-
-    if (translationSpeaking) {
-      stopTranslationAudio()
-      return
-    }
-
-    stopArabicAudio()
-    window.speechSynthesis.cancel()
-
-    const cleanText = displayedTranslation.replace(/\s+/g, ' ').trim()
-    if (!cleanText) return
-
-    const utterance = new SpeechSynthesisUtterance(cleanText)
-    utterance.lang = activeLanguage.speechLang
-    utterance.rate = 0.94
-
-    // Pick the best matching voice for the selected translation language
-    const voices = window.speechSynthesis.getVoices()
-    const targetLower = activeLanguage.speechLang.toLowerCase()
-    const langPrefix = targetLower.split('-')[0]
-    const matchedVoice =
-      voices.find((v) => v.lang.toLowerCase() === targetLower) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(`${langPrefix}-`) || v.lang.toLowerCase() === langPrefix)
-    if (matchedVoice) {
-      utterance.voice = matchedVoice
-    }
-
-    utterance.onstart = () => setTranslationSpeaking(true)
-    utterance.onend = () => setTranslationSpeaking(false)
-    utterance.onerror = () => {
-      setTranslationSpeaking(false)
-      setTranslationAudioNote(`Tap again to listen in ${activeLanguage.label}.`)
-    }
-
-    setTranslationSpeaking(true)
-    window.speechSynthesis.speak(utterance)
-  }
-
-  const stepReflection = (delta: number) => {
-    const nextIdx = (currentIdx + delta + reflections.length) % reflections.length
-    onSelectTopic(reflections[nextIdx].topic)
-  }
-
-  const handleMarkDone = () => {
-    onEarnHasanat(surahMeta.reward, 1, `Completed ${surahMeta.name} · +${surahMeta.reward} hasanat`)
-    stepReflection(1)
-    setViewMode('hub')
-  }
+  }, [current.topic, liveVerses])
 
   const runQafSearch = async (queryText: string) => {
     const trimmed = queryText.trim()
@@ -506,27 +393,51 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     setContextMap({})
   }
 
-  const handleToggleContext = async (passage: QafPassage) => {
-    const existing = contextMap[passage.id]
-    if (existing && !existing.loading) {
+  const handleQafSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    runQafSearch(qafQuery)
+  }
+
+  const handleQuickTopicSearch = () => {
+    if (!topicPrompt) return
+    setQafQuery(topicPrompt.label)
+    runQafSearch(topicPrompt.query)
+  }
+
+  const handleTogglePassage = (passageId: string) => {
+    setExpandedPassages((prev) => ({
+      ...prev,
+      [passageId]: !prev[passageId],
+    }))
+  }
+
+  const handleToggleContext = async (passageId: string) => {
+    const existing = contextMap[passageId]
+    if (existing?.loading) return
+
+    if (existing && (existing.before.length > 0 || existing.after.length > 0 || existing.expanded)) {
       setContextMap((prev) => ({
         ...prev,
-        [passage.id]: { ...existing, expanded: !existing.expanded },
+        [passageId]: { ...existing, expanded: !existing.expanded },
       }))
       return
     }
-    if (!passage.id) return
 
     setContextMap((prev) => ({
       ...prev,
-      [passage.id]: { loading: true, expanded: true, before: [], after: [] },
+      [passageId]: {
+        loading: true,
+        expanded: true,
+        before: [],
+        after: [],
+      },
     }))
 
-    const outcome = await fetchQafPassageContext(passage.id, 1)
+    const outcome = await fetchQafPassageContext(passageId, 1)
     if (!outcome.ok) {
       setContextMap((prev) => ({
         ...prev,
-        [passage.id]: {
+        [passageId]: {
           loading: false,
           expanded: true,
           before: [],
@@ -539,7 +450,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
 
     setContextMap((prev) => ({
       ...prev,
-      [passage.id]: {
+      [passageId]: {
         loading: false,
         expanded: true,
         before: outcome.before,
@@ -548,689 +459,1076 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     }))
   }
 
-  const [d0, d1, d2, d3] = splitTimerDigits(timerSeconds)
+  const stepTopic = (delta: number) => {
+    const nextIdx = (currentIdx + delta + reflections.length) % reflections.length
+    onSelectTopic(reflections[nextIdx].topic)
+  }
+
+  const toggleBookmark = () => {
+    setBookmarked((prev) =>
+      prev.includes(current.topic)
+        ? prev.filter((t) => t !== current.topic)
+        : [...prev, current.topic]
+    )
+  }
+
+  const isHearted = hearted.includes(current.topic)
+  const heartCount = 573 + (isHearted ? 1 : 0)
+
+  const toggleHeart = () => {
+    setHearted((prev) =>
+      prev.includes(current.topic)
+        ? prev.filter((t) => t !== current.topic)
+        : [...prev, current.topic]
+    )
+  }
+
+  const activeReciter =
+    QURAN_RECITERS.find((r) => r.id === reciterId) ?? QURAN_RECITERS[0]
+
+  const stopReaderAudio = () => {
+    const audio = readerAudioRef.current
+    if (audio) {
+      audio.onplaying = null
+      audio.onpause = null
+      audio.onended = null
+      audio.onerror = null
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+      readerAudioRef.current = null
+    }
+    setReaderAudioState('idle')
+    setReaderAudioVerseKey(null)
+    setReaderAudioError(null)
+  }
+
+  const playReaderVerse = (verseKey: string) => {
+    const currentAudio = readerAudioRef.current
+    if (currentAudio) {
+      currentAudio.onplaying = null
+      currentAudio.onpause = null
+      currentAudio.onended = null
+      currentAudio.onerror = null
+      currentAudio.pause()
+    }
+
+    const audio = new Audio(buildEveryAyahUrl(activeReciter.folder, verseKey))
+    readerAudioRef.current = audio
+    setReaderAudioVerseKey(verseKey)
+    setReaderAudioState('loading')
+    setReaderAudioError(null)
+
+    audio.onplaying = () => {
+      if (readerAudioRef.current === audio) setReaderAudioState('playing')
+    }
+    audio.onpause = () => {
+      if (readerAudioRef.current === audio && !audio.ended) setReaderAudioState('paused')
+    }
+    audio.onended = () => {
+      if (readerAudioRef.current !== audio) return
+      const currentIndex = chapterVerses.findIndex((verse) => verse.verseKey === verseKey)
+      const nextVerse = chapterVerses[currentIndex + 1]
+      if (nextVerse) {
+        playReaderVerse(nextVerse.verseKey)
+      } else {
+        readerAudioRef.current = null
+        setReaderAudioState('idle')
+        setReaderAudioVerseKey(null)
+      }
+    }
+    audio.onerror = () => {
+      if (readerAudioRef.current !== audio) return
+      readerAudioRef.current = null
+      setReaderAudioState('idle')
+      setReaderAudioVerseKey(null)
+      setReaderAudioError(`Could not stream ${activeReciter.shortName} right now.`)
+    }
+
+    audio.play().catch(() => {
+      if (readerAudioRef.current !== audio) return
+      readerAudioRef.current = null
+      setReaderAudioState('idle')
+      setReaderAudioVerseKey(null)
+      setReaderAudioError('Audio could not start. Tap play again to retry.')
+    })
+  }
+
+  const toggleReaderPlayback = () => {
+    const audio = readerAudioRef.current
+    if (!audio) return
+    if (readerAudioState === 'playing') {
+      audio.pause()
+      setReaderAudioState('paused')
+      return
+    }
+    if (readerAudioState === 'paused') {
+      audio.play().catch(() => {
+        setReaderAudioError('Audio could not resume. Tap play again to retry.')
+      })
+      return
+    }
+    if (readerAudioState === 'loading') stopReaderAudio()
+  }
+
+  const handleToggleReaderVerseAudio = (verseKey: string) => {
+    if (readerAudioVerseKey === verseKey && readerAudioState !== 'idle') {
+      toggleReaderPlayback()
+      return
+    }
+    playReaderVerse(verseKey)
+  }
+
+  const handlePlayReaderChapter = () => {
+    if (chapterVerses.length > 0) playReaderVerse(chapterVerses[0].verseKey)
+  }
+
+  const handleReaderReciterChange = (nextId: string) => {
+    stopReaderAudio()
+    handleReciterChange(nextId)
+  }
+
+  const openMushaf = () => {
+    stopAudio()
+    stopReaderAudio()
+    const resumeKey = lastReadVerseKey || '2:1'
+    const chapterId = Number(resumeKey.split(':')[0])
+    setSelectedChapterId(chapterId >= 1 && chapterId <= 114 ? chapterId : 2)
+    setReaderFocusVerseKey(resumeKey)
+    setActiveView('mushaf')
+  }
+
+  const handleSelectReaderChapter = (chapterId: number) => {
+    stopReaderAudio()
+    setSelectedChapterId(chapterId)
+    setReaderFocusVerseKey(`${chapterId}:1`)
+  }
+
+  const handleMarkReaderVerse = (verseKey: string) => {
+    const chapter = chapters.find((item) => item.id === selectedChapterId)
+    const reference = chapter
+      ? `SURAH ${chapter.nameSimple.toUpperCase()} · ${verseKey}`
+      : verseKey
+    setReaderFocusVerseKey(verseKey)
+    onCompleteVerse(verseKey, reference)
+  }
+
+  const handleReaderRetry = () => {
+    if (chapters.length === 0) {
+      setChaptersRetry((retry) => retry + 1)
+      return
+    }
+    setChapterRetry((retry) => retry + 1)
+  }
+
+  const stopAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.onended = null
+      audioRef.current.onerror = null
+      audioRef.current = null
+    }
+    setAudioPlaying(false)
+    setAudioLoading(false)
+  }
+
+  useEffect(() => {
+    stopAudio()
+    setAudioError(null)
+  }, [current.topic, reciterId])
+
+  useEffect(() => {
+    if (activeView === 'mushaf') return
+    const audio = readerAudioRef.current
+    if (audio) {
+      audio.onplaying = null
+      audio.onpause = null
+      audio.onended = null
+      audio.onerror = null
+      audio.pause()
+      readerAudioRef.current = null
+    }
+    setReaderAudioState('idle')
+    setReaderAudioVerseKey(null)
+  }, [activeView])
+
+  useEffect(() => {
+    return () => {
+      stopAudio()
+      const readerAudio = readerAudioRef.current
+      if (readerAudio) {
+        readerAudio.onplaying = null
+        readerAudio.onpause = null
+        readerAudio.onended = null
+        readerAudio.onerror = null
+        readerAudio.pause()
+      }
+    }
+  }, [])
+
+  const handleReciterChange = (nextId: string) => {
+    setReciterId(nextId)
+    try {
+      window.localStorage.setItem(RECITER_STORAGE_KEY, nextId)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  const toggleAudio = () => {
+    if (audioPlaying || audioLoading) {
+      stopAudio()
+      return
+    }
+
+    const keys = TOPIC_AUDIO_KEYS[current.topic] ?? [TOPIC_VERSE_KEYS[current.topic] || '2:153']
+    const urls = keys.map((k) => buildEveryAyahUrl(activeReciter.folder, k))
+    setAudioError(null)
+    setAudioLoading(true)
+
+    const playIndex = (idx: number) => {
+      if (idx >= urls.length) {
+        stopAudio()
+        return
+      }
+      const audio = new Audio(urls[idx])
+      audioRef.current = audio
+      audio.oncanplay = () => {
+        setAudioLoading(false)
+        setAudioPlaying(true)
+      }
+      audio.onended = () => {
+        playIndex(idx + 1)
+      }
+      audio.onerror = () => {
+        stopAudio()
+        setAudioError(`Could not stream ${activeReciter.shortName} right now.`)
+      }
+      audio.play().catch(() => {
+        stopAudio()
+        setAudioError('Tap again to allow audio playback.')
+      })
+    }
+
+    playIndex(0)
+  }
+
+  const handleSaveReflectionNote = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = noteDraft.trim()
+    if (!trimmed) return
+    const nextNote: SavedReflectionNote = {
+      id: `note-${Date.now()}`,
+      topic: current.topic,
+      reference: current.reference,
+      text: trimmed,
+      savedAt: 'Just now',
+    }
+    setSavedNotes((prev) => {
+      const updated = [nextNote, ...prev]
+      try {
+        window.localStorage.setItem(REFLECTION_NOTES_KEY, JSON.stringify(updated))
+      } catch {
+        // ignore storage errors
+      }
+      return updated
+    })
+    setNoteDraft('')
+    onEarnHasanat(150, 0, 'Reflection saved · +150 hasanat')
+  }
+
   const verseTafsir = liveVerse?.tafsir
   const verseTafsirHasMore =
     Boolean(verseTafsir && verseTafsir.fullText.length > verseTafsir.snippet.length + 12)
 
-  if (viewMode === 'hub') {
-    return (
-      <div className="screen-scroll">
-        <div className="container-xl px-0">
-          <header className="screen-header" style={{ marginBottom: 18 }}>
-            <div>
-              <p className="screen-eyebrow">Qur&apos;an Hub</p>
-              <h1 className="screen-title">Your Qur&apos;an journey</h1>
-            </div>
-            <span className="streak-pill">25 day streak</span>
-          </header>
-
-          <div className="row g-4 align-items-start">
-            <div className="col-12 col-lg-5">
-              <QuranStatsPanel
-                goalSubtitle={`${surahMeta.number} ${surahMeta.name} | ${surahMeta.verseLabel}`}
-                ctaLabel="Start Reading"
-                onCtaClick={() => setViewMode('reader')}
-                hasanatToday={hasanat}
-                versesToday={versesReadToday}
-                pagesToday={pagesReadToday}
-              />
-            </div>
-
-            <div className="col-12 col-lg-7">
-              <section className="quran-hub-card" aria-label="Choose reading mode">
-                <div className="section-row" style={{ marginBottom: 0 }}>
-                  <h2 className="section-title" style={{ fontSize: 16 }}>
-                    Choose how to read
-                  </h2>
-                  <span className="section-meta-lime">
-                    {versesReadToday}/{dailyVerseTarget} verses today
-                  </span>
-                </div>
-
-                <div className="quran-mode-grid" role="radiogroup" aria-label="Reading mode">
-                  {(
-                    [
-                      { id: 'mushaf', label: 'Mushaf', sub: 'Full page view' },
-                      { id: 'verse', label: 'Verse', sub: 'Ayah by ayah' },
-                      { id: 'page', label: 'Page', sub: 'Daily page goal' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`quran-mode-tile ${readingMode === opt.id ? 'active' : ''}`}
-                      onClick={() => setReadingMode(opt.id)}
-                      aria-pressed={readingMode === opt.id}
-                    >
-                      <strong>{opt.label}</strong>
-                      <span>{opt.sub}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div>
-                  <div className="section-row" style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                      Select reflection focus
-                    </span>
-                  </div>
-                  <div className="topic-pills" style={{ marginBottom: 0 }}>
-                    {reflections.map((item) => {
-                      const isActive = item.topic === activeTopic
-                      return (
-                        <button
-                          key={item.topic}
-                          type="button"
-                          className={`topic-pill ${isActive ? 'active' : ''}`}
-                          onClick={() => onSelectTopic(item.topic)}
-                        >
-                          {item.topic}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn-lime-full"
-                  onClick={() => setViewMode('reader')}
-                >
-                  Open {readingMode === 'mushaf' ? 'Mushaf' : readingMode === 'page' ? 'Page' : 'Verse'} Reader
-                </button>
-              </section>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="quran-immersive-screen">
-      <div className="quran-immersive-inner">
-        {/* 1. Top Floating HUD Bar (matches reference) */}
-        <header className="quran-top-hud">
-          <button
-            type="button"
-            className="quran-hud-icon-btn"
-            onClick={() => setViewMode('hub')}
-            aria-label="Back to Qur'an Hub"
-            title="Back to Qur'an Hub"
-          >
-            <ArrowLeft size={20} strokeWidth={2.2} />
-          </button>
-
-          <div className="quran-hud-pill" aria-label="Reading stats">
-            <span className="quran-hud-metric">
-              <HasanatHeartIcon size={16} />
-              <strong>{formatHasanatCount(hasanat)}</strong>
-            </span>
-            <span className="quran-hud-sep" aria-hidden="true" />
-            <span className="quran-hud-metric">
-              <VersesStackIcon size={15} />
-              <strong>{versesReadToday}</strong>
-            </span>
-            <span className="quran-hud-sep" aria-hidden="true" />
-            <span className="quran-hud-metric">
-              <FocusClockIcon size={15} />
-              <strong>{formatTimer(sessionElapsedSec)}</strong>
-            </span>
+    <div className="screen-scroll">
+      <div className="container-xl px-0">
+        <header className="screen-header" style={{ marginBottom: 16 }}>
+          <div>
+            <h1 className="screen-title">Qur&apos;an &amp; reflections</h1>
+            <p className="screen-eyebrow" style={{ marginTop: 4, marginBottom: 0 }}>
+              Turn timeless guidance into daily goals
+            </p>
           </div>
 
-          <button
-            type="button"
-            className="quran-hud-icon-btn"
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Qur'an settings and progress"
-            title="Settings & Progress"
-          >
-            <Settings size={20} strokeWidth={2} />
-          </button>
+          <div className="view-seg-tabs" role="tablist" aria-label="Qur'an view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'read'}
+              className={`view-seg-btn ${activeView === 'read' ? 'active' : ''}`}
+              onClick={() => setActiveView('read')}
+            >
+              Read
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'mushaf'}
+              className={`view-seg-btn ${activeView === 'mushaf' ? 'active' : ''}`}
+              onClick={openMushaf}
+            >
+              Mushaf
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'stats'}
+              className={`view-seg-btn ${activeView === 'stats' ? 'active' : ''}`}
+              onClick={() => setActiveView('stats')}
+            >
+              Progress
+            </button>
+          </div>
         </header>
 
-        {/* 2. Focus Timer / Level Glass Card (exact split-digit style) */}
-        <section
-          className="quran-level-glass"
-          aria-label="Reading focus timer"
-          onClick={() => setTimerRunning((r) => !r)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              setTimerRunning((r) => !r)
-            }
-          }}
-        >
-          <div className="quran-level-emblem">
-            <span className="quran-level-badge">{activeLevel.badge}</span>
-            <div className={`quran-emblem-orb ${timerRunning ? 'active' : ''}`}>
-              <LevelUpTractionIcon
-                size={24}
-                level={activeLevelId === 'lvl10' ? 3 : activeLevelId === 'lvl4' ? 2 : 1}
+        {activeView === 'stats' ? (
+          <div className="row g-4 align-items-start mb-4">
+            <div className="col-12 col-lg-5">
+              <QuranProgressPanel
+                goalSubtitle={`Read ${dailyVerseGoal} verses each day`}
+                ctaLabel="Start reading"
+                onCtaClick={openMushaf}
+                stats={stats}
+                dailyVerseGoal={dailyVerseGoal}
+                khatmVerseCount={khatmVerseCount}
+                lastReadLabel={lastReadReference || 'Not started yet'}
               />
             </div>
-          </div>
-
-          <div className="quran-level-center">
-            <div className="quran-level-header-row">
-              <span className="quran-level-title">{activeLevel.title}</span>
-              <span className="quran-total-pill">
-                Total: {totalFocusMinutes} min
-              </span>
-            </div>
-
-            <div className="quran-flip-timer" aria-live="off">
-              <span className="quran-digit-tile">{d0}</span>
-              <span className="quran-digit-tile">{d1}</span>
-              <span className="quran-digit-colon">:</span>
-              <span className="quran-digit-tile">{d2}</span>
-              <span className="quran-digit-tile">{d3}</span>
-              <span className="quran-timer-state-dot" title={timerRunning ? 'Tap to pause' : 'Tap to start'}>
-                {timerRunning ? <Pause size={13} /> : <Play size={13} />}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Smooth Mint-Lime Goal Progress Bar */}
-        <div
-          className="quran-goal-pill"
-          role="progressbar"
-          aria-valuenow={dailyVersePct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Daily Qur'an goal"
-        >
-          <div className="quran-goal-pill-left">
-            <span className="quran-goal-pill-title">Goal</span>
-            <span className="quran-goal-pill-sub">
-              {versesReadToday}/{dailyVerseTarget} verses
-            </span>
-          </div>
-          <span className={`quran-goal-check ${dailyVersePct >= 100 ? 'complete' : ''}`}>
-            <Check size={15} strokeWidth={3} />
-          </span>
-        </div>
-
-        {/* 4. Centered Juz & Verses Left Line */}
-        <p className="quran-juz-caption">
-          Juz {surahMeta.juz} : {versesLeft} Verses left
-        </p>
-
-        {/* 5. Pure White Floating Mushaf Card */}
-        <article className="quran-mushaf-white-card">
-          <div className="quran-mushaf-topbar">
-            <div className="quran-mushaf-icon-group">
-              <button
-                type="button"
-                className="quran-mushaf-icon-btn"
-                onClick={() => {
-                  setSearchOpen(true)
-                  if (!qafHasSearched && topicPrompt) {
-                    setQafQuery(topicPrompt.query)
-                  }
-                }}
-                aria-label="Search classical library"
-                title="Search library & topics"
-              >
-                <Search size={19} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                className={`quran-mushaf-icon-btn ${audioPlaying ? 'active' : ''}`}
-                onClick={toggleArabicAudio}
-                aria-label={audioPlaying ? 'Pause Arabic recitation' : 'Listen to Arabic recitation'}
-                title={audioPlaying ? 'Pause Arabic recitation' : 'Listen to Arabic recitation'}
-              >
-                {audioLoading ? (
-                  <Loader2 size={19} className="spin-icon" />
-                ) : audioPlaying ? (
-                  <Pause size={19} strokeWidth={2.2} />
-                ) : (
-                  <Volume2 size={19} strokeWidth={2} />
-                )}
-              </button>
-            </div>
-
-            <div className="quran-mushaf-surah">
-              <strong>
-                {surahMeta.number}. {surahMeta.name}
-              </strong>
-              <span>{surahMeta.verseLabel}</span>
-            </div>
-
-            <div className="quran-mushaf-icon-group">
-              <button
-                type="button"
-                className={`quran-mushaf-icon-btn has-count ${isHearted ? 'hearted' : ''}`}
-                onClick={() =>
-                  setHearted((prev) =>
-                    prev.includes(current.topic)
-                      ? prev.filter((t) => t !== current.topic)
-                      : [...prev, current.topic]
-                  )
-                }
-                aria-label="Like verse"
-              >
-                <Heart size={18} strokeWidth={2} fill={isHearted ? 'currentColor' : 'none'} />
-                <span>{surahMeta.likes}</span>
-              </button>
-              <button
-                type="button"
-                className={`quran-mushaf-icon-btn ${isBookmarked ? 'bookmarked' : ''}`}
-                onClick={() =>
-                  setBookmarked((prev) =>
-                    prev.includes(current.topic)
-                      ? prev.filter((t) => t !== current.topic)
-                      : [...prev, current.topic]
-                  )
-                }
-                aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark verse'}
-              >
-                <Bookmark size={18} strokeWidth={2} fill={isBookmarked ? 'currentColor' : 'none'} />
-              </button>
-            </div>
-          </div>
-
-          {audioError && <p className="quran-mushaf-audio-err">{audioError}</p>}
-
-          <p
-            className="quran-mushaf-arabic"
-            dir="rtl"
-            lang="ar"
-            style={{ fontSize: `${arabicScale}px` }}
-          >
-            {displayedArabic}
-          </p>
-        </article>
-
-        {/* 6. Smooth On-Background Translation + Audio & Language Selector */}
-        <section className="quran-translation-flow" aria-label="Verse translation">
-          <div className="quran-translation-controls">
-            <button
-              type="button"
-              className={`quran-trans-audio-btn ${translationSpeaking ? 'speaking' : ''}`}
-              onClick={toggleTranslationAudio}
-              aria-label={
-                translationSpeaking
-                  ? `Stop ${activeLanguage.label} translation audio`
-                  : `Listen to translation in ${activeLanguage.label}`
-              }
-            >
-              {translationSpeaking ? (
-                <Pause size={15} strokeWidth={2.3} />
-              ) : (
-                <Volume2 size={15} strokeWidth={2.2} />
-              )}
-              <span>{translationSpeaking ? 'Listening…' : 'Listen'}</span>
-            </button>
-
-            <label className="quran-lang-pill" aria-label="Translation language">
-              <Globe size={14} strokeWidth={2.1} />
-              <select
-                className="quran-lang-select"
-                value={activeLanguage.code}
-                onChange={(e) => handleLanguageChange(e.target.value)}
-                aria-label="Choose translation language"
-              >
-                {TRANSLATION_LANGUAGES.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {translationLoading ? (
-            <div className="quran-translation-loading">
-              <Loader2 size={16} className="spin-icon" />
-              <span>Loading {activeLanguage.label} translation…</span>
-            </div>
-          ) : (
-            <p
-              className="quran-translation-text"
-              dir={activeLanguage.rtl ? 'rtl' : 'ltr'}
-              lang={activeLanguage.code}
-            >
-              {displayedTranslation}
-            </p>
-          )}
-
-          <div className="quran-translation-meta-row">
-            <span className="quran-translator-attr">{displayedTranslator}</span>
-            {translationAudioNote && (
-              <span className="quran-audio-note">{translationAudioNote}</span>
-            )}
-          </div>
-
-          {/* Subtle expandable Tafsir snippet */}
-          {verseTafsir && (
-            <div className="quran-inline-tafsir">
-              <button
-                type="button"
-                className="quran-inline-tafsir-toggle"
-                onClick={() => setVerseTafsirExpanded((prev) => !prev)}
-                aria-expanded={verseTafsirExpanded}
-              >
-                <span>Tafsir · {verseTafsir.sourceName}</span>
-                {verseTafsirExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              </button>
-              {verseTafsirExpanded && (
-                <div className="quran-inline-tafsir-body">
-                  {verseTafsir.heading && (
-                    <strong className="quran-inline-tafsir-heading">{verseTafsir.heading}</strong>
-                  )}
-                  <p>{verseTafsirHasMore ? verseTafsir.fullText : verseTafsir.snippet}</p>
+            <div className="col-12 col-lg-7">
+              <section className="reading-level-card" aria-label="Reading levels">
+                <div className="reading-level-top">
+                  <div className="level-pills" role="group" aria-label="Choose reading level">
+                    {READING_LEVELS.map((lvl) => (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        className={`level-pill ${activeLevelId === lvl.id ? 'active' : ''}`}
+                        onClick={() => selectLevel(lvl.id)}
+                      >
+                        {lvl.label} ({lvl.minutes}m)
+                      </button>
+                    ))}
+                  </div>
+                  <div className="level-timer-group">
+                    <span className="level-timer-readout">{formatTimer(timerSeconds)}</span>
+                    <button
+                      type="button"
+                      className={`level-timer-btn ${timerRunning ? 'running' : ''}`}
+                      onClick={() => setTimerRunning((r) => !r)}
+                    >
+                      {timerRunning ? <Pause size={13} /> : <Play size={13} />}
+                      <span>{timerRunning ? 'Pause' : 'Start session'}</span>
+                    </button>
+                  </div>
                 </div>
-              )}
+              </section>
+
+              <div className="juz-strip" style={{ marginBottom: 0 }}>
+                <div className="juz-strip-meta">
+                  <span>
+                    <strong>Daily commitment:</strong> {dailyPageGoal}{' '}
+                    {dailyPageGoal === 1 ? 'page' : 'pages'} ({versesReadToday}/{dailyVerseTarget} verses)
+                  </span>
+                  <span className="hasanat-reward-chip">+420 hasanat / ayah</span>
+                </div>
+                <div className="progress-track" style={{ marginBottom: 0, height: 6 }}>
+                  <div className="progress-fill" style={{ width: `${dailyVersePct}%` }} />
+                </div>
+              </div>
             </div>
-          )}
-        </section>
-
-        {/* 7. Bottom 3-Button Thumb Bar (matches reference layout) */}
-        <footer className="quran-bottom-thumb-bar">
-          <button
-            type="button"
-            className="quran-thumb-prev"
-            onClick={() => stepReflection(-1)}
-            aria-label="Previous verse"
-          >
-            <ArrowLeft size={21} strokeWidth={2.3} />
-          </button>
-
-          <button
-            type="button"
-            className="quran-thumb-done"
-            onClick={handleMarkDone}
-          >
-            I&apos;m Done
-          </button>
-
-          <div className="quran-thumb-next-wrap">
-            <span className="quran-reward-float">+{surahMeta.reward}</span>
-            <button
-              type="button"
-              className="quran-thumb-next"
-              onClick={() => stepReflection(1)}
-              aria-label="Next verse"
-            >
-              <ArrowRight size={21} strokeWidth={2.3} />
-            </button>
           </div>
-        </footer>
-      </div>
-
-      {/* Settings & Progress Drawer */}
-      {settingsOpen && (
-        <div className="quran-sheet-overlay" role="dialog" aria-modal="true" aria-label="Qur'an settings and progress">
-          <div className="quran-sheet-backdrop" onClick={() => setSettingsOpen(false)} />
-          <div className="quran-sheet-card">
-            <div className="quran-sheet-header">
-              <h2>Reading settings &amp; progress</h2>
-              <button
-                type="button"
-                className="quran-sheet-close"
-                onClick={() => setSettingsOpen(false)}
-                aria-label="Close settings"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="quran-sheet-section">
-              <span className="quran-sheet-label">Reflection topic</span>
-              <div className="quran-sheet-chips">
-                {reflections.map((item) => (
+        ) : activeView === 'mushaf' ? (
+          <QuranMushafReader
+            chapters={chapters}
+            selectedChapterId={selectedChapterId}
+            verses={chapterVerses}
+            loading={readerLoading}
+            error={readerError}
+            chaptersLoading={chaptersLoading}
+            focusVerseKey={readerFocusVerseKey}
+            completedVerseKeys={completedVerseKeys}
+            translationVisible={translationVisible}
+            reciters={QURAN_RECITERS.map(({ id, name }) => ({ id, name }))}
+            selectedReciterId={reciterId}
+            audioState={readerAudioState}
+            audioVerseKey={readerAudioVerseKey}
+            audioError={readerAudioError}
+            onSelectChapter={handleSelectReaderChapter}
+            onMarkVerseRead={handleMarkReaderVerse}
+            onToggleTranslation={() => setTranslationVisible((visible) => !visible)}
+            onRetry={handleReaderRetry}
+            onSelectReciter={handleReaderReciterChange}
+            onPlayChapter={handlePlayReaderChapter}
+            onTogglePlayback={toggleReaderPlayback}
+            onToggleVerseAudio={handleToggleReaderVerseAudio}
+          />
+        ) : (
+          <>
+            <button type="button" className="schedule-chip-btn mb-3" onClick={onListen}>
+              Listen with translations
+            </button>
+            <div className="topic-pills" role="tablist" aria-label="Reflection topics">
+              {reflections.map((item) => {
+                const isActive = item.topic === activeTopic
+                return (
                   <button
                     key={item.topic}
                     type="button"
-                    className={`quran-sheet-chip ${item.topic === activeTopic ? 'active' : ''}`}
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`topic-pill ${isActive ? 'active' : ''}`}
                     onClick={() => onSelectTopic(item.topic)}
                   >
                     {item.topic}
                   </button>
-                ))}
-              </div>
+                )
+              })}
             </div>
 
-            <div className="quran-sheet-section">
-              <span className="quran-sheet-label">Arabic text size</span>
-              <div className="quran-sheet-chips">
-                <button
-                  type="button"
-                  className="quran-sheet-chip"
-                  onClick={() => setArabicScale((s) => Math.max(20, s - 2))}
-                >
-                  A- Smaller
-                </button>
-                <span className="quran-size-readout">{arabicScale}px</span>
-                <button
-                  type="button"
-                  className="quran-sheet-chip"
-                  onClick={() => setArabicScale((s) => Math.min(36, s + 2))}
-                >
-                  A+ Larger
-                </button>
-              </div>
-            </div>
-
-            <div className="quran-sheet-section">
-              <span className="quran-sheet-label">Arabic reciter</span>
-              <div className="quran-sheet-chips">
-                {QURAN_RECITERS.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className={`quran-sheet-chip ${r.id === reciterId ? 'active' : ''}`}
-                    onClick={() => handleSelectReciter(r.id)}
-                  >
-                    {r.shortName}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="quran-sheet-section">
-              <span className="quran-sheet-label">Focus timer level</span>
-              <div className="quran-sheet-chips">
-                {READING_LEVELS.map((lvl) => (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    className={`quran-sheet-chip ${lvl.id === activeLevelId ? 'active' : ''}`}
-                    onClick={() => selectLevel(lvl.id)}
-                  >
-                    {lvl.badge} ({lvl.minutes}m)
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="quran-sheet-section">
-              <span className="quran-sheet-label">Turn verse into today&apos;s goal</span>
-              <button
-                type="button"
-                className="btn-lime-full"
-                style={{ height: 44 }}
-                onClick={() => onAddGoalToDay(current)}
+            <div className="row g-4 align-items-start">
+          <div className="col-12 col-lg-6">
+            {/* Quranly Premium Luminous Reading Stage (Frosted HUD + Elevated Mushaf + Calm Translation + Thumb Bar) */}
+            <section className="quranly-stage" aria-label="Qur'an reading stage">
+              <svg
+                className="quranly-stage-orbits"
+                viewBox="0 0 600 420"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
               >
-                {isAdded ? 'Added to today\'s goals' : `Add: ${current.suggestedGoal}`}
-              </button>
-            </div>
+                <path
+                  d="M-40 320C120 120 340 40 640 150"
+                  stroke="#60DEB8"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.45"
+                />
+                <path
+                  d="M40 440C220 220 420 150 660 280"
+                  stroke="#DAF037"
+                  strokeWidth="1"
+                  strokeOpacity="0.3"
+                />
+              </svg>
 
-            <div className="quran-sheet-section" style={{ marginBottom: 0 }}>
-              <QuranStatsPanel
-                goalSubtitle={current.reference}
-                ctaLabel="Back to Mushaf"
-                onCtaClick={() => setSettingsOpen(false)}
-                hasanatToday={hasanat}
-                versesToday={versesReadToday}
-                pagesToday={pagesReadToday}
-              />
-            </div>
+              {/* Floating Dark Frosted Glass HUD Pill */}
+              <div className="quranly-glass-hud">
+                <div className="quranly-hud-pills">
+                  <span className="quranly-hud-item">
+                    <HasanatHeartIcon size={18} />
+                    <span>{formatHasanatCount(hasanat)}</span>
+                  </span>
+                  <span className="quranly-hud-item">
+                    <VersesStackIcon size={18} />
+                    <span>{versesReadToday}/{dailyVerseTarget}</span>
+                  </span>
+                  <span className="quranly-hud-item">
+                    <FocusClockIcon size={18} />
+                    <span>{formatTimer(timerSeconds)}</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={`level-timer-btn ${timerRunning ? 'running' : ''}`}
+                  style={{ padding: '4px 10px', borderRadius: 99 }}
+                  onClick={() => setTimerRunning((r) => !r)}
+                >
+                  {timerRunning ? <Pause size={12} /> : <Play size={12} />}
+                  <span>{timerRunning ? 'Pause' : 'Focus'}</span>
+                </button>
+              </div>
+
+              {/* Juz & Daily Verse Progress Strip */}
+              <div className="quranly-juz-bar">
+                <span>{activeLevel.label} · {dailyVersePct}% today</span>
+                <span>{Math.max(0, dailyVerseTarget - versesReadToday)} verses left</span>
+              </div>
+              <div className="quranly-stage-progress">
+                <div
+                  className="quranly-stage-progress-fill"
+                  style={{ width: `${dailyVersePct}%` }}
+                />
+              </div>
+
+              {/* Elevated Crisp Ivory Mushaf Card */}
+              <article className="quranly-mushaf-card">
+                <div className="quranly-mushaf-header">
+                  <div className="ivory-verse-controls">
+                    <button
+                      type="button"
+                      className={`ivory-ctrl-btn ${audioPlaying ? 'playing' : ''}`}
+                      onClick={toggleAudio}
+                      aria-label={audioPlaying ? 'Pause Arabic recitation' : `Play Arabic recitation by ${activeReciter.name}`}
+                      title={audioPlaying ? 'Pause recitation' : `Recite · ${activeReciter.name}`}
+                    >
+                      {audioLoading ? (
+                        <Loader2 size={14} className="qaf-spin" />
+                      ) : audioPlaying ? (
+                        <Pause size={14} strokeWidth={2.3} />
+                      ) : (
+                        <Volume2 size={14} strokeWidth={2.2} />
+                      )}
+                    </button>
+                    <select
+                      className="ivory-reciter-select"
+                      value={reciterId}
+                      onChange={(e) => handleReciterChange(e.target.value)}
+                      aria-label="Choose Qur'an reciter"
+                      title={`Reciter: ${activeReciter.name}`}
+                    >
+                      {QURAN_RECITERS.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.shortName}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="ivory-ctrl-btn"
+                      onClick={() => setArabicScale((s) => Math.max(20, s - 2))}
+                      aria-label="Decrease Arabic font size"
+                    >
+                      A-
+                    </button>
+                    <button
+                      type="button"
+                      className="ivory-ctrl-btn"
+                      onClick={() => setArabicScale((s) => Math.min(34, s + 2))}
+                      aria-label="Increase Arabic font size"
+                    >
+                      A+
+                    </button>
+                  </div>
+
+                  <span className="quranly-mushaf-ref">{current.reference}</span>
+
+                  <div className="ivory-verse-controls">
+                    <button
+                      type="button"
+                      className={`ivory-ctrl-btn ${isHearted ? 'hearted' : ''}`}
+                      onClick={toggleHeart}
+                      aria-label="Favorite ayah"
+                      style={{ gap: 4 }}
+                    >
+                      <Heart size={13} strokeWidth={2.2} fill={isHearted ? 'currentColor' : 'none'} />
+                      <span>{heartCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`ivory-ctrl-btn ${isBookmarked ? 'saved' : ''}`}
+                      onClick={toggleBookmark}
+                      aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark verse'}
+                    >
+                      <Bookmark size={14} strokeWidth={2.2} fill={isBookmarked ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+                </div>
+
+                <p
+                  lang="ar"
+                  dir="rtl"
+                  className="ivory-arabic"
+                  style={{ fontSize: `${arabicScale}px` }}
+                >
+                  {liveVerse?.arabicUthmani || FALLBACK_ARABIC[current.topic]}
+                </p>
+
+                {audioError && (
+                  <p className="ivory-audio-note" role="status">
+                    {audioError}
+                  </p>
+                )}
+              </article>
+
+              {/* Calm Translation Directly on the Emerald Stage */}
+              <div className="quranly-stage-translation">
+                <blockquote className="quranly-stage-quote">
+                  “{liveVerse?.translation || current.meaning}”
+                </blockquote>
+                <p className="quranly-stage-attr">
+                  {liveVerse?.translatorName || 'Saheeh International'}
+                </p>
+              </div>
+
+              {/* Thumb-Friendly Quranly Bottom Bar */}
+              <div className="quranly-thumb-bar">
+                <button
+                  type="button"
+                  className="quranly-thumb-arrow"
+                  onClick={() => stepTopic(-1)}
+                  aria-label="Previous ayah"
+                >
+                  <ArrowLeft size={17} strokeWidth={2.3} />
+                </button>
+                <button
+                  type="button"
+                  className="quranly-done-btn"
+                  onClick={() => {
+                    const verseKey = current.reference.match(/\b\d{1,3}:\d{1,3}\b/)?.[0]
+                    if (verseKey) onCompleteVerse(verseKey, current.reference)
+                    stepTopic(1)
+                  }}
+                >
+                  <span>I&apos;m Done</span>
+                  <span className="quranly-done-reward">+420 hasanat</span>
+                </button>
+                <button
+                  type="button"
+                  className="quranly-thumb-arrow"
+                  onClick={() => stepTopic(1)}
+                  aria-label="Next ayah"
+                >
+                  <ArrowRight size={17} strokeWidth={2.3} />
+                </button>
+              </div>
+            </section>
+
+            <section className="quran-progress-card" aria-label="Khatm verse tracker">
+              <div className="section-row" style={{ marginBottom: 8 }}>
+                <h2 className="section-title" style={{ fontSize: 17 }}>
+                  Continue your khatm
+                </h2>
+                <span className="section-meta-lime">
+                  {Math.min(khatmVerseCount, 6236).toLocaleString()} / 6,236 verses
+                </span>
+              </div>
+              <p className="quran-goal-meta" style={{ marginBottom: 12 }}>
+                Mark verses as read in the Mushaf tab to keep your khatm progress up to date.
+              </p>
+              <div className="progress-track" style={{ marginBottom: 14 }}>
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${Math.min(100, Math.round((khatmVerseCount / 6236) * 100))}%`,
+                  }}
+                />
+              </div>
+              <div className="quran-progress-footer">
+                <span className="quran-goal-meta">Today: {pagesReadToday} pages logged</span>
+                <button type="button" className="btn-mini-lime" onClick={openMushaf}>
+                  Open Mushaf
+                </button>
+              </div>
+            </section>
+
+            {verseTafsir && (
+              <section className="tafsir-card" aria-label="Verse tafsir">
+                <div className="tafsir-header">
+                  <span className="tafsir-kicker">Tafsir</span>
+                  <span className="tafsir-source">{verseTafsir.sourceName}</span>
+                </div>
+                {verseTafsir.heading && (
+                  <h2 className="tafsir-heading">{verseTafsir.heading}</h2>
+                )}
+                <div className="tafsir-body">
+                  {(verseTafsirExpanded ? verseTafsir.fullText : verseTafsir.snippet)
+                    .split('\n\n')
+                    .map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                </div>
+                {verseTafsirHasMore && (
+                  <button
+                    type="button"
+                    className="tafsir-toggle-btn"
+                    onClick={() => setVerseTafsirExpanded((prev) => !prev)}
+                    aria-expanded={verseTafsirExpanded}
+                  >
+                    {verseTafsirExpanded ? (
+                      <>
+                        Show less
+                        <ChevronUp size={14} />
+                      </>
+                    ) : (
+                      <>
+                        Show more
+                        <ChevronDown size={14} />
+                      </>
+                    )}
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
+
+          <div className="col-12 col-lg-6">
+            <section className="reflection-block">
+              <h2 className="reflection-heading">Reflection</h2>
+              <p className="reflection-copy">{current.reflection}</p>
+            </section>
+
+            <section className="suggested-goal-card">
+              <span className="suggested-label">Suggested daily goal</span>
+              <p className="suggested-text">{current.suggestedGoal}</p>
+
+              {/* Thumb-Friendly Bottom Stepper Bar */}
+              <div className="thumb-stepper-bar">
+                <button
+                  type="button"
+                  className="thumb-step-btn"
+                  onClick={() => stepTopic(-1)}
+                  aria-label="Previous topic"
+                >
+                  <ArrowLeft size={18} strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  className="btn-lime-full"
+                  style={{ height: 46, flex: 1 }}
+                  onClick={() => {
+                    const verseKey = current.reference.match(/\b\d{1,3}:\d{1,3}\b/)?.[0]
+                    if (verseKey) onCompleteVerse(verseKey, current.reference)
+                    if (!isAdded) {
+                      onAddGoalToDay(current)
+                    }
+                  }}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check size={17} strokeWidth={2.8} />
+                      Log +420 hasanat
+                    </>
+                  ) : (
+                    'Reflect & add to day (+420)'
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="thumb-step-btn"
+                  onClick={() => stepTopic(1)}
+                  aria-label="Next topic"
+                >
+                  <ArrowRight size={18} strokeWidth={2.2} />
+                </button>
+              </div>
+            </section>
+
+            {/* Personal Reflection Journal (Tadabbur Notes) */}
+            <section className="journal-card" aria-label="My personal reflection">
+              <div className="section-row" style={{ marginBottom: 2 }}>
+                <h2 className="section-title" style={{ fontSize: 16 }}>
+                  My reflection
+                </h2>
+                <span className="hasanat-reward-chip">+150 hasanat</span>
+              </div>
+              <p className="screen-eyebrow" style={{ marginBottom: 0 }}>
+                Write one takeaway from {current.reference}
+              </p>
+
+              <form onSubmit={handleSaveReflectionNote}>
+                <textarea
+                  className="journal-textarea"
+                  placeholder="What stood out to you in this ayah today?"
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  aria-label="Write your reflection"
+                />
+                <div className="journal-footer">
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {savedNotes.length} {savedNotes.length === 1 ? 'reflection' : 'reflections'} saved
+                  </span>
+                  <button
+                    type="submit"
+                    className="btn-mini-lime"
+                    disabled={!noteDraft.trim()}
+                    style={{ padding: '7px 14px', fontSize: 12.5 }}
+                  >
+                    Save reflection
+                  </button>
+                </div>
+              </form>
+
+              {savedNotes.length > 0 && (
+                <div className="journal-list">
+                  {savedNotes.slice(0, 3).map((note) => (
+                    <div key={note.id} className="journal-entry">
+                      <div className="journal-entry-meta">
+                        <span>{note.reference}</span>
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
+                          {note.savedAt}
+                        </span>
+                      </div>
+                      <p className="journal-entry-text">{note.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         </div>
-      )}
 
-      {/* Classical Library (Qaf) Search Sheet */}
-      {searchOpen && (
-        <div className="quran-sheet-overlay" role="dialog" aria-modal="true" aria-label="Search classical tafsir and library">
-          <div className="quran-sheet-backdrop" onClick={() => setSearchOpen(false)} />
-          <div className="quran-sheet-card">
-            <div className="quran-sheet-header">
-              <h2>Search tafsir &amp; classical texts</h2>
-              <button
-                type="button"
-                className="quran-sheet-close"
-                onClick={() => setSearchOpen(false)}
-                aria-label="Close search"
-              >
-                <X size={18} />
-              </button>
+        {/* Classical Tafsir Search — Translated English Snippets */}
+        <section className="qaf-section" aria-labelledby="tafsir-library-heading">
+          <div className="qaf-section-header">
+            <div className="qaf-heading-group">
+              <span className="qaf-icon-badge" aria-hidden="true">
+                <QuranIcon size={17} strokeWidth={1.9} />
+              </span>
+              <div>
+                <h2 id="tafsir-library-heading" className="qaf-title">
+                  Explore more tafsir
+                </h2>
+                <p className="qaf-subtitle">
+                  Concise classical commentary translated into English
+                </p>
+              </div>
             </div>
+          </div>
 
-            <form
-              className="qaf-search-form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                runQafSearch(qafQuery)
-              }}
-            >
+          <form className="qaf-search-form" onSubmit={handleQafSubmit}>
+            <div className="qaf-input-wrap">
+              <Search size={16} className="qaf-input-icon" aria-hidden="true" />
               <input
-                type="search"
+                type="text"
                 className="qaf-search-input"
+                placeholder="Search a verse, theme, or tafsir topic…"
                 value={qafQuery}
                 onChange={(e) => setQafQuery(e.target.value)}
-                placeholder="Search in English or Arabic (e.g. patience, الصبر)..."
+                disabled={qafLoading}
+                aria-label="Search tafsir commentary"
               />
-              <button
-                type="submit"
-                className="qaf-search-btn"
-                disabled={qafLoading || !qafQuery.trim()}
-              >
-                {qafLoading ? <Loader2 size={15} className="spin-icon" /> : 'Search'}
-              </button>
-            </form>
+              {qafQuery && !qafLoading && (
+                <button
+                  type="button"
+                  className="qaf-clear-btn"
+                  onClick={() => setQafQuery('')}
+                  aria-label="Clear search query"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+            <button
+              type="submit"
+              className="qaf-search-btn"
+              disabled={qafLoading || !qafQuery.trim()}
+            >
+              {qafLoading ? (
+                <>
+                  <Loader2 size={15} className="qaf-spin" />
+                  Searching
+                </>
+              ) : (
+                'Search'
+              )}
+            </button>
+          </form>
 
-            {topicPrompt && (
+          {topicPrompt && (
+            <div className="qaf-quick-row">
               <button
                 type="button"
                 className="qaf-quick-chip"
-                style={{ marginTop: 10, marginBottom: 14 }}
-                onClick={() => {
-                  setQafQuery(topicPrompt.query)
-                  runQafSearch(topicPrompt.query)
-                }}
+                onClick={handleQuickTopicSearch}
+                disabled={qafLoading}
               >
-                Try: {topicPrompt.label}
+                <GuideCompassIcon size={14} strokeWidth={1.9} />
+                <span>{topicPrompt.label}</span>
               </button>
-            )}
+            </div>
+          )}
 
-            {qafError && (
-              <div className="qaf-status-card qaf-status-error">
-                <AlertCircle size={16} />
-                <span>{qafError.message}</span>
+          {qafLoading && (
+            <div className="qaf-status-card" role="status" aria-live="polite">
+              <Loader2 size={18} className="qaf-spin qaf-status-icon" />
+              <div>
+                <p className="qaf-status-title">Finding tafsir commentary…</p>
+                <p className="qaf-status-copy">
+                  Preparing concise English translations for your topic.
+                </p>
               </div>
-            )}
+            </div>
+          )}
 
-            {!qafLoading && qafHasSearched && !qafError && qafResults.length === 0 && (
-              <div className="qaf-status-card">
-                <span>No passages found for &ldquo;{lastSearchedQuery}&rdquo;.</span>
+          {!qafLoading && qafError && (
+            <div
+              className={`qaf-status-card ${
+                qafError.code === 'unconfigured' ? 'qaf-status-info' : 'qaf-status-warn'
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              <AlertCircle size={18} className="qaf-status-icon" />
+              <div className="qaf-status-body">
+                <p className="qaf-status-title">
+                  {qafError.code === 'unconfigured'
+                    ? 'Tafsir search unavailable here'
+                    : qafError.code === 'rate_limited'
+                      ? 'Please pause a moment'
+                      : 'Could not load commentary'}
+                </p>
+                <p className="qaf-status-copy">{qafError.message}</p>
+                {qafError.code !== 'unconfigured' && lastSearchedQuery && (
+                  <div className="qaf-status-actions">
+                    <button
+                      type="button"
+                      className="qaf-retry-btn"
+                      onClick={() => runQafSearch(lastSearchedQuery)}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          )}
 
-            <div className="qaf-results-list" style={{ marginTop: 12 }}>
+          {!qafLoading && !qafError && qafHasSearched && qafResults.length === 0 && (
+            <div className="qaf-status-card" role="status" aria-live="polite">
+              <QuranIcon size={18} strokeWidth={1.9} className="qaf-status-icon" />
+              <div>
+                <p className="qaf-status-title">No matching commentary found</p>
+                <p className="qaf-status-copy">
+                  Try another phrase or tap the topic suggestion above.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!qafLoading && qafResults.length > 0 && (
+            <div className="qaf-results-list" aria-live="polite">
               {qafResults.map((passage) => {
+                const bookTitle =
+                  passage.book?.title ||
+                  passage.book?.titleArabic ||
+                  passage.title ||
+                  'Classical Tafsir'
+                const authorName = passage.author?.name || passage.author?.nameArabic || null
+                const pageRef = formatPages(passage.pages)
                 const isExpanded = Boolean(expandedPassages[passage.id])
-                const pageLabel = formatPages(passage.pages)
                 const ctx = contextMap[passage.id]
-                const bookTitle = passage.book?.title || passage.book?.titleArabic || 'Classical text'
-                const readerHref = passage.url || passage.turathUrl
-                const englishCopy = passage.englishText || passage.englishSnippet
+
+                const fullBody = passage.englishText || passage.text
+                const isEnglish = Boolean(passage.englishText)
+                const snippetBody = passage.englishSnippet || trimSnippet(fullBody, 220)
+                const hasMoreText = fullBody.length > snippetBody.length + 12
 
                 return (
                   <article key={passage.id} className="qaf-result-card">
-                    <div className="qaf-result-head">
+                    <header className="qaf-result-meta">
                       <div className="qaf-result-headings">
-                        <h3 className="qaf-book-title">{bookTitle}</h3>
-                        {passage.author?.name && (
-                          <p className="qaf-author-name">{passage.author.name}</p>
+                        <h3 className="qaf-book-title" dir="auto">
+                          {bookTitle}
+                        </h3>
+                        {authorName && (
+                          <p className="qaf-author-name" dir="auto">
+                            {authorName}
+                          </p>
                         )}
                       </div>
-                      {pageLabel && <span className="qaf-page-badge">{pageLabel}</span>}
-                    </div>
+                      {pageRef && <span className="qaf-page-badge">{pageRef}</span>}
+                    </header>
 
-                    {englishCopy && (
-                      <p className="tafsir-text" style={{ marginBottom: 8 }}>
-                        {isExpanded ? englishCopy : trimSnippet(englishCopy, 220)}
+                    {ctx?.expanded && ctx.before.length > 0 && (
+                      <div className="qaf-context-block">
+                        <span className="qaf-context-label">Preceding note</span>
+                        {ctx.before.map((item) => (
+                          <p
+                            key={item.id}
+                            className={item.englishText ? 'qaf-english-text qaf-english-context' : 'qaf-arabic-text qaf-arabic-context'}
+                            dir={item.englishText ? 'ltr' : 'rtl'}
+                          >
+                            {item.englishText || item.text}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+
+                    <p
+                      className={isEnglish ? 'qaf-english-text' : 'qaf-arabic-text'}
+                      dir={isEnglish ? 'ltr' : 'rtl'}
+                    >
+                      {isExpanded ? fullBody : snippetBody}
+                    </p>
+
+                    {ctx?.expanded && ctx.after.length > 0 && (
+                      <div className="qaf-context-block">
+                        <span className="qaf-context-label">Continuing note</span>
+                        {ctx.after.map((item) => (
+                          <p
+                            key={item.id}
+                            className={item.englishText ? 'qaf-english-text qaf-english-context' : 'qaf-arabic-text qaf-arabic-context'}
+                            dir={item.englishText ? 'ltr' : 'rtl'}
+                          >
+                            {item.englishText || item.text}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+
+                    {ctx?.expanded && ctx.error && (
+                      <p className="qaf-context-error" role="status">
+                        {ctx.error}
                       </p>
                     )}
 
-                    <p className="qaf-arabic-text" dir="rtl" lang="ar">
-                      {isExpanded ? passage.text : trimSnippet(passage.text, 220)}
-                    </p>
+                    <footer className="qaf-result-footer">
+                      <div className="qaf-links-group">
+                        {hasMoreText && (
+                          <button
+                            type="button"
+                            className="qaf-context-btn"
+                            onClick={() => handleTogglePassage(passage.id)}
+                            aria-expanded={isExpanded}
+                          >
+                            {isExpanded ? (
+                              <>
+                                Show less
+                                <ChevronUp size={14} />
+                              </>
+                            ) : (
+                              <>
+                                Show more
+                                <ChevronDown size={14} />
+                              </>
+                            )}
+                          </button>
+                        )}
 
-                    <div className="qaf-result-footer">
-                      <button
-                        type="button"
-                        className="qaf-context-btn"
-                        onClick={() =>
-                          setExpandedPassages((prev) => ({
-                            ...prev,
-                            [passage.id]: !isExpanded,
-                          }))
-                        }
-                      >
-                        {isExpanded ? 'Show less' : 'Show more'}
-                      </button>
+                        {isExpanded && (
+                          <button
+                            type="button"
+                            className="qaf-context-btn"
+                            onClick={() => handleToggleContext(passage.id)}
+                            disabled={Boolean(ctx?.loading)}
+                            aria-expanded={Boolean(ctx?.expanded)}
+                          >
+                            {ctx?.loading ? (
+                              <>
+                                <Loader2 size={13} className="qaf-spin" />
+                                Loading…
+                              </>
+                            ) : ctx?.expanded ? (
+                              'Hide context'
+                            ) : (
+                              'More context'
+                            )}
+                          </button>
+                        )}
+                      </div>
 
-                      {passage.id && (
-                        <button
-                          type="button"
-                          className="qaf-context-btn"
-                          onClick={() => handleToggleContext(passage)}
-                        >
-                          {ctx?.loading ? 'Loading…' : ctx?.expanded ? 'Hide context' : 'Read context'}
-                        </button>
-                      )}
-
-                      {readerHref && (
+                      {passage.url && (
                         <a
-                          href={readerHref}
+                          href={passage.url}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="qaf-ext-link"
                         >
-                          Open <ExternalLink size={12} />
+                          Source
+                          <ExternalLink size={12} />
                         </a>
                       )}
-                    </div>
-
-                    {ctx?.expanded && !ctx.loading && (ctx.before.length > 0 || ctx.after.length > 0) && (
-                      <div className="qaf-context-block" style={{ marginTop: 10 }}>
-                        {ctx.before.map((p) => (
-                          <p key={p.id} className="qaf-arabic-text qaf-arabic-context" dir="rtl" lang="ar">
-                            {p.text}
-                          </p>
-                        ))}
-                        {ctx.after.map((p) => (
-                          <p key={p.id} className="qaf-arabic-text qaf-arabic-context" dir="rtl" lang="ar">
-                            {p.text}
-                          </p>
-                        ))}
-                      </div>
-                    )}
+                    </footer>
                   </article>
                 )
               })}
             </div>
-          </div>
-        </div>
-      )}
+          )}
+        </section>
+          </>
+        )}
+      </div>
     </div>
   )
 }

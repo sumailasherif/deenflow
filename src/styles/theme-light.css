@@ -607,33 +607,3 @@
   flex-shrink: 0;
   margin-top: 2px;
 }
-
-/* Ensure AI Assistant & yellow accents have crisp dark-emerald contrast in Light Mode */
-:root[data-theme='light'] .ai-fab.islamic-fab {
-  background: #04231B;
-  color: #DAF037;
-  border-color: rgba(218, 240, 55, 0.35);
-  box-shadow: 0 12px 28px rgba(4, 35, 27, 0.32);
-}
-
-:root[data-theme='light'] .agent-drawer.editorial-sheet {
-  --text-primary: #FFFFFF;
-  --text-secondary: #CFE0D9;
-  --text-muted: #84A397;
-  --accent-lime: #DAF037;
-  --text-on-lime: #04231B;
-  background: #041E17;
-  color: #FFFFFF;
-}
-
-:root[data-theme='light'] .home-view-tab.active,
-:root[data-theme='light'] .btn-mini-lime {
-  background: #04231B;
-  border-color: #04231B;
-  color: #DAF037;
-}
-
-:root[data-theme='light'] .schedule-streak-boost {
-  background: rgba(6, 95, 70, 0.12);
-  color: #065F46;
-}
