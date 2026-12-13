@@ -24,6 +24,7 @@ import {
   VersesStackIcon,
 } from '../components/DeenflowIcons'
 import { QuranProgressPanel } from '../components/QuranProgressPanel'
+import { QuranMushafReader } from '../components/QuranMushafReader'
 import {
   fetchLiveQuranVerse,
   fetchQafPassageContext,
@@ -36,6 +37,12 @@ import {
   TOPIC_VERSE_KEYS,
 } from '../lib/backendApi'
 import { QuranStatsSummary } from '../lib/quranProgress'
+import {
+  fetchQuranChapter,
+  fetchQuranChapters,
+  QuranChapter,
+  QuranReaderVerse,
+} from '../lib/quranReaderApi'
 import { QuranReflection, ReflectionTopic } from '../types'
 
 interface ReflectScreenProps {
@@ -46,14 +53,15 @@ interface ReflectScreenProps {
   onAddGoalToDay: (reflection: QuranReflection) => void
   dailyPageGoal: number
   pagesReadToday: number
-  khatmPagesRead: number
-  onLogPage: () => void
   versesReadToday: number
   hasanat: number
   stats: QuranStatsSummary
   dailyVerseGoal: number
   lastReadReference: string
-  onCompleteVerse: (reference: string) => void
+  lastReadVerseKey: string
+  completedVerseKeys: string[]
+  khatmVerseCount: number
+  onCompleteVerse: (verseKey: string, reference: string) => void
   onRecordReadingTime: (seconds: number) => void
   onEarnHasanat: (amount: number, versesDelta?: number, label?: string) => void
 }
@@ -165,18 +173,32 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   onAddGoalToDay,
   dailyPageGoal,
   pagesReadToday,
-  khatmPagesRead,
-  onLogPage,
   versesReadToday,
   hasanat,
   stats,
   dailyVerseGoal,
   lastReadReference,
+  lastReadVerseKey,
+  completedVerseKeys,
+  khatmVerseCount,
   onCompleteVerse,
   onRecordReadingTime,
   onEarnHasanat,
 }) => {
-  const [activeView, setActiveView] = useState<'read' | 'stats'>('read')
+  const [activeView, setActiveView] = useState<'read' | 'mushaf' | 'stats'>('read')
+  const [chapters, setChapters] = useState<QuranChapter[]>([])
+  const [chaptersLoading, setChaptersLoading] = useState(false)
+  const [chapterVerses, setChapterVerses] = useState<QuranReaderVerse[]>([])
+  const [selectedChapterId, setSelectedChapterId] = useState(() => {
+    const chapterId = Number(lastReadVerseKey.split(':')[0])
+    return chapterId >= 1 && chapterId <= 114 ? chapterId : 2
+  })
+  const [readerFocusVerseKey, setReaderFocusVerseKey] = useState(lastReadVerseKey || '2:1')
+  const [readerLoading, setReaderLoading] = useState(false)
+  const [readerError, setReaderError] = useState<string | null>(null)
+  const [translationVisible, setTranslationVisible] = useState(true)
+  const [chaptersRetry, setChaptersRetry] = useState(0)
+  const [chapterRetry, setChapterRetry] = useState(0)
   const [liveVerses, setLiveVerses] = useState<Partial<Record<ReflectionTopic, LiveQuranVerse>>>({})
   const [verseTafsirExpanded, setVerseTafsirExpanded] = useState(false)
   const [qafQuery, setQafQuery] = useState('')
@@ -227,6 +249,55 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     READING_LEVELS.find((l) => l.id === activeLevelId) ?? READING_LEVELS[0]
   const dailyVerseTarget = dailyVerseGoal
   const dailyVersePct = Math.min(100, Math.round((versesReadToday / dailyVerseTarget) * 100))
+
+  useEffect(() => {
+    if (activeView !== 'mushaf' || chapters.length > 0) return
+    let cancelled = false
+    setChaptersLoading(true)
+    setReaderError(null)
+    fetchQuranChapters()
+      .then((result) => {
+        if (!cancelled) setChapters(result)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setReaderError(
+            error instanceof Error ? error.message : 'Could not load the Qur’an chapter list.'
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setChaptersLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeView, chapters.length, chaptersRetry])
+
+  useEffect(() => {
+    if (activeView !== 'mushaf' || chapters.length === 0) return
+    let cancelled = false
+    setReaderLoading(true)
+    setReaderError(null)
+    fetchQuranChapter(selectedChapterId)
+      .then((result) => {
+        if (!cancelled) setChapterVerses(result)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setChapterVerses([])
+          setReaderError(
+            error instanceof Error ? error.message : 'Could not load this Qur’an chapter.'
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setReaderLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeView, chapters.length, selectedChapterId, chapterRetry])
 
   useEffect(() => {
     if (!timerRunning) return
@@ -402,6 +473,36 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const activeReciter =
     QURAN_RECITERS.find((r) => r.id === reciterId) ?? QURAN_RECITERS[0]
 
+  const openMushaf = () => {
+    const resumeKey = lastReadVerseKey || '2:1'
+    const chapterId = Number(resumeKey.split(':')[0])
+    setSelectedChapterId(chapterId >= 1 && chapterId <= 114 ? chapterId : 2)
+    setReaderFocusVerseKey(resumeKey)
+    setActiveView('mushaf')
+  }
+
+  const handleSelectReaderChapter = (chapterId: number) => {
+    setSelectedChapterId(chapterId)
+    setReaderFocusVerseKey(`${chapterId}:1`)
+  }
+
+  const handleMarkReaderVerse = (verseKey: string) => {
+    const chapter = chapters.find((item) => item.id === selectedChapterId)
+    const reference = chapter
+      ? `SURAH ${chapter.nameSimple.toUpperCase()} · ${verseKey}`
+      : verseKey
+    setReaderFocusVerseKey(verseKey)
+    onCompleteVerse(verseKey, reference)
+  }
+
+  const handleReaderRetry = () => {
+    if (chapters.length === 0) {
+      setChaptersRetry((retry) => retry + 1)
+      return
+    }
+    setChapterRetry((retry) => retry + 1)
+  }
+
   const stopAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause()
@@ -523,6 +624,15 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
             <button
               type="button"
               role="tab"
+              aria-selected={activeView === 'mushaf'}
+              className={`view-seg-btn ${activeView === 'mushaf' ? 'active' : ''}`}
+              onClick={openMushaf}
+            >
+              Mushaf
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeView === 'stats'}
               className={`view-seg-btn ${activeView === 'stats' ? 'active' : ''}`}
               onClick={() => setActiveView('stats')}
@@ -538,10 +648,10 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
               <QuranProgressPanel
                 goalSubtitle={`Read ${dailyVerseGoal} verses each day`}
                 ctaLabel="Start reading"
-                onCtaClick={() => setActiveView('read')}
+                onCtaClick={openMushaf}
                 stats={stats}
                 dailyVerseGoal={dailyVerseGoal}
-                khatmPagesRead={khatmPagesRead}
+                khatmVerseCount={khatmVerseCount}
                 lastReadLabel={lastReadReference || 'Not started yet'}
               />
             </div>
@@ -588,6 +698,22 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
               </div>
             </div>
           </div>
+        ) : activeView === 'mushaf' ? (
+          <QuranMushafReader
+            chapters={chapters}
+            selectedChapterId={selectedChapterId}
+            verses={chapterVerses}
+            loading={readerLoading}
+            error={readerError}
+            chaptersLoading={chaptersLoading}
+            focusVerseKey={readerFocusVerseKey}
+            completedVerseKeys={completedVerseKeys}
+            translationVisible={translationVisible}
+            onSelectChapter={handleSelectReaderChapter}
+            onMarkVerseRead={handleMarkReaderVerse}
+            onToggleTranslation={() => setTranslationVisible((visible) => !visible)}
+            onRetry={handleReaderRetry}
+          />
         ) : (
           <>
             <div className="topic-pills" role="tablist" aria-label="Reflection topics">
@@ -786,7 +912,8 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                   type="button"
                   className="quranly-done-btn"
                   onClick={() => {
-                    onCompleteVerse(current.reference)
+                    const verseKey = current.reference.match(/\b\d{1,3}:\d{1,3}\b/)?.[0]
+                    if (verseKey) onCompleteVerse(verseKey, current.reference)
                     stepTopic(1)
                   }}
                 >
@@ -804,28 +931,30 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
               </div>
             </section>
 
-            <section className="quran-progress-card" aria-label="Khatm page tracker">
+            <section className="quran-progress-card" aria-label="Khatm verse tracker">
               <div className="section-row" style={{ marginBottom: 8 }}>
                 <h2 className="section-title" style={{ fontSize: 17 }}>
                   Continue your khatm
                 </h2>
                 <span className="section-meta-lime">
-                  {Math.min(khatmPagesRead, 604)} / 604 pages
+                  {Math.min(khatmVerseCount, 6236).toLocaleString()} / 6,236 verses
                 </span>
               </div>
               <p className="quran-goal-meta" style={{ marginBottom: 12 }}>
-                After you finish a page in your Qur&apos;an, log it here to update Ramadan mode.
+                Mark verses as read in the Mushaf tab to keep your khatm progress up to date.
               </p>
               <div className="progress-track" style={{ marginBottom: 14 }}>
                 <div
                   className="progress-fill"
-                  style={{ width: `${Math.min(100, Math.round((khatmPagesRead / 604) * 100))}%` }}
+                  style={{
+                    width: `${Math.min(100, Math.round((khatmVerseCount / 6236) * 100))}%`,
+                  }}
                 />
               </div>
               <div className="quran-progress-footer">
                 <span className="quran-goal-meta">Today: {pagesReadToday} pages logged</span>
-                <button type="button" className="btn-mini-lime" onClick={onLogPage}>
-                  I read one page
+                <button type="button" className="btn-mini-lime" onClick={openMushaf}>
+                  Open Mushaf
                 </button>
               </div>
             </section>
@@ -895,7 +1024,8 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                   className="btn-lime-full"
                   style={{ height: 46, flex: 1 }}
                   onClick={() => {
-                    onCompleteVerse(current.reference)
+                    const verseKey = current.reference.match(/\b\d{1,3}:\d{1,3}\b/)?.[0]
+                    if (verseKey) onCompleteVerse(verseKey, current.reference)
                     if (!isAdded) {
                       onAddGoalToDay(current)
                     }

@@ -19,7 +19,7 @@ interface QuranProgressPanelProps {
     all: { hasanat: number; verses: number; seconds: number; pages: number }
   }
   dailyVerseGoal: number
-  khatmPagesRead: number
+  khatmVerseCount: number
   lastReadLabel: string
 }
 
@@ -47,7 +47,7 @@ export const QuranProgressPanel: React.FC<QuranProgressPanelProps> = ({
   onCtaClick,
   stats,
   dailyVerseGoal,
-  khatmPagesRead,
+  khatmVerseCount,
   lastReadLabel,
 }) => {
   const [timeframe, setTimeframe] = useState<StatTimeframe>('today')
@@ -103,7 +103,7 @@ export const QuranProgressPanel: React.FC<QuranProgressPanelProps> = ({
             {numberFormat.format(versesToday)} of {numberFormat.format(verseGoal)} verses
           </span>
           <span className="quran-progress-khatm">
-            {numberFormat.format(safeValue(khatmPagesRead))} pages read
+            {numberFormat.format(Math.min(safeValue(khatmVerseCount), 6236))} / 6,236 khatm verses
           </span>
         </div>
         <div

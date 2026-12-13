@@ -17,12 +17,38 @@ export interface QuranVerseResult {
   tafsir?: QuranTafsirResult
 }
 
+export interface QuranChapterResult {
+  id: number
+  nameArabic: string
+  nameSimple: string
+  versesCount: number
+  revelationPlace: string
+}
+
+export interface QuranReaderVerseResult {
+  verseKey: string
+  chapterId: number
+  verseNumber: number
+  arabicUthmani: string
+  translation: string
+  translatorName: string
+  pageNumber: number
+  juzNumber: number
+}
+
 interface TokenCache {
   token: string
   expiresAt: number
 }
 
 let cachedToken: TokenCache | null = null
+let cachedChapters:
+  | { expiresAt: number; value: QuranChapterResult[] }
+  | null = null
+const cachedChaptersById = new Map<
+  string,
+  { expiresAt: number; value: QuranReaderVerseResult[] }
+>()
 
 const CURATED_TAFSIR: Record<string, QuranTafsirResult> = {
   '94:7': {
@@ -156,6 +182,170 @@ async function getOAuthAccessToken(): Promise<{ token: string; clientId: string;
 }
 
 import { buildEnglishSnippet, translateArabicPassagesToEnglish } from './aiProvider.js'
+
+interface QuranContentTarget {
+  url: string
+  headers: Record<string, string>
+}
+
+async function fetchQuranContent(path: string): Promise<unknown> {
+  const targets: QuranContentTarget[] = []
+  const auth = await getOAuthAccessToken().catch(() => null)
+
+  if (auth) {
+    targets.push({
+      url: `${auth.apiBaseUrl}${path}`,
+      headers: {
+        'x-auth-token': auth.token,
+        'x-client-id': auth.clientId,
+        Accept: 'application/json',
+      },
+    })
+  }
+
+  targets.push({
+    url: `https://api.quran.com/api/v4${path}`,
+    headers: { Accept: 'application/json' },
+  })
+
+  for (const target of targets) {
+    try {
+      const response = await fetch(target.url, { headers: target.headers })
+      if (!response.ok) continue
+      return await response.json()
+    } catch {
+      // Try the next public or authenticated Quran Foundation endpoint.
+    }
+  }
+
+  throw new Error('Qur’an content is unavailable right now.')
+}
+
+interface QuranChaptersApiResponse {
+  chapters?: Array<{
+    id?: number
+    name_arabic?: string
+    name_simple?: string
+    verses_count?: number
+    revelation_place?: string
+  }>
+}
+
+interface QuranChapterVersesApiResponse {
+  verses?: Array<{
+    verse_key?: string
+    verse_number?: number
+    text_uthmani?: string
+    page_number?: number
+    juz_number?: number
+    translations?: Array<{ text?: string; resource_name?: string }>
+  }>
+}
+
+export async function fetchQuranChapters(): Promise<QuranChapterResult[]> {
+  if (cachedChapters && cachedChapters.expiresAt > Date.now()) {
+    return cachedChapters.value
+  }
+
+  const payload = (await fetchQuranContent('/chapters?language=en')) as QuranChaptersApiResponse
+  const chapters = (payload.chapters ?? [])
+    .map((chapter): QuranChapterResult | null => {
+      if (
+        typeof chapter.id !== 'number' ||
+        typeof chapter.name_simple !== 'string' ||
+        typeof chapter.name_arabic !== 'string' ||
+        typeof chapter.verses_count !== 'number'
+      ) {
+        return null
+      }
+      return {
+        id: chapter.id,
+        nameArabic: chapter.name_arabic,
+        nameSimple: chapter.name_simple,
+        versesCount: chapter.verses_count,
+        revelationPlace: chapter.revelation_place ?? '',
+      }
+    })
+    .filter((chapter): chapter is QuranChapterResult => chapter !== null)
+    .sort((a, b) => a.id - b.id)
+
+  if (chapters.length !== 114) {
+    throw new Error('Qur’an chapter list was incomplete.')
+  }
+
+  cachedChapters = {
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    value: chapters,
+  }
+  return chapters
+}
+
+export async function fetchQuranChapter(
+  chapterId: number,
+  translationId = '20'
+): Promise<QuranReaderVerseResult[]> {
+  const cacheKey = `${chapterId}:${translationId}`
+  const cached = cachedChaptersById.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value
+  }
+
+  const chapters = await fetchQuranChapters()
+  const chapter = chapters.find((item) => item.id === chapterId)
+  if (!chapter) throw new Error('That Qur’an chapter does not exist.')
+
+  const perPage = 50
+  const pageCount = Math.ceil(chapter.versesCount / perPage)
+  const verses: QuranReaderVerseResult[] = []
+
+  for (let page = 1; page <= pageCount; page += 1) {
+    const params = new URLSearchParams({
+      language: 'en',
+      words: 'false',
+      translations: translationId,
+      fields: 'text_uthmani,page_number,juz_number',
+      translation_fields: 'resource_name',
+      page: String(page),
+      per_page: String(perPage),
+    })
+    const payload = (await fetchQuranContent(
+      `/verses/by_chapter/${chapterId}?${params.toString()}`
+    )) as QuranChapterVersesApiResponse
+
+    for (const verse of payload.verses ?? []) {
+      const verseKey = verse.verse_key
+      const verseNumber =
+        typeof verse.verse_number === 'number'
+          ? verse.verse_number
+          : Number(verseKey?.split(':')[1])
+      const arabicUthmani = verse.text_uthmani?.trim() ?? ''
+      if (!verseKey || !Number.isInteger(verseNumber) || !arabicUthmani) continue
+
+      const firstTranslation = verse.translations?.[0]
+      verses.push({
+        verseKey,
+        chapterId,
+        verseNumber,
+        arabicUthmani,
+        translation: firstTranslation?.text ? stripHtmlTags(firstTranslation.text) : '',
+        translatorName: firstTranslation?.resource_name ?? 'Saheeh International',
+        pageNumber: typeof verse.page_number === 'number' ? verse.page_number : 0,
+        juzNumber: typeof verse.juz_number === 'number' ? verse.juz_number : 0,
+      })
+    }
+  }
+
+  verses.sort((a, b) => a.verseNumber - b.verseNumber)
+  if (verses.length !== chapter.versesCount) {
+    throw new Error(`Could not load every verse of Surah ${chapter.nameSimple}.`)
+  }
+
+  cachedChaptersById.set(cacheKey, {
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    value: verses,
+  })
+  return verses
+}
 
 function stripHtmlTags(input: string): string {
   return input
