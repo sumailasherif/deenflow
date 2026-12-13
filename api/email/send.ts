@@ -5,12 +5,12 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http'
+} from '../_lib/http.js'
 import {
   sendTransactionalEmail,
   type TransactionalEmailTemplate,
-} from '../_lib/resend'
-import { verifySupabaseUser } from '../_lib/supabaseServer'
+} from '../_lib/resend.js'
+import { verifySupabaseUser } from '../_lib/supabaseServer.js'
 
 const ALLOWED_TEMPLATES = new Set<TransactionalEmailTemplate>([
   'welcome',
