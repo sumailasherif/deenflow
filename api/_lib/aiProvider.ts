@@ -299,7 +299,7 @@ export async function generateAiPlan(
         notice:
           response.status === 429
             ? 'AI provider rate limit reached — showing local DeenFlow plan.'
-            : `AI provider returned HTTP ${response.status} — showing local DeenFlow plan.`,
+            : `AI provider returned HTTP ${response.status} — showing local DeenFlow plan. ${(await response.text().catch(() => '')).slice(0, 300)}`,
       }
     }
 
