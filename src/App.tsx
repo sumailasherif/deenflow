@@ -1,6 +1,8 @@
+import { fetchGoogleEventsForDay, getGoogleClientId, pushSingleBlockToGoogleCalendar, requestGoogleCalendarToken, saveGoogleClientId } from './lib/browserCalendar'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthUserProfile } from './components/AuthModal'
 import { FloatingAiAgent } from './components/FloatingAiAgent'
+import { PwaInstallBanner } from './components/PwaInstallBanner'
 import { ResponsiveNav } from './components/ResponsiveNav'
 import {
   DEFAULT_DAY_KEY,
@@ -13,6 +15,7 @@ import {
   WEEK_DAYS,
 } from './data/initialData'
 import { useDeviceNav } from './hooks/useDeviceNav'
+import { usePwaInstall } from './hooks/usePwaInstall'
 import { useTheme } from './hooks/useTheme'
 import { requestAiPlan } from './lib/backendApi'
 import {
@@ -381,6 +384,7 @@ export const App: React.FC = () => {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const { screen, deviceTier, aiOpen, setAiOpen, navigate } = useDeviceNav('welcome')
   const { theme, toggleTheme } = useTheme()
+  const pwa = usePwaInstall()
 
   const [userProfile, setUserProfile] = useState<AuthUserProfile | null>(null)
   const [reflections, setReflections] = useState<QuranReflection[]>(QURAN_REFLECTIONS)
@@ -413,6 +417,9 @@ export const App: React.FC = () => {
   const [dailyPageGoal, setDailyPageGoal] = useState<number>(2)
   const [circleFriends, setCircleFriends] = useState<CircleFriend[]>(INITIAL_CIRCLE_FRIENDS)
   const [aiLoading, setAiLoading] = useState<boolean>(false)
+  const [gcalToken, setGcalToken] = useState<string | null>(null)
+  const [gcalSyncing, setGcalSyncing] = useState<boolean>(false)
+  const [gcalLastSynced, setGcalLastSynced] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [googleCalendarClientId, setGoogleCalendarClientId] = useState<string | null>(null)
   const [googleIdentityReady, setGoogleIdentityReady] = useState(false)
@@ -931,6 +938,79 @@ export const App: React.FC = () => {
     void handleSendMessage(prompt, remainingBlocks.map((block) => block.id))
   }
 
+  // Automatic live sync from Google Calendar whenever connected, switching days, focusing tab, or every 5 min
+  useEffect(() => {
+    if (!gcalToken) return
+    let cancelled = false
+
+    const syncSelectedDay = async () => {
+      setGcalSyncing(true)
+      try {
+        const googleEvents = await fetchGoogleEventsForDay(gcalToken, selectedDayKey)
+        if (cancelled) return
+        setScheduleBlocks((prev) => {
+          const withoutDayGcal = prev.filter(
+            (b) => !(b.dayKey === selectedDayKey && b.id.startsWith('gcal-'))
+          )
+          const imports = googleEvents.filter(event => !withoutDayGcal.some(block =>
+            block.dayKey === event.dayKey && block.time === event.time && block.title === event.title
+          ))
+          return [...withoutDayGcal, ...imports]
+        })
+        const now = new Date()
+        setGcalLastSynced(
+          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        )
+      } catch {
+        if (!cancelled) showToast('Google Calendar could not refresh. Try reconnecting.')
+      } finally {
+        if (!cancelled) setGcalSyncing(false)
+      }
+    }
+
+    syncSelectedDay()
+    const intervalId = window.setInterval(syncSelectedDay, 5 * 60 * 1000)
+    const onFocus = () => syncSelectedDay()
+    window.addEventListener('focus', onFocus)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [gcalToken, selectedDayKey])
+
+  const connectBrowserCalendar = async (customClientId?: string) => {
+    const idToUse = (customClientId ?? getGoogleClientId()).trim()
+    if (customClientId?.trim()) {
+      saveGoogleClientId(customClientId.trim())
+    }
+    setGcalSyncing(true)
+    try {
+      const token = await requestGoogleCalendarToken(idToUse)
+      setGcalToken(token)
+      showToast('Google Calendar connected — auto-sync active')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Google Calendar sign-in failed')
+      throw err
+    } finally {
+      setGcalSyncing(false)
+    }
+  }
+
+  const disconnectBrowserCalendar = () => {
+    setGcalToken(null)
+    setGcalLastSynced(null)
+    setScheduleBlocks((prev) => prev.filter((b) => !b.id.startsWith('gcal-')))
+    showToast('Disconnected Google Calendar')
+  }
+
+  useEffect(() => {
+    setGcalToken(null)
+    setGcalLastSynced(null)
+    setScheduleBlocks(prev => prev.filter(b => !b.id.startsWith('gcal-')))
+  }, [userProfile?.id])
+
   const handleAddPlanToSchedule = async (messageId: string, plan: AiPlanItem[]) => {
     const targetMessage = messages.find((message) => message.id === messageId)
     const rebalanceIds = targetMessage?.rebalancesBlockIds
@@ -1057,6 +1137,12 @@ export const App: React.FC = () => {
         m.id === messageId ? { ...m, addedToSchedule: true } : m
       )
     )
+
+    if (gcalToken) {
+      Promise.all(
+        draftBlocks.map((b) => pushSingleBlockToGoogleCalendar(gcalToken, b))
+      ).catch(() => {})
+    }
 
     if (userProfile?.id) {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, draftBlocks, 'ai')
@@ -1219,6 +1305,9 @@ export const App: React.FC = () => {
       category: 'study',
       status: 'planned',
     }
+    if (gcalToken) {
+      pushSingleBlockToGoogleCalendar(gcalToken, draft).catch(() => {})
+    }
     if (userProfile?.id) {
       const inserted = await insertScheduleBlocksInDb(userProfile.id, [draft], 'manual')
       if (inserted) {
@@ -1331,6 +1420,7 @@ export const App: React.FC = () => {
     <div
       className="responsive-shell"
       data-device-tier={deviceTier}
+      data-screen={screen}
       ref={workspaceRef}
     >
       {screen !== 'welcome' && (
@@ -1340,6 +1430,8 @@ export const App: React.FC = () => {
           isSignedIn={Boolean(userProfile?.id)}
           theme={theme}
           onToggleTheme={toggleTheme}
+          showInstallAction={!pwa.isInstalled}
+          onInstallApp={pwa.openInstallPrompt}
           onSelect={(tab) => navigate(tab)}
           onToggleAi={() => setAiOpen((prev) => !prev)}
           onOpenWelcome={() => navigate('welcome')}
@@ -1390,6 +1482,12 @@ export const App: React.FC = () => {
             onSetBlockStatus={handleSetScheduleBlockStatus}
             onRescheduleBlock={handleRescheduleBlock}
             onRebalance={handleRebalanceSchedule}
+            useBrowserCalendar={!googleCalendarConnected && (!userProfile?.id || !googleCalendarClientId || !!gcalToken)}
+            gcalConnected={Boolean(gcalToken)}
+            gcalSyncing={gcalSyncing}
+            gcalLastSynced={gcalLastSynced}
+            onConnectGoogle={connectBrowserCalendar}
+            onDisconnectGoogle={disconnectBrowserCalendar}
             googleCalendarConnected={googleCalendarConnected}
             googleCalendarEmail={googleCalendarEmail}
             googleCalendarConfigured={Boolean(googleCalendarClientId)}
@@ -1450,6 +1548,15 @@ export const App: React.FC = () => {
           onMakeLighter={handleMakeLighter}
         />
       )}
+
+      <PwaInstallBanner
+        visible={pwa.showBanner}
+        isIos={pwa.isIos}
+        canPromptNatively={pwa.canPromptNatively}
+        showGuide={pwa.showIosGuide}
+        onInstall={pwa.triggerInstall}
+        onDismiss={pwa.dismissBanner}
+      />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

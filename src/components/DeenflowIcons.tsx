@@ -377,3 +377,67 @@ export const IslamicAgentIcon: React.FC<DeenflowIconProps> = ({
     <circle cx="12" cy="12" r="2.2" fill="currentColor" />
   </svg>
 )
+
+/**
+ * Traction & Leveling-Up icon — ascending momentum bars with an upward thrust arrow
+ * symbolizing steady daily progress and leveling up (zero sparkles).
+ */
+export const LevelUpTractionIcon: React.FC<{
+  size?: number
+  level?: 1 | 2 | 3
+  className?: string
+}> = ({ size = 24, level = 1, className }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* Ascending traction bars */}
+    <rect
+      x="3.5"
+      y="15.5"
+      width="3.2"
+      height="5"
+      rx="1.2"
+      fill="currentColor"
+      fillOpacity={level >= 1 ? 1 : 0.35}
+    />
+    <rect
+      x="8.9"
+      y="12.5"
+      width="3.2"
+      height="8"
+      rx="1.2"
+      fill="currentColor"
+      fillOpacity={level >= 2 ? 1 : 0.55}
+    />
+    <rect
+      x="14.3"
+      y="9.5"
+      width="3.2"
+      height="11"
+      rx="1.2"
+      fill="currentColor"
+      fillOpacity={level >= 3 ? 1 : 0.78}
+    />
+    {/* Upward level-up momentum arrow */}
+    <path
+      d="M4.5 11.2L10.5 6.8L14 8.6L19.5 3.8"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M15.8 3.6H19.7V7.5"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)

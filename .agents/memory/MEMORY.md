@@ -1,2 +1,3 @@
 - [Mobile-first web app target](mobile-first-target.md) — primary aim is a phone web app with responsive tablet and laptop views; optimize phone layouts first.
 - [Mauritius prayer-time defaults](mauritius-prayer-times.md) — use Port Louis, Indian/Mauritius time, and the MWL method unless users choose another location or method.
+- [Safe configuration merges](config-merges.md) — resolve divergent runtime settings outside the active workspace before updating main.

@@ -1,0 +1,759 @@
+/* ==========================================================================
+   Immersive Full-Bleed Qur'an Reading Experience (DeenFlow Brand Emerald)
+   One smooth, continuous brand gradient running edge-to-edge top to bottom,
+   floating glass HUD, flip-style timer, mint goal pill, pure white Mushaf,
+   direct-on-canvas translation with multi-language audio, and thumb bar.
+   ========================================================================== */
+
+.quran-immersive-screen {
+  min-height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: linear-gradient(
+    180deg,
+    #063729 0%,
+    #0A4F3C 34%,
+    #0F654D 68%,
+    #073D2E 100%
+  );
+  color: #FFFFFF;
+  padding: 16px 16px calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .quran-immersive-screen {
+    padding: 26px 32px 44px;
+  }
+}
+
+.quran-immersive-inner {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (min-width: 992px) {
+  .quran-immersive-inner {
+    max-width: 560px;
+    gap: 16px;
+  }
+}
+
+/* 1. Top Floating HUD Bar */
+.quran-top-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quran-hud-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.16s ease, transform 0.14s ease;
+  flex-shrink: 0;
+}
+
+.quran-hud-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.quran-hud-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.quran-hud-pill {
+  flex: 1;
+  max-width: 264px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: rgba(3, 24, 18, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+}
+
+.quran-hud-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.quran-hud-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* 2. Focus Timer / Level Glass Card */
+.quran-level-glass {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(4, 30, 23, 0.36) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+
+.quran-level-glass:hover {
+  border-color: rgba(218, 240, 55, 0.45);
+}
+
+.quran-level-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.quran-level-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #04231B;
+  background: #DAF037;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.quran-emblem-orb {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(218, 240, 55, 0.35) 0%,
+    rgba(96, 222, 184, 0.25) 55%,
+    rgba(4, 35, 27, 0.6) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #DAF037;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.quran-emblem-orb.active {
+  box-shadow: 0 0 0 3px rgba(218, 240, 55, 0.28), 0 8px 22px rgba(0, 0, 0, 0.25);
+}
+
+.quran-level-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quran-level-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quran-level-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.quran-total-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.14);
+  padding: 3px 9px;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.quran-flip-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quran-digit-tile {
+  width: 34px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.quran-digit-colon {
+  font-size: 20px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0 1px;
+}
+
+.quran-timer-state-dot {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(218, 240, 55, 0.18);
+  border: 1px solid rgba(218, 240, 55, 0.45);
+  color: #DAF037;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 3. Smooth Mint-Lime Goal Progress Bar */
+.quran-goal-pill {
+  height: 44px;
+  padding: 0 10px 0 16px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #5BE0B8 0%, #99F2D4 65%, #DDF589 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 6px 18px rgba(4, 35, 27, 0.22);
+}
+
+.quran-goal-pill-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.quran-goal-pill-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #04231B;
+}
+
+.quran-goal-pill-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(4, 35, 27, 0.72);
+}
+
+.quran-goal-check {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(4, 35, 27, 0.14);
+  color: #04231B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quran-goal-check.complete {
+  background: #04231B;
+  color: #DAF037;
+}
+
+/* 4. Juz Caption */
+.quran-juz-caption {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.01em;
+  margin: -2px 0;
+}
+
+/* 5. Pure White Floating Mushaf Card */
+.quran-mushaf-white-card {
+  background: #FFFFFF;
+  color: #07231B;
+  border-radius: 26px;
+  padding: 18px 20px 26px;
+  box-shadow: 0 16px 38px rgba(2, 22, 16, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.quran-mushaf-topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.quran-mushaf-icon-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.quran-mushaf-icon-group:last-child {
+  justify-content: flex-end;
+}
+
+.quran-mushaf-icon-btn {
+  color: #1B3B31;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 10px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.quran-mushaf-icon-btn:hover {
+  background: #EFF5F2;
+  color: #04231B;
+}
+
+.quran-mushaf-icon-btn.active {
+  background: #04231B;
+  color: #DAF037;
+  padding: 6px;
+}
+
+.quran-mushaf-icon-btn.hearted {
+  color: #D94E5A;
+}
+
+.quran-mushaf-icon-btn.bookmarked {
+  color: #065F46;
+}
+
+.quran-mushaf-icon-btn.has-count span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #557267;
+  line-height: 1;
+}
+
+.quran-mushaf-surah {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.quran-mushaf-surah strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #07231B;
+  letter-spacing: -0.01em;
+}
+
+.quran-mushaf-surah span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5D7B70;
+}
+
+.quran-mushaf-audio-err {
+  font-size: 12px;
+  font-weight: 600;
+  color: #C83E32;
+  text-align: center;
+  margin: -8px 0 0;
+}
+
+.quran-mushaf-arabic {
+  font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  line-height: 2.15;
+  text-align: center;
+  color: #07231B;
+  padding: 8px 4px 4px;
+  margin: 0;
+  word-spacing: 3px;
+}
+
+/* 6. Smooth On-Background Translation + Audio & Language Switcher */
+.quran-translation-flow {
+  padding: 4px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quran-translation-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.quran-trans-audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.quran-trans-audio-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.quran-trans-audio-btn.speaking {
+  background: #DAF037;
+  border-color: #DAF037;
+  color: #04231B;
+  box-shadow: 0 0 0 3px rgba(218, 240, 55, 0.24);
+}
+
+.quran-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px 0 11px;
+  border-radius: 9999px;
+  background: rgba(3, 24, 18, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.quran-lang-select {
+  background: transparent;
+  border: none;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+  padding-right: 4px;
+}
+
+.quran-lang-select option {
+  background: #063729;
+  color: #FFFFFF;
+}
+
+.quran-translation-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  padding: 6px 0;
+}
+
+.quran-translation-text {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.58;
+  color: #FFFFFF;
+  margin: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.quran-translation-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quran-translator-attr {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.quran-audio-note {
+  font-size: 12px;
+  font-weight: 600;
+  color: #DAF037;
+}
+
+/* Inline Subtle Expandable Tafsir */
+.quran-inline-tafsir {
+  margin-top: 2px;
+}
+
+.quran-inline-tafsir-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #A7F3D0;
+  padding: 4px 0;
+}
+
+.quran-inline-tafsir-toggle:hover {
+  color: #DAF037;
+}
+
+.quran-inline-tafsir-body {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(3, 24, 18, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.quran-inline-tafsir-heading {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #DAF037;
+  margin-bottom: 4px;
+}
+
+.quran-inline-tafsir-body p {
+  margin: 0;
+}
+
+/* 7. Bottom 3-Button Thumb Bar (matches reference screenshot) */
+.quran-bottom-thumb-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  align-items: end;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.quran-thumb-prev {
+  height: 48px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.quran-thumb-prev:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.quran-thumb-done {
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #62E3BC 0%, #3FD1A6 100%);
+  color: #04231B;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(4, 35, 27, 0.28);
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.quran-thumb-done:hover {
+  filter: brightness(1.06);
+}
+
+.quran-thumb-next-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.quran-reward-float {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 800;
+  color: #DAF037;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+}
+
+.quran-thumb-next {
+  width: 100%;
+  height: 48px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  color: #04231B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(4, 35, 27, 0.28);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.quran-thumb-next:hover {
+  background: #F4F9F6;
+}
+
+.quran-thumb-prev:active,
+.quran-thumb-done:active,
+.quran-thumb-next:active {
+  transform: scale(0.97);
+}
+
+/* Settings & Qaf Search Slide-Over Sheet */
+.quran-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+}
+
+@media (min-width: 768px) {
+  .quran-sheet-overlay {
+    align-items: center;
+  }
+}
+
+.quran-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 20, 15, 0.62);
+  backdrop-filter: blur(8px);
+}
+
+.quran-sheet-card {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--bg-canvas-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+.quran-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.quran-sheet-header h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.quran-sheet-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bg-surface-deep);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quran-sheet-section {
+  margin-bottom: 18px;
+}
+
+.quran-sheet-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.quran-sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quran-sheet-chip {
+  padding: 7px 13px;
+  border-radius: 9999px;
+  background: var(--bg-surface-deep);
+  border: 1px solid var(--border-pill);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.quran-sheet-chip.active {
+  background: #04231B;
+  border-color: #04231B;
+  color: #DAF037;
+}
+
+:root:not([data-theme='light']) .quran-sheet-chip.active {
+  background: #DAF037;
+  border-color: #DAF037;
+  color: #04231B;
+}
+
+/* Keep bottom thumb bar unobstructed on phones */
+.responsive-shell[data-screen='reflect'] .ai-fab {
+  display: none;
+}
+
+.quran-size-readout {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 4px;
+}

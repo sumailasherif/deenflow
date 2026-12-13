@@ -1,3 +1,4 @@
+import { ImmersiveReader } from './ImmersiveReader'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
@@ -165,7 +166,15 @@ function trimSnippet(text: string, maxChars = 220): string {
   return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[,;:\-–—]+$/, '').trim()}…`
 }
 
-export const ReflectScreen: React.FC<ReflectScreenProps> = ({
+export const ReflectScreen: React.FC<ReflectScreenProps> = (props) => {
+  const [immersive, setImmersive] = useState(false)
+  return immersive
+    ? <ImmersiveReader {...props} onBack={() => setImmersive(false)} />
+    : <ReadingWorkspace {...props} onListen={() => setImmersive(true)} />
+}
+
+const ReadingWorkspace: React.FC<ReflectScreenProps & { onListen: () => void }> = ({
+  onListen,
   reflections,
   activeTopic,
   onSelectTopic,
@@ -857,6 +866,9 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           />
         ) : (
           <>
+            <button type="button" className="schedule-chip-btn mb-3" onClick={onListen}>
+              Listen with translations
+            </button>
             <div className="topic-pills" role="tablist" aria-label="Reflection topics">
               {reflections.map((item) => {
                 const isActive = item.topic === activeTopic

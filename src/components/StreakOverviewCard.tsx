@@ -13,49 +13,6 @@ interface StreakOverviewCardProps {
   onShareStreak: (summary: string) => void
 }
 
-/** 5-segment circular ring for daily flow consistency */
-const SegmentedDayRing: React.FC<{
-  filledSegments: number
-  isToday: boolean
-  label: string
-}> = ({ filledSegments, isToday, label }) => {
-  const size = 32
-  const r = 13
-  const cx = size / 2
-  const cy = size / 2
-  const total = 5
-  const circumference = 2 * Math.PI * r
-  const gap = 3.2
-  const segLen = (circumference - gap * total) / total
-  const activeColor = isToday ? '#DAF037' : '#60DEB8'
-
-  return (
-    <div className={`mutaqi-ring-wrap ${isToday ? 'today' : ''}`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        {Array.from({ length: total }).map((_, idx) => {
-          const isFilled = idx < filledSegments
-          const rotation = -90 + (360 / total) * idx
-          return (
-            <circle
-              key={idx}
-              cx={cx}
-              cy={cy}
-              r={r}
-              fill="none"
-              stroke={isFilled ? activeColor : 'rgba(255, 255, 255, 0.11)'}
-              strokeWidth={isToday ? 2.3 : 1.8}
-              strokeLinecap="round"
-              strokeDasharray={`${segLen} ${circumference - segLen}`}
-              transform={`rotate(${rotation} ${cx} ${cy})`}
-            />
-          )
-        })}
-      </svg>
-      <span className="mutaqi-ring-num">{label}</span>
-    </div>
-  )
-}
-
 export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
   streakDays,
   focusHoursWeek,
@@ -67,10 +24,6 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
 }) => {
   const activityDaySet = new Set(activityDates)
   const todayKey = getLocalDateKey()
-  const recentDays = getRecentLocalDateKeys(28).map((dateKey) => ({
-    dateKey,
-    active: activityDaySet.has(dateKey),
-  }))
   const weekDays = getRecentLocalDateKeys(7).map((dateKey) => {
     const [, month, day] = dateKey.split('-')
     const date = new Date(Number(dateKey.slice(0, 4)), Number(month) - 1, Number(day), 12)
@@ -92,16 +45,30 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
 
   return (
     <section className="mutaqi-streak-card" aria-label="Streak">
-      {/* Unified Header */}
+      {/* Header with Quranly-style Streak Badge */}
       <div className="mutaqi-top-row">
         <span className="mutaqi-overview-title">Streak</span>
-        <span style={{ color: 'var(--accent-mint)', opacity: 0.8 }} aria-hidden="true">
-          <IslamicAgentIcon size={17} strokeWidth={1.75} />
+        <span className="quranly-streak-badge" aria-label={`${streakDays} day streak`}>
+          <span className="quranly-streak-badge-icon" aria-hidden="true">
+            <IslamicAgentIcon size={13} strokeWidth={2} />
+          </span>
+          <span>{streakDays}</span>
         </span>
       </div>
 
+      {/* Quranly-style 7-Day Circular Streak Pill (M T W T F S S) */}
+      <div className="quranly-week-pill" role="group" aria-label="Weekly streak">
+        {weekDays.map((day) => (
+          <span key={day.dateKey} role="img"
+            className={`quranly-day-circle ${day.isToday ? 'today' : day.active ? 'done' : 'open'}`}
+            aria-label={`${day.dateKey}: ${day.active ? 'activity recorded' : 'no activity'}${day.isToday ? ', today' : ''}`}>
+            {day.dayOfWeek}
+          </span>
+        ))}
+      </div>
+
       {/* Centerpiece: Prayers · Giant Days Streak · Surahs */}
-      <div className="mutaqi-hero-row">
+      <div className="mutaqi-hero-row" style={{ marginTop: 16 }}>
         <div className="mutaqi-side-stat">
           <span className="mutaqi-side-icon">
             <HomeArchIcon size={20} strokeWidth={1.85} />
@@ -124,25 +91,6 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
         </div>
       </div>
 
-      {/* Recent activity history */}
-      <div className="mutaqi-matrix-box">
-        <div className="mutaqi-matrix-body">
-          {[0, 1, 2, 3].map((week) => (
-            <div key={week} className="mutaqi-matrix-row">
-              <div className="mutaqi-matrix-cells">
-                {recentDays.slice(week * 7, week * 7 + 7).map(({ dateKey, active }) => (
-                  <span
-                    key={dateKey}
-                    className={`mutaqi-cell ${active ? 'filled' : ''}`}
-                    title={`${dateKey}: ${active ? 'activity recorded' : 'no activity'}`}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {!activityHistoryUnavailable && activityDates.length === 0 && (
         <p className="mutaqi-streak-empty">
           No activity history yet. Complete a goal or log Qur&apos;an activity to start your streak.
@@ -158,30 +106,6 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
           Activity history is unavailable right now.
         </p>
       )}
-
-      {/* "This week" Segmented Circular Rings */}
-      <div className="mutaqi-week-section">
-        <div className="mutaqi-week-title">Last 7 days</div>
-        <div className="mutaqi-week-rings">
-          {weekDays.map((day) => (
-            <div
-              key={day.dateKey}
-              className="mutaqi-week-col"
-              role="img"
-              aria-label={`${day.dateKey}: ${day.active ? 'activity recorded' : 'no activity'}${day.isToday ? ', today' : ''}`}
-            >
-              <SegmentedDayRing
-                filledSegments={day.active ? 5 : 0}
-                isToday={day.isToday}
-                label={day.dayNumber}
-              />
-              <span className={`mutaqi-week-dow ${day.isToday ? 'today' : ''}`}>
-                {day.dayOfWeek}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Unified 4-Tile Breakdown (Prayers + Focus & Goals together) */}
       <div className="mutaqi-breakdown-grid">

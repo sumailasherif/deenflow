@@ -1,3 +1,6 @@
+import { Calendar, Check, Loader2 } from 'lucide-react'
+import { IslamicAgentIcon } from '../components/DeenflowIcons'
+import { getGoogleClientId, isGoogleCalendarConfigured } from '../lib/browserCalendar'
 import React, { useState } from 'react'
 import { CalendarDays, Link2, Plus, RefreshCw, Unlink } from 'lucide-react'
 import { CompanionChatIcon } from '../components/DeenflowIcons'
@@ -19,6 +22,12 @@ interface ScheduleScreenProps {
   onSelectDay: (dayKey: string) => void
   blocks: ScheduleBlock[]
   onAddBlock: (time: string, title: string) => void
+  useBrowserCalendar: boolean
+  gcalConnected: boolean
+  gcalSyncing: boolean
+  gcalLastSynced: string | null
+  onConnectGoogle: (customClientId?: string) => Promise<void>
+  onDisconnectGoogle: () => void
   onSetBlockStatus: (id: string, status: ScheduleBlockStatus) => void
   onRescheduleBlock: (id: string, time: string) => void
   onRebalance: () => void
@@ -58,6 +67,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   onSelectDay,
   blocks,
   onAddBlock,
+  useBrowserCalendar, gcalConnected, gcalSyncing, gcalLastSynced, onConnectGoogle, onDisconnectGoogle,
   onSetBlockStatus,
   onRescheduleBlock,
   onRebalance,
@@ -71,6 +81,8 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   onDisconnectGoogleCalendar,
 }) => {
   const [adding, setAdding] = useState(false)
+  const [setupOpen, setSetupOpen] = useState(false)
+  const [clientIdInput, setClientIdInput] = useState(() => getGoogleClientId())
   const [time, setTime] = useState('17:00')
   const [title, setTitle] = useState('')
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null)
@@ -107,6 +119,36 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
     setAdding(false)
   }
 
+  const handleGoogleButtonClick = async () => {
+    if (gcalConnected) {
+      setSetupOpen((v) => !v)
+      return
+    }
+    if (isGoogleCalendarConfigured()) {
+      try {
+        await onConnectGoogle()
+        setSetupOpen(false)
+      } catch {
+        setSetupOpen(true)
+      }
+    } else {
+      setSetupOpen((v) => !v)
+    }
+  }
+
+  const handleConnectWithId = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = clientIdInput.trim()
+    if (!trimmed) return
+    try {
+      await onConnectGoogle(trimmed)
+      setSetupOpen(false)
+    } catch {
+      // toast handled by App
+    }
+  }
+
+
   const handleSaveReschedule = (e: React.FormEvent, blockId: string) => {
     e.preventDefault()
     if (!editingTime) return
@@ -126,7 +168,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
           </div>
 
           <div className="schedule-toolbar">
-            {googleCalendarConnected ? (
+            {!useBrowserCalendar && (googleCalendarConnected ? (
               <>
                 <span className="schedule-calendar-connected" title={googleCalendarEmail ?? undefined}>
                   <CalendarDays size={14} />
@@ -162,7 +204,28 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
                 <Link2 size={14} />
                 <span>{googleCalendarConfigured ? 'Connect Google' : 'Setup required'}</span>
               </button>
-            )}
+            ))}
+            {useBrowserCalendar && <button
+              type="button"
+              className={`schedule-chip-btn ${gcalConnected ? 'active' : ''}`}
+              onClick={handleGoogleButtonClick}
+              disabled={gcalSyncing}
+            >
+              {gcalSyncing ? (
+                <Loader2 size={14} className="qaf-spin" />
+              ) : gcalConnected ? (
+                <Check size={14} strokeWidth={2.6} />
+              ) : (
+                <Calendar size={14} strokeWidth={2.2} />
+              )}
+              <span>
+                {gcalConnected
+                  ? gcalLastSynced
+                    ? `Google · Synced ${gcalLastSynced}`
+                    : 'Google · Auto-sync'
+                  : 'Connect Google Calendar'}
+              </span>
+            </button>}
             <button
               type="button"
               className="schedule-chip-btn"
@@ -182,14 +245,14 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
                   : 'Ask AI to rebalance unfinished focus blocks'
               }
             >
-              <CompanionChatIcon size={15} strokeWidth={1.9} />
+              <IslamicAgentIcon size={15} strokeWidth={1.85} />
               <span>Rebalance</span>
             </button>
           </div>
         </header>
 
         <div className={`schedule-calendar-hint ${googleCalendarConnected ? 'connected' : ''}`}>
-          {googleCalendarConnected
+          {useBrowserCalendar ? (gcalConnected ? 'Google Calendar auto-sync is active.' : 'Connect Google Calendar for automatic sync and reminders.') : googleCalendarConnected
             ? `New and moved blocks sync to ${googleCalendarEmail || 'Google Calendar'} with 10-minute reminders. Use Sync day for existing blocks.`
             : googleCalendarSetupMessage ||
               (!googleCalendarConfigured
@@ -220,6 +283,58 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
             )
           })}
         </div>
+
+        {useBrowserCalendar && setupOpen && (
+          <section className="gcal-sync-card" aria-label="Google Calendar automatic sync">
+            {gcalConnected ? (
+              <div className="gcal-sync-actions" style={{ justifyContent: 'space-between' }}>
+                <div>
+                  <div className="gcal-sync-title">Google Calendar Auto-Sync Active</div>
+                  <p className="gcal-sync-sub">
+                    Your Google events appear automatically around salah, and new DeenFlow blocks sync straight back to Google Calendar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="schedule-chip-btn"
+                  onClick={() => {
+                    onDisconnectGoogle()
+                    setSetupOpen(false)
+                  }}
+                >
+                  <Unlink size={13} />
+                  <span>Disconnect</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <div className="gcal-sync-title">Connect Personal Google Calendar (Auto-Sync)</div>
+                  <p className="gcal-sync-sub">
+                    Paste your free Google OAuth Client ID once — DeenFlow will sign you in and keep your personal calendar synced automatically in both directions.
+                  </p>
+                </div>
+                <form className="quick-add-row" style={{ marginTop: 0 }} onSubmit={handleConnectWithId}>
+                  <input
+                    type="text"
+                    className="quick-add-input"
+                    placeholder="xxxx.apps.googleusercontent.com"
+                    value={clientIdInput}
+                    onChange={(e) => setClientIdInput(e.target.value)}
+                    aria-label="Google OAuth Client ID"
+                  />
+                  <button
+                    type="submit"
+                    className="quick-add-btn"
+                    disabled={!clientIdInput.trim() || gcalSyncing}
+                  >
+                    {gcalSyncing ? 'Connecting…' : 'Connect & Sync'}
+                  </button>
+                </form>
+              </>
+            )}
+          </section>
+        )}
 
         {adding && (
           <form
