@@ -3,6 +3,16 @@ import { Plus } from 'lucide-react'
 import { CompanionChatIcon } from '../components/DeenflowIcons'
 import { DayOption, ScheduleBlock } from '../types'
 
+function formatHijriDate(dayKey: string, style: 'short' | 'long' = 'long'): string {
+  const [year, month, day] = dayKey.split('-').map(Number)
+  const date = new Date(year, month - 1, day, 12)
+  return new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura', {
+    day: 'numeric',
+    month: style === 'short' ? 'short' : 'long',
+    ...(style === 'long' ? { year: 'numeric' } : {}),
+  }).format(date)
+}
+
 interface ScheduleScreenProps {
   days: DayOption[]
   selectedDayKey: string
@@ -47,8 +57,11 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
   return (
     <div className="screen-scroll">
       <div className="container-lg px-0">
-        <header className="screen-header">
+        <header className="screen-header schedule-header">
           <div>
+            <p className="schedule-hijri-date">
+              Hijri · {formatHijriDate(activeDay.key)}
+            </p>
             <p className="screen-eyebrow">{activeDay.fullDate}</p>
             <h1 className="screen-title">Today&apos;s schedule</h1>
           </div>
@@ -84,7 +97,12 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
                 aria-selected={isActive}
                 className={`day-pill ${isActive ? 'active' : ''}`}
                 onClick={() => onSelectDay(day.key)}
+                aria-label={`${day.dow} ${day.dateNum}, ${formatHijriDate(day.key)}`}
+                title={formatHijriDate(day.key)}
               >
+                <span className="day-hijri" aria-hidden="true">
+                  {formatHijriDate(day.key, 'short')}
+                </span>
                 <span className="day-dow">{day.dow}</span>
                 <span className="day-num">{day.dateNum}</span>
               </button>
