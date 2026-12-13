@@ -62,7 +62,6 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({
             <p className="schedule-hijri-date">
               Hijri · {formatHijriDate(activeDay.key)}
             </p>
-            <p className="screen-eyebrow">{activeDay.fullDate}</p>
             <h1 className="screen-title">Today&apos;s schedule</h1>
           </div>
 
