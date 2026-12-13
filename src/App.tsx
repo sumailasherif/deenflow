@@ -24,6 +24,7 @@ import {
   updateGoalDoneInDb,
   updateScheduleBlockTimeInDb,
   upsertUserProfile,
+  fetchUserActivityDates,
 } from './lib/deenflowDb'
 import { supabase } from './lib/supabase'
 import { HomeScreen } from './screens/HomeScreen'
@@ -341,6 +342,7 @@ export const App: React.FC = () => {
   const [userProfile, setUserProfile] = useState<AuthUserProfile | null>(null)
   const [reflections, setReflections] = useState<QuranReflection[]>(QURAN_REFLECTIONS)
   const [goals, setGoals] = useState<DailyGoal[]>(INITIAL_GOALS)
+  const [activityDates, setActivityDates] = useState<string[] | null>(null)
   const [selectedDayKey, setSelectedDayKey] = useState<string>(DEFAULT_DAY_KEY)
   const [scheduleBlocks, setScheduleBlocks] = useState<ScheduleBlock[]>(() =>
     applyStoredScheduleState(INITIAL_SCHEDULE)
@@ -407,6 +409,7 @@ export const App: React.FC = () => {
     if (!supabase) return
 
     const hydrateUser = async (userId: string, email?: string, metaName?: string) => {
+      setActivityDates(null)
       const ws = await loadUserWorkspace(userId)
       const resolvedName =
         ws.profile?.display_name ||
@@ -420,6 +423,7 @@ export const App: React.FC = () => {
         focusAreas: ws.profile?.focus_areas ?? [],
       })
       setGoals(ws.goals)
+      setActivityDates(ws.activityDates)
       setScheduleBlocks(applyStoredScheduleState(ws.scheduleBlocks))
       setPagesReadToday(ws.pagesReadToday)
       if (ws.ramadanHabits) {
@@ -451,6 +455,7 @@ export const App: React.FC = () => {
         )
       } else {
         setUserProfile(null)
+        setActivityDates([])
       }
     })
 
@@ -463,6 +468,7 @@ export const App: React.FC = () => {
     setUserProfile(profile)
     if (profile.id) {
       await upsertUserProfile(profile.id, profile.name, profile.focusAreas)
+      setActivityDates(await fetchUserActivityDates(profile.id))
     }
     navigate('home')
   }
@@ -472,6 +478,7 @@ export const App: React.FC = () => {
       await supabase.auth.signOut()
     }
     setUserProfile(null)
+    setActivityDates([])
     setGoals(INITIAL_GOALS)
     setScheduleBlocks(INITIAL_SCHEDULE)
     setRamadanHabits(INITIAL_RAMADAN_HABITS)
@@ -505,16 +512,22 @@ export const App: React.FC = () => {
           : f
       )
     )
-    if (userProfile?.id) {
-      updateGoalDoneInDb(id, nextDone)
+    const userId = userProfile?.id
+    if (userId) {
+      void updateGoalDoneInDb(id, nextDone).then(async () => {
+        setActivityDates(await fetchUserActivityDates(userId))
+      })
     }
   }
 
   const handleToggleRamadanHabit = (id: string) => {
     setRamadanHabits((prev) => {
       const updated = prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h))
-      if (userProfile?.id) {
-        syncRamadanLogInDb(userProfile.id, pagesReadToday, updated)
+      const userId = userProfile?.id
+      if (userId) {
+        void syncRamadanLogInDb(userId, pagesReadToday, updated).then(
+          async () => setActivityDates(await fetchUserActivityDates(userId))
+        )
       }
       return updated
     })
@@ -523,8 +536,11 @@ export const App: React.FC = () => {
   const handleLogRamadanPage = () => {
     setPagesReadToday((prev) => {
       const next = prev + 1
-      if (userProfile?.id) {
-        syncRamadanLogInDb(userProfile.id, next, ramadanHabits)
+      const userId = userProfile?.id
+      if (userId) {
+        void syncRamadanLogInDb(userId, next, ramadanHabits).then(
+          async () => setActivityDates(await fetchUserActivityDates(userId))
+        )
       }
       return next
     })
@@ -1061,6 +1077,7 @@ export const App: React.FC = () => {
             hasanat={hasanat}
             versesReadToday={versesReadToday}
             pagesReadToday={pagesReadToday}
+            activityDates={activityDates}
             circleFriends={circleFriends}
             onAddFriend={handleAddCircleFriend}
             onSendSalam={handleSendSalam}

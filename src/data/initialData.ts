@@ -7,6 +7,7 @@ import {
   RamadanHabit,
   ScheduleBlock,
 } from '../types'
+import { getLocalDateKey } from '../lib/streak'
 
 export const WEEK_DAYS: DayOption[] = [
   { key: '2026-12-07', dow: 'Mon', dateNum: 7, fullDate: 'Monday, 7 December' },
@@ -18,7 +19,7 @@ export const WEEK_DAYS: DayOption[] = [
   { key: '2026-12-13', dow: 'Sun', dateNum: 13, fullDate: 'Sunday, 13 December' },
 ]
 
-export const DEFAULT_DAY_KEY = '2026-12-12'
+export const DEFAULT_DAY_KEY = getLocalDateKey()
 
 export const DAILY_PRAYER_TIMES = [
   { name: 'Fajr', time: '05:10', state: 'done' as const },

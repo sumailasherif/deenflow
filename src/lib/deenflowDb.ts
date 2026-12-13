@@ -1,6 +1,5 @@
 import { supabase } from './supabase'
 import {
-  DEFAULT_DAY_KEY,
   INITIAL_RAMADAN_HABITS,
   INITIAL_GOALS,
   INITIAL_SCHEDULE,
@@ -15,11 +14,51 @@ import {
   ReflectionTopic,
   ScheduleBlock,
 } from '../types'
+import { getLocalDateKey, localDateKeyFromTimestamp } from './streak'
 
 export interface ProfileRecord {
   id: string
   display_name: string | null
   focus_areas: string[] | null
+}
+
+export async function fetchUserActivityDates(userId: string): Promise<string[] | null> {
+  if (!supabase) return []
+
+  const [goalsRes, ramadanRes] = await Promise.all([
+    supabase
+      .from('daily_goals')
+      .select('completed_at')
+      .eq('user_id', userId)
+      .eq('is_done', true)
+      .not('completed_at', 'is', null),
+    supabase
+      .from('ramadan_logs')
+      .select(
+        'log_date, pages_read, taraweeh_done, sadaqah_done, dua_before_iftar_done'
+      )
+      .eq('user_id', userId),
+  ])
+
+  if (goalsRes.error || ramadanRes.error) return null
+
+  const dates = new Set<string>()
+  for (const goal of goalsRes.data ?? []) {
+    const date = localDateKeyFromTimestamp(goal.completed_at)
+    if (date) dates.add(date)
+  }
+  for (const log of ramadanRes.data ?? []) {
+    if (
+      log.pages_read > 0 ||
+      log.taraweeh_done ||
+      log.sadaqah_done ||
+      log.dua_before_iftar_done
+    ) {
+      dates.add(log.log_date)
+    }
+  }
+
+  return [...dates].sort()
 }
 
 /** Publicly readable reflections (uses quran_reflections_topic_idx) */
@@ -70,6 +109,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
   pagesReadToday: number
   ramadanHabits: RamadanHabit[] | null
   aiMessages: ChatMessage[] | null
+  activityDates: string[] | null
 }> {
   if (!supabase) {
     return {
@@ -79,11 +119,14 @@ export async function loadUserWorkspace(userId: string): Promise<{
       pagesReadToday: 0,
       ramadanHabits: null,
       aiMessages: null,
+      activityDates: [],
     }
   }
 
+  const todayKey = getLocalDateKey()
+
   // Parallel indexed reads matching our composite indexes
-  const [profileRes, goalsRes, scheduleRes, ramadanRes, aiRes] = await Promise.all([
+  const [profileRes, goalsRes, scheduleRes, ramadanRes, aiRes, activityDates] = await Promise.all([
     supabase
       .from('profiles')
       .select('id, display_name, focus_areas')
@@ -93,7 +136,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
       .from('daily_goals')
       .select('id, title, time_label, is_done, category')
       .eq('user_id', userId)
-      .eq('goal_date', DEFAULT_DAY_KEY)
+      .eq('goal_date', todayKey)
       .order('id', { ascending: true }),
     supabase
       .from('schedule_blocks')
@@ -105,7 +148,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
       .from('ramadan_logs')
       .select('pages_read, taraweeh_done, sadaqah_done, dua_before_iftar_done')
       .eq('user_id', userId)
-      .eq('log_date', DEFAULT_DAY_KEY)
+      .eq('log_date', todayKey)
       .maybeSingle(),
     supabase
       .from('ai_messages')
@@ -113,6 +156,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
       .eq('user_id', userId)
       .order('created_at', { ascending: true })
       .limit(40),
+    fetchUserActivityDates(userId),
   ])
 
   let goals: DailyGoal[] = []
@@ -131,7 +175,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
       .insert(
         INITIAL_GOALS.map((g) => ({
           user_id: userId,
-          goal_date: DEFAULT_DAY_KEY,
+          goal_date: todayKey,
           title: g.title,
           time_label: g.timeLabel,
           category: g.category,
@@ -222,6 +266,7 @@ export async function loadUserWorkspace(userId: string): Promise<{
     pagesReadToday,
     ramadanHabits,
     aiMessages,
+    activityDates,
   }
 }
 
@@ -247,7 +292,7 @@ export async function insertDailyGoalInDb(
     .from('daily_goals')
     .insert({
       user_id: userId,
-      goal_date: DEFAULT_DAY_KEY,
+      goal_date: getLocalDateKey(),
       title: goal.title,
       time_label: goal.timeLabel,
       category: goal.category,
@@ -327,7 +372,7 @@ export async function syncRamadanLogInDb(
     {
       user_id: userId,
       ramadan_day: 12,
-      log_date: DEFAULT_DAY_KEY,
+      log_date: getLocalDateKey(),
       juz_completed: 12,
       pages_read: pagesRead,
       daily_page_goal: 20,

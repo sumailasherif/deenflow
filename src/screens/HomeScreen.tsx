@@ -11,6 +11,7 @@ import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import { StreakOverviewCard } from '../components/StreakOverviewCard'
 import { COMMUNITY_PEERS, DAILY_PRAYER_TIMES } from '../data/initialData'
 import { CircleFriend, DailyGoal } from '../types'
+import { getCurrentStreak, getLocalDateKey, getRecentLocalDateKeys } from '../lib/streak'
 
 interface HomeScreenProps {
   userName?: string
@@ -22,6 +23,7 @@ interface HomeScreenProps {
   hasanat: number
   versesReadToday: number
   pagesReadToday: number
+  activityDates: string[] | null
   circleFriends: CircleFriend[]
   onAddFriend: (name: string) => void
   onSendSalam: (name: string) => void
@@ -38,11 +40,6 @@ const PAGE_COMMITMENTS = [1, 2, 4, 10]
 
 type LeaderboardMetric = 'hasanat' | 'productivity' | 'streaks'
 type LeaderboardScope = 'friends' | 'community'
-
-const CONSISTENCY_HEATMAP = [
-  2, 3, 2, 1, 3, 3, 2, 0, 2, 3, 3, 2, 1, 3,
-  3, 2, 3, 2, 0, 2, 3, 3, 2, 3, 1, 3, 3, 3,
-]
 
 function formatHasanat(val: number): string {
   if (val >= 1000) {
@@ -83,6 +80,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   hasanat,
   versesReadToday,
   pagesReadToday,
+  activityDates,
   circleFriends,
   onAddFriend,
   onSendSalam,
@@ -103,7 +101,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const doneCount = goals.filter((g) => g.done).length
   const totalCount = goals.length
   const progressPct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
-  const activeStreak = 25
+  const todayKey = getLocalDateKey()
+  const activeStreak = activityDates ? getCurrentStreak(activityDates, todayKey) : 0
+  const activityDaySet = new Set(activityDates ?? [])
+  const recentActivityDays = getRecentLocalDateKeys(28).map((dateKey) => ({
+    dateKey,
+    active: activityDaySet.has(dateKey),
+  }))
   const coachMode: 'ease' | 'levelup' = doneCount < 2 ? 'ease' : 'levelup'
   const youRecord = circleFriends.find((f) => f.isYou)
 
@@ -172,7 +176,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </header>
 
         <div className="home-streak-row">
-          <span className="streak-pill">{activeStreak} day streak</span>
+          <span className="streak-pill">
+            {activityDates === null
+              ? 'Loading streak'
+              : activeStreak > 0
+                ? `${activeStreak} day streak`
+                : 'Start your streak'}
+          </span>
         </div>
 
         {/* Calm 2-Tab Switch so Home stays focused without overwhelming */}
@@ -203,6 +213,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* Unified Streak & Rhythm Card */}
             <StreakOverviewCard
               streakDays={activeStreak}
+              activityDates={activityDates ?? []}
+              activityHistoryUnavailable={activityDates === null}
               focusHoursWeek={youRecord?.focusHoursWeek ?? 14}
               goalsDoneToday={doneCount}
               goalsTotalToday={totalCount}
@@ -404,14 +416,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* 28-Day Unified Streak Heatmap */}
             <section className="streak-strip-card" aria-label="28-day streak heatmap">
               <div className="heatmap-header">
-                <span className="heatmap-title">Last 28 days streak</span>
+                <span className="heatmap-title">Activity · last 28 days</span>
                 <span className="section-meta-lime" style={{ fontSize: 12 }}>
-                  {activeStreak} days
+                  {recentActivityDays.filter((day) => day.active).length} active days
                 </span>
               </div>
               <div className="heatmap-grid">
-                {CONSISTENCY_HEATMAP.map((lvl, i) => (
-                  <span key={i} className={`heatmap-cell ${lvl === 0 ? '' : `lvl-${lvl}`}`} />
+                {recentActivityDays.map(({ dateKey, active }) => (
+                  <span
+                    key={dateKey}
+                    className={`heatmap-cell ${active ? 'lvl-3' : ''}`}
+                    title={`${dateKey}: ${active ? 'activity recorded' : 'no activity'}`}
+                  />
                 ))}
               </div>
             </section>

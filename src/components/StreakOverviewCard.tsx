@@ -1,37 +1,17 @@
-import React, { useState } from 'react'
-import { Share2, ShieldCheck } from 'lucide-react'
+import React from 'react'
+import { Share2 } from 'lucide-react'
 import { HomeArchIcon, IslamicAgentIcon, QuranIcon } from './DeenflowIcons'
-
-type DayStatus = 'done' | 'missed' | 'today' | 'open'
+import { getLocalDateKey, getRecentLocalDateKeys } from '../lib/streak'
 
 interface StreakOverviewCardProps {
   streakDays: number
   focusHoursWeek: number
   goalsDoneToday: number
   goalsTotalToday: number
+  activityDates: string[]
+  activityHistoryUnavailable: boolean
   onShareStreak: (summary: string) => void
 }
-
-const WEEK_RINGS: { dow: string; num: string; segments: number; status: DayStatus }[] = [
-  { dow: 'S', num: '07', segments: 5, status: 'done' },
-  { dow: 'M', num: '08', segments: 5, status: 'done' },
-  { dow: 'T', num: '09', segments: 3, status: 'missed' },
-  { dow: 'W', num: '10', segments: 5, status: 'done' },
-  { dow: 'T', num: '11', segments: 5, status: 'done' },
-  { dow: 'F', num: '12', segments: 4, status: 'today' },
-  { dow: 'S', num: '13', segments: 0, status: 'open' },
-]
-
-const MONTHS = ['Sep', 'Oct', 'Nov', 'Dec']
-const ROW_LABELS = ['Mon', '', 'Wed', '', 'Sun']
-
-const STREAK_MATRIX: number[][] = [
-  [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-]
 
 /** 5-segment circular ring for daily flow consistency */
 const SegmentedDayRing: React.FC<{
@@ -81,33 +61,29 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
   focusHoursWeek,
   goalsDoneToday,
   goalsTotalToday,
+  activityDates,
+  activityHistoryUnavailable,
   onShareStreak,
 }) => {
-  const [graceLeft, setGraceLeft] = useState<number>(2)
-  const [graceUsedToday, setGraceUsedToday] = useState<boolean>(false)
-  const [weekRings, setWeekRings] = useState(WEEK_RINGS)
-
-  const handleTapRing = (index: number) => {
-    setWeekRings((prev) =>
-      prev.map((item, idx) => {
-        if (idx !== index) return item
-        const nextSeg = item.segments >= 5 ? 0 : item.segments + 1
-        return { ...item, segments: nextSeg }
-      })
-    )
-  }
-
-  const handleUseGrace = () => {
-    if (graceUsedToday) {
-      setGraceUsedToday(false)
-      setGraceLeft((g) => Math.min(2, g + 1))
-      return
+  const activityDaySet = new Set(activityDates)
+  const todayKey = getLocalDateKey()
+  const recentDays = getRecentLocalDateKeys(28).map((dateKey) => ({
+    dateKey,
+    active: activityDaySet.has(dateKey),
+  }))
+  const weekDays = getRecentLocalDateKeys(7).map((dateKey) => {
+    const [, month, day] = dateKey.split('-')
+    const date = new Date(Number(dateKey.slice(0, 4)), Number(month) - 1, Number(day), 12)
+    return {
+      dateKey,
+      active: activityDaySet.has(dateKey),
+      isToday: dateKey === todayKey,
+      dayOfWeek: new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+        .format(date)
+        .slice(0, 1),
+      dayNumber: day,
     }
-    if (graceLeft > 0) {
-      setGraceUsedToday(true)
-      setGraceLeft((g) => Math.max(0, g - 1))
-    }
-  }
+  })
 
   const handleShare = () => {
     const summary = `DeenFlow Streak: ${streakDays} days · 124 prayers · 22 surahs · ${focusHoursWeek.toFixed(1)}h focus this week`
@@ -148,23 +124,17 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
         </div>
       </div>
 
-      {/* Multi-Month Consistency Matrix */}
+      {/* Recent activity history */}
       <div className="mutaqi-matrix-box">
-        <div className="mutaqi-month-labels">
-          <span />
-          {MONTHS.map((m) => (
-            <span key={m}>{m}</span>
-          ))}
-        </div>
         <div className="mutaqi-matrix-body">
-          {STREAK_MATRIX.map((row, rIdx) => (
-            <div key={rIdx} className="mutaqi-matrix-row">
-              <span className="mutaqi-row-lbl">{ROW_LABELS[rIdx]}</span>
+          {[0, 1, 2, 3].map((week) => (
+            <div key={week} className="mutaqi-matrix-row">
               <div className="mutaqi-matrix-cells">
-                {row.map((val, cIdx) => (
+                {recentDays.slice(week * 7, week * 7 + 7).map(({ dateKey, active }) => (
                   <span
-                    key={cIdx}
-                    className={`mutaqi-cell ${val === 1 ? 'filled' : ''}`}
+                    key={dateKey}
+                    className={`mutaqi-cell ${active ? 'filled' : ''}`}
+                    title={`${dateKey}: ${active ? 'activity recorded' : 'no activity'}`}
                   />
                 ))}
               </div>
@@ -173,52 +143,42 @@ export const StreakOverviewCard: React.FC<StreakOverviewCardProps> = ({
         </div>
       </div>
 
-      {/* Grace Days Row */}
-      <div className="mutaqi-grace-row">
-        <div className="mutaqi-grace-info">
-          <div className="mutaqi-grace-title">
-            <ShieldCheck size={14} strokeWidth={2.2} />
-            <span>
-              {graceUsedToday
-                ? 'Grace day active today'
-                : `${graceLeft} grace ${graceLeft === 1 ? 'day' : 'days'} left this week`}
-            </span>
-          </div>
-          <p className="mutaqi-grace-sub">
-            A grace day keeps your streak alive when you miss a day. You get two every week.
-          </p>
-        </div>
-        <button
-          type="button"
-          className={`streak-pause-btn ${graceUsedToday ? 'active' : ''}`}
-          style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-          onClick={handleUseGrace}
-        >
-          {graceUsedToday ? 'Undo' : 'Use grace'}
-        </button>
-      </div>
+      {!activityHistoryUnavailable && activityDates.length === 0 && (
+        <p className="mutaqi-streak-empty">
+          No activity history yet. Complete a goal or log Qur&apos;an activity to start your streak.
+        </p>
+      )}
+      {!activityHistoryUnavailable && activityDates.length > 0 && streakDays === 0 && (
+        <p className="mutaqi-streak-empty">
+          A missed day ended your streak. Record activity today to begin a new one.
+        </p>
+      )}
+      {activityHistoryUnavailable && (
+        <p className="mutaqi-streak-empty">
+          Activity history is unavailable right now.
+        </p>
+      )}
 
       {/* "This week" Segmented Circular Rings */}
       <div className="mutaqi-week-section">
-        <div className="mutaqi-week-title">This week</div>
+        <div className="mutaqi-week-title">Last 7 days</div>
         <div className="mutaqi-week-rings">
-          {weekRings.map((day, idx) => (
-            <button
-              key={day.num}
-              type="button"
+          {weekDays.map((day) => (
+            <div
+              key={day.dateKey}
               className="mutaqi-week-col"
-              onClick={() => handleTapRing(idx)}
-              title="Tap to update daily ring"
+              role="img"
+              aria-label={`${day.dateKey}: ${day.active ? 'activity recorded' : 'no activity'}${day.isToday ? ', today' : ''}`}
             >
               <SegmentedDayRing
-                filledSegments={day.segments}
-                isToday={day.status === 'today'}
-                label={day.num}
+                filledSegments={day.active ? 5 : 0}
+                isToday={day.isToday}
+                label={day.dayNumber}
               />
-              <span className={`mutaqi-week-dow ${day.status === 'today' ? 'today' : ''}`}>
-                {day.dow}
+              <span className={`mutaqi-week-dow ${day.isToday ? 'today' : ''}`}>
+                {day.dayOfWeek}
               </span>
-            </button>
+            </div>
           ))}
         </div>
       </div>
