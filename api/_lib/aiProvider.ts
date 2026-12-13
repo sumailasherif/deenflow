@@ -277,6 +277,8 @@ export async function generateAiPlan(
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
+        'x-opencode-session': `deenflow-${globalThis.crypto.randomUUID()}`,
+        'User-Agent': 'deenflow/0.1',
       },
       body: JSON.stringify({
         model,
