@@ -1,10 +1,10 @@
-import { enforceMethod, sendJson, type ApiRequest, type ApiResponse } from './_lib/http'
-import { getAiConfig } from './_lib/aiProvider'
-import { getQafConfig } from './_lib/qaf'
-import { getQulConfig } from './_lib/qul'
-import { getQuranFoundationConfig } from './_lib/quranFoundation'
-import { getResendConfig } from './_lib/resend'
-import { getSupabaseServerConfig } from './_lib/supabaseServer'
+import { enforceMethod, sendJson, type ApiRequest, type ApiResponse } from './_lib/http.js'
+import { getAiConfig } from './_lib/aiProvider.js'
+import { getQafConfig } from './_lib/qaf.js'
+import { getQulConfig } from './_lib/qul.js'
+import { getQuranFoundationConfig } from './_lib/quranFoundation.js'
+import { getResendConfig } from './_lib/resend.js'
+import { getSupabaseServerConfig } from './_lib/supabaseServer.js'
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!enforceMethod(req, res, ['GET'])) return
