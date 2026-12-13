@@ -288,3 +288,51 @@ export const CompanionChatIcon: React.FC<DeenflowIconProps> = ({
     />
   </svg>
 )
+
+/**
+ * Soft duotone stat icons for Hasanat, Verses, Time, Pages, Gems & Friends
+ */
+export const HasanatHeartIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <path
+      d="M14 23.2C14 23.2 5 17.6 5 11.2C5 8.2 7.3 6 10.1 6C11.8 6 13.3 6.9 14 8.2C14.7 6.9 16.2 6 17.9 6C20.7 6 23 8.2 23 11.2C23 17.6 14 23.2 14 23.2Z"
+      fill="#FF7A96"
+      fillOpacity="0.28"
+    />
+    <path
+      d="M14 21.5C14 21.5 6.8 16.9 6.8 11.6C6.8 9.2 8.6 7.5 10.8 7.5C12.2 7.5 13.4 8.2 14 9.3C14.6 8.2 15.8 7.5 17.2 7.5C19.4 7.5 21.2 9.2 21.2 11.6C21.2 16.9 14 21.5 14 21.5Z"
+      fill="#FF6B8B"
+    />
+  </svg>
+)
+
+export const VersesStackIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <rect x="6" y="7" width="13" height="16" rx="3.5" fill="#6CB4FF" fillOpacity="0.32" transform="rotate(-6 6 7)" />
+    <rect x="9" y="6" width="13" height="16" rx="3.5" fill="#5CA8FF" />
+    <path d="M12.5 11H18.5M12.5 14.5H18.5M12.5 18H16" stroke="#06221A" strokeWidth="1.7" strokeLinecap="round" />
+  </svg>
+)
+
+export const FocusClockIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <rect x="5" y="6" width="16" height="16" rx="5" fill="#FFAE79" fillOpacity="0.3" transform="rotate(-8 5 6)" />
+    <rect x="7" y="6.5" width="16" height="16" rx="5" fill="#F6A264" />
+    <path d="M15 11V14.8L17.6 16.4" stroke="#06221A" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+export const PagesDocIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <rect x="6" y="6" width="13" height="16" rx="3.5" fill="#60DEB8" fillOpacity="0.32" />
+    <rect x="9.5" y="7.5" width="13" height="16" rx="3.5" fill="#4DD4AC" />
+    <path d="M13 12.5H19M13 16H17.5" stroke="#06221A" strokeWidth="1.7" strokeLinecap="round" />
+  </svg>
+)
+
+export const GemFacetIcon: React.FC<{ size?: number }> = ({ size = 26 }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <path d="M14 4L22 11.5L14 24L6 11.5L14 4Z" fill="#DAF037" fillOpacity="0.25" stroke="#DAF037" strokeWidth="1.7" strokeLinejoin="round" />
+    <path d="M14 4L17.5 11.5L14 24L10.5 11.5L14 4Z" fill="#DAF037" fillOpacity="0.55" />
+  </svg>
+)

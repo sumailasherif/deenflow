@@ -632,11 +632,16 @@ export const App: React.FC = () => {
             goals={goals}
             dailyPageGoal={dailyPageGoal}
             onChangeDailyPageGoal={setDailyPageGoal}
+            hasanat={hasanat}
+            versesReadToday={versesReadToday}
+            pagesReadToday={pagesReadToday}
             circleFriends={circleFriends}
             onAddFriend={handleAddCircleFriend}
             onSendSalam={handleSendSalam}
             onToggleGoal={handleToggleGoal}
             onAddGoal={handleAddQuickGoal}
+            onOpenQuran={() => navigate('reflect')}
+            onCopyInvite={() => showToast('Invite link copied — share with friends!')}
             onOpenWelcome={() => navigate('welcome')}
           />
         )}
@@ -660,6 +665,7 @@ export const App: React.FC = () => {
             addedTopics={addedTopics}
             onAddGoalToDay={handleAddReflectionGoal}
             dailyPageGoal={dailyPageGoal}
+            pagesReadToday={pagesReadToday}
             versesReadToday={versesReadToday}
             hasanat={hasanat}
             onEarnHasanat={handleEarnHasanat}

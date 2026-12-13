@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { GuideCompassIcon, QuranIcon } from '../components/DeenflowIcons'
+import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import {
   fetchLiveQuranVerse,
   fetchQafPassageContext,
@@ -35,10 +36,21 @@ interface ReflectScreenProps {
   addedTopics: ReflectionTopic[]
   onAddGoalToDay: (reflection: QuranReflection) => void
   dailyPageGoal: number
+  pagesReadToday: number
   versesReadToday: number
   hasanat: number
   onEarnHasanat: (amount: number, versesDelta?: number, label?: string) => void
 }
+
+interface SavedReflectionNote {
+  id: string
+  topic: ReflectionTopic
+  reference: string
+  text: string
+  savedAt: string
+}
+
+const REFLECTION_NOTES_KEY = 'deenflow.personalReflections.v1'
 
 const READING_LEVELS = [
   { id: 'lvl1', label: 'Lvl 01 · First Steps', minutes: 2, reward: 300 },
@@ -93,6 +105,7 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   addedTopics,
   onAddGoalToDay,
   dailyPageGoal,
+  pagesReadToday,
   versesReadToday,
   hasanat,
   onEarnHasanat,
@@ -110,6 +123,24 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
   const [activeLevelId, setActiveLevelId] = useState<string>('lvl1')
   const [timerSeconds, setTimerSeconds] = useState<number>(READING_LEVELS[0].minutes * 60)
   const [timerRunning, setTimerRunning] = useState<boolean>(false)
+  const [noteDraft, setNoteDraft] = useState<string>('')
+  const [savedNotes, setSavedNotes] = useState<SavedReflectionNote[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(REFLECTION_NOTES_KEY)
+      if (raw) return JSON.parse(raw) as SavedReflectionNote[]
+    } catch {
+      // ignore storage errors
+    }
+    return [
+      {
+        id: 'note-seed-1',
+        topic: 'Patience',
+        reference: 'SURAH AL-BAQARAH · 2:153',
+        text: 'Pausing for two quiet minutes before study helps me reset my intention instead of rushing.',
+        savedAt: 'Today',
+      },
+    ]
+  })
 
   const activeLevel =
     READING_LEVELS.find((l) => l.id === activeLevelId) ?? READING_LEVELS[0]
@@ -263,6 +294,30 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
     )
   }
 
+  const handleSaveReflectionNote = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = noteDraft.trim()
+    if (!trimmed) return
+    const nextNote: SavedReflectionNote = {
+      id: `note-${Date.now()}`,
+      topic: current.topic,
+      reference: current.reference,
+      text: trimmed,
+      savedAt: 'Just now',
+    }
+    setSavedNotes((prev) => {
+      const updated = [nextNote, ...prev]
+      try {
+        window.localStorage.setItem(REFLECTION_NOTES_KEY, JSON.stringify(updated))
+      } catch {
+        // ignore storage errors
+      }
+      return updated
+    })
+    setNoteDraft('')
+    onEarnHasanat(150, 0, 'Reflection saved · +150 hasanat')
+  }
+
   return (
     <div className="screen-scroll">
       <div className="container-xl px-0">
@@ -275,68 +330,86 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
           </div>
         </header>
 
-        {/* Quranly-inspired Live 3-Metric Reading HUD (Hasanat · Verses · Timer) */}
-        <div className="reading-hud-pill" aria-label="Reading summary">
-          <div className="reading-hud-cell">
-            <div className="reading-hud-val" style={{ color: '#FF9C90' }}>
-              {formatHasanatCount(hasanat)}
-            </div>
-            <div className="reading-hud-lbl">Hasanat</div>
+        {/* Page-1 Goal Banner + Today/Week/All + 2x2 Stat Grid for Qur'an */}
+        <div className="row g-4 align-items-start mb-3">
+          <div className="col-12 col-lg-5">
+            <QuranStatsPanel
+              goalSubtitle={current.reference}
+              ctaLabel="Read More (+420 hasanat)"
+              onCtaClick={() => {
+                onEarnHasanat(420, 1, 'Verse read · +420 hasanat')
+                stepTopic(1)
+              }}
+              hasanatToday={hasanat}
+              versesToday={versesReadToday}
+              pagesToday={pagesReadToday}
+            />
           </div>
-          <div className="reading-hud-cell">
-            <div className="reading-hud-val" style={{ color: 'var(--accent-lime)' }}>
-              {versesReadToday} / {dailyVerseTarget}
+          <div className="col-12 col-lg-7">
+            {/* Quranly-inspired Live 3-Metric Reading HUD (Hasanat · Verses · Timer) */}
+            <div className="reading-hud-pill" aria-label="Reading summary">
+              <div className="reading-hud-cell">
+                <div className="reading-hud-val" style={{ color: '#FF9C90' }}>
+                  {formatHasanatCount(hasanat)}
+                </div>
+                <div className="reading-hud-lbl">Hasanat</div>
+              </div>
+              <div className="reading-hud-cell">
+                <div className="reading-hud-val" style={{ color: 'var(--accent-lime)' }}>
+                  {versesReadToday} / {dailyVerseTarget}
+                </div>
+                <div className="reading-hud-lbl">Verses today</div>
+              </div>
+              <div className="reading-hud-cell">
+                <div className="reading-hud-val" style={{ color: 'var(--accent-mint)' }}>
+                  {formatTimer(timerSeconds)}
+                </div>
+                <div className="reading-hud-lbl">Focus timer</div>
+              </div>
             </div>
-            <div className="reading-hud-lbl">Verses today</div>
-          </div>
-          <div className="reading-hud-cell">
-            <div className="reading-hud-val" style={{ color: 'var(--accent-mint)' }}>
-              {formatTimer(timerSeconds)}
-            </div>
-            <div className="reading-hud-lbl">Focus timer</div>
-          </div>
-        </div>
 
-        {/* Quranly Reading Levels Banner */}
-        <section className="reading-level-card" aria-label="Reading levels">
-          <div className="reading-level-top">
-            <div className="level-pills" role="group" aria-label="Choose reading level">
-              {READING_LEVELS.map((lvl) => (
-                <button
-                  key={lvl.id}
-                  type="button"
-                  className={`level-pill ${activeLevelId === lvl.id ? 'active' : ''}`}
-                  onClick={() => selectLevel(lvl.id)}
-                >
-                  {lvl.label} ({lvl.minutes}m)
-                </button>
-              ))}
-            </div>
-            <div className="level-timer-group">
-              <span className="level-timer-readout">{formatTimer(timerSeconds)}</span>
-              <button
-                type="button"
-                className={`level-timer-btn ${timerRunning ? 'running' : ''}`}
-                onClick={() => setTimerRunning((r) => !r)}
-              >
-                {timerRunning ? <Pause size={13} /> : <Play size={13} />}
-                <span>{timerRunning ? 'Pause' : 'Start session'}</span>
-              </button>
-            </div>
-          </div>
-        </section>
+            {/* Quranly Reading Levels Banner */}
+            <section className="reading-level-card" aria-label="Reading levels">
+              <div className="reading-level-top">
+                <div className="level-pills" role="group" aria-label="Choose reading level">
+                  {READING_LEVELS.map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      className={`level-pill ${activeLevelId === lvl.id ? 'active' : ''}`}
+                      onClick={() => selectLevel(lvl.id)}
+                    >
+                      {lvl.label} ({lvl.minutes}m)
+                    </button>
+                  ))}
+                </div>
+                <div className="level-timer-group">
+                  <span className="level-timer-readout">{formatTimer(timerSeconds)}</span>
+                  <button
+                    type="button"
+                    className={`level-timer-btn ${timerRunning ? 'running' : ''}`}
+                    onClick={() => setTimerRunning((r) => !r)}
+                  >
+                    {timerRunning ? <Pause size={13} /> : <Play size={13} />}
+                    <span>{timerRunning ? 'Pause' : 'Start session'}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
 
-        {/* Juz & Daily Verse Goal Strip */}
-        <div className="juz-strip">
-          <div className="juz-strip-meta">
-            <span>
-              <strong>Daily commitment:</strong> {dailyPageGoal}{' '}
-              {dailyPageGoal === 1 ? 'page' : 'pages'} ({versesReadToday}/{dailyVerseTarget} verses)
-            </span>
-            <span className="hasanat-reward-chip">+420 hasanat / ayah</span>
-          </div>
-          <div className="progress-track" style={{ marginBottom: 0, height: 6 }}>
-            <div className="progress-fill" style={{ width: `${dailyVersePct}%` }} />
+            {/* Juz & Daily Verse Goal Strip */}
+            <div className="juz-strip" style={{ marginBottom: 0 }}>
+              <div className="juz-strip-meta">
+                <span>
+                  <strong>Daily commitment:</strong> {dailyPageGoal}{' '}
+                  {dailyPageGoal === 1 ? 'page' : 'pages'} ({versesReadToday}/{dailyVerseTarget} verses)
+                </span>
+                <span className="hasanat-reward-chip">+420 hasanat / ayah</span>
+              </div>
+              <div className="progress-track" style={{ marginBottom: 0, height: 6 }}>
+                <div className="progress-fill" style={{ width: `${dailyVersePct}%` }} />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -462,6 +535,58 @@ export const ReflectScreen: React.FC<ReflectScreenProps> = ({
                   <ArrowRight size={18} strokeWidth={2.2} />
                 </button>
               </div>
+            </section>
+
+            {/* Personal Reflection Journal (Tadabbur Notes) */}
+            <section className="journal-card" aria-label="My personal reflection">
+              <div className="section-row" style={{ marginBottom: 2 }}>
+                <h2 className="section-title" style={{ fontSize: 16 }}>
+                  My reflection
+                </h2>
+                <span className="hasanat-reward-chip">+150 hasanat</span>
+              </div>
+              <p className="screen-eyebrow" style={{ marginBottom: 0 }}>
+                Write one takeaway from {current.reference}
+              </p>
+
+              <form onSubmit={handleSaveReflectionNote}>
+                <textarea
+                  className="journal-textarea"
+                  placeholder="What stood out to you in this ayah today?"
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  aria-label="Write your reflection"
+                />
+                <div className="journal-footer">
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {savedNotes.length} {savedNotes.length === 1 ? 'reflection' : 'reflections'} saved
+                  </span>
+                  <button
+                    type="submit"
+                    className="btn-mini-lime"
+                    disabled={!noteDraft.trim()}
+                    style={{ padding: '7px 14px', fontSize: 12.5 }}
+                  >
+                    Save reflection
+                  </button>
+                </div>
+              </form>
+
+              {savedNotes.length > 0 && (
+                <div className="journal-list">
+                  {savedNotes.slice(0, 3).map((note) => (
+                    <div key={note.id} className="journal-entry">
+                      <div className="journal-entry-meta">
+                        <span>{note.reference}</span>
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
+                          {note.savedAt}
+                        </span>
+                      </div>
+                      <p className="journal-entry-text">{note.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </div>
         </div>

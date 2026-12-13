@@ -1,6 +1,12 @@
 import React, { useState } from 'react'
-import { Check, Plus, UserPlus } from 'lucide-react'
+import { Check, Plus, Share2, Star, UserPlus } from 'lucide-react'
+import {
+  GemFacetIcon,
+  PagesDocIcon,
+  VersesStackIcon,
+} from '../components/DeenflowIcons'
 import { DeenflowMark } from '../components/DeenflowLogo'
+import { QuranStatsPanel } from '../components/QuranStatsPanel'
 import { COMMUNITY_PEERS } from '../data/initialData'
 import { CircleFriend, DailyGoal } from '../types'
 
@@ -9,11 +15,16 @@ interface HomeScreenProps {
   goals: DailyGoal[]
   dailyPageGoal: number
   onChangeDailyPageGoal: (pages: number) => void
+  hasanat: number
+  versesReadToday: number
+  pagesReadToday: number
   circleFriends: CircleFriend[]
   onAddFriend: (name: string) => void
   onSendSalam: (name: string) => void
   onToggleGoal: (id: string) => void
   onAddGoal: (title: string) => void
+  onOpenQuran: () => void
+  onCopyInvite: () => void
   onOpenWelcome: () => void
 }
 
@@ -87,11 +98,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   goals,
   dailyPageGoal,
   onChangeDailyPageGoal,
+  hasanat,
+  versesReadToday,
+  pagesReadToday,
   circleFriends,
   onAddFriend,
   onSendSalam,
   onToggleGoal,
   onAddGoal,
+  onOpenQuran,
+  onCopyInvite,
   onOpenWelcome,
 }) => {
   const [streakDays, setStreakDays] = useState(INITIAL_WEEK_STREAK)
@@ -286,6 +302,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 ))}
               </div>
             </section>
+
+            {/* Quranly Page-1 Goal Banner + Today/Week/All + 2x2 Stat Grid */}
+            <QuranStatsPanel
+              goalSubtitle="2 Al-Baqarah | 153/286"
+              ctaLabel="Read More"
+              onCtaClick={onOpenQuran}
+              hasanatToday={hasanat}
+              versesToday={versesReadToday}
+              pagesToday={pagesReadToday}
+            />
+
+            {/* Quranly Page-2 Action Banners: Quranic Gems · Invite · Bonus Hasanat */}
+            <div className="promo-banner-stack">
+              <button type="button" className="promo-banner gems" onClick={onOpenQuran}>
+                <div>
+                  <div className="promo-banner-title">Quranic Gems</div>
+                  <div className="promo-banner-sub">Daily reflections &amp; tadabbur — start now</div>
+                </div>
+                <GemFacetIcon size={28} />
+              </button>
+
+              <button type="button" className="promo-banner invite" onClick={onCopyInvite}>
+                <div>
+                  <div className="promo-banner-title">Invite your friends</div>
+                  <div className="promo-banner-sub">Share your link and grow your circle</div>
+                </div>
+                <Share2 size={20} strokeWidth={2} style={{ color: '#F6A264', flexShrink: 0 }} />
+              </button>
+
+              <div className="promo-banner bonus">
+                <div>
+                  <div className="promo-banner-sub">Bonus Hasanat</div>
+                  <div className="promo-banner-title" style={{ fontSize: 19, color: 'var(--accent-lime)' }}>
+                    6.3M
+                  </div>
+                </div>
+                <Star size={22} strokeWidth={2} style={{ color: '#F6A264', flexShrink: 0 }} />
+              </div>
+            </div>
+
+            {/* Bottom 2-Col Community Tiles (Read in a day · Reading Right now) */}
+            <div className="stat-tiles-grid" style={{ marginBottom: 16 }}>
+              <div className="stat-tile-card mint">
+                <PagesDocIcon size={26} />
+                <span className="stat-tile-lbl">Read in a day</span>
+                <span className="stat-tile-val" style={{ fontSize: 16 }}>127 Verses</span>
+              </div>
+              <div className="stat-tile-card sky">
+                <VersesStackIcon size={26} />
+                <span className="stat-tile-lbl">Reading Right now</span>
+                <span className="stat-tile-val" style={{ fontSize: 16 }}>1,248 People</span>
+              </div>
+            </div>
 
             {/* Quranly-inspired Daily Commitment Selector */}
             <section className="commit-card" aria-label="Daily Quran commitment">
